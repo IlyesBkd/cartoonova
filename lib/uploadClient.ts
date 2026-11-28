@@ -8,8 +8,46 @@ const contexts = new Map<string, Promise<Context>>();
 // Concurrent products must not mint competing first-session cookies. Browser
 // Web Locks extend the serialization to other tabs where supported.
 let checkoutContextQueue: Promise<void> = Promise.resolve();
+const LIMITE_OCTETS = 10 * 1024 * 1024;
+const FORMATS_ACCEPTES = new Set(["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]);
+
+/* Une photo d'iPhone recente depasse souvent 10 Mio (16 refus « Image limitee
+   a 10 Mio. » sur Safari mobile en 30 jours, novembre 2026) et certains
+   telephones envoient un type vide ou inconnu. Plutot que de refuser, on
+   reduit la photo dans le navigateur : 4000 px de cote suffisent largement
+   pour dessiner un portrait. Si le navigateur ne sait pas la decoder, on garde
+   le fichier d'origine et les controles habituels s'appliquent. */
+export async function allegerPhoto(file: File): Promise<File> {
+  const tropLourde = file.size > LIMITE_OCTETS * 0.9;
+  const typeInconnu = !FORMATS_ACCEPTES.has(file.type);
+  if (!tropLourde && !typeInconnu) return file;
+  if (typeof createImageBitmap !== "function" || typeof document === "undefined") return file;
+  try {
+    const image = await createImageBitmap(file);
+    const echelle = Math.min(1, 4000 / Math.max(image.width, image.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(image.width * echelle));
+    canvas.height = Math.max(1, Math.round(image.height * echelle));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+    image.close?.();
+    for (const qualite of [0.9, 0.8, 0.7]) {
+      const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/jpeg", qualite));
+      if (blob && blob.size <= LIMITE_OCTETS * 0.95) {
+        const nom = (file.name || "photo").replace(/\.[^.]*$/, "") + ".jpg";
+        return new File([blob], nom, { type: "image/jpeg", lastModified: file.lastModified });
+      }
+    }
+  } catch {
+    /* Format que ce navigateur ne decode pas : on laisse les controles decider. */
+  }
+  return file;
+}
+
 /** Contexts stay in browser memory only; filenames never contain customer data. */
-export async function uploadImage(file: File, scope: UploadScope) {
+export async function uploadImage(original: File, scope: UploadScope) {
+  const file = await allegerPhoto(original);
   const key = JSON.stringify(scope);
   let pending = contexts.get(key);
   if (!pending || (await pending).expiresAt <= Date.now() + 120_000) {
