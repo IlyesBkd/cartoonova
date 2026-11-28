@@ -1193,6 +1193,39 @@ export default function AdminPage() {
   }
 
   // ─── Dashboard ───────────────────────────────────────────────────
+  /* Fiche ouverte : le tableau perd Date, Email et Produit (et Style sous 1400 px) pour que Total
+     et Statut restent visibles a cote du panneau de 384 px. */
+  const compact = selectedOrder !== null;
+  // Ce qui attend une reaction sur une commande, affiche dans la colonne Email
+  // ou, fiche ouverte, a cote du nom.
+  const signaux = (o: DbOrder) => (
+    <>
+      {/* Photos manquantes : depuis qu'on peut payer
+          sans les envoyer, c'est l'état qui bloque
+          l'illustrateur et qui doit se voir en premier. */}
+      {(() => {
+        const u = typeof o.photo_urls === "string" ? JSON.parse(o.photo_urls) : o.photo_urls;
+        return !Array.isArray(u) || u.length === 0 ? (
+          <span title="En attente des photos du client">📸</span>
+        ) : null;
+      })()}
+      {o.poster_confirmation_status === "changes_requested" && (
+        <span title="Modification demandée par le client">✏️</span>
+      )}
+      {o.poster_confirmation_status === "confirmed" && (
+        <span title="Portrait validé par le client">✅</span>
+      )}
+      {supportMessages.some(
+        (m) => m.order_id === o.id && !m.read_at && m.category !== "spam"
+      ) && (
+        <span
+          title="Message client non lu"
+          className="inline-block w-2 h-2 rounded-full bg-amber-500 shrink-0"
+        />
+      )}
+    </>
+  );
+
   return (
     <div className="min-h-screen bg-gray-50 flex">
       {/* Sidebar */}
@@ -1292,11 +1325,11 @@ export default function AdminPage() {
                   <thead>
                     <tr className="bg-gray-50 border-b border-gray-200">
                       <th className="text-left px-4 py-3 font-semibold text-gray-600">ID</th>
-                      <th className="text-left px-4 py-3 font-semibold text-gray-600">Date</th>
+                      {!compact && <th className="text-left px-4 py-3 font-semibold text-gray-600">Date</th>}
                       <th className="text-left px-4 py-3 font-semibold text-gray-600">Nom et prénom</th>
-                      <th className="text-left px-4 py-3 font-semibold text-gray-600">Email</th>
-                      <th className="text-left px-4 py-3 font-semibold text-gray-600">Style</th>
-                      <th className="text-left px-4 py-3 font-semibold text-gray-600">Produit</th>
+                      {!compact && <th className="text-left px-4 py-3 font-semibold text-gray-600">Email</th>}
+                      <th className={`text-left px-4 py-3 font-semibold text-gray-600 ${compact ? "hidden min-[1400px]:table-cell" : ""}`}>Style</th>
+                      {!compact && <th className="text-left px-4 py-3 font-semibold text-gray-600">Produit</th>}
                       <th className="text-right px-4 py-3 font-semibold text-gray-600">Total</th>
                       <th className="text-center px-4 py-3 font-semibold text-gray-600">Statut</th>
                     </tr>
@@ -1304,7 +1337,7 @@ export default function AdminPage() {
                   <tbody>
                     {orders.length === 0 ? (
                       <tr>
-                        <td colSpan={8} className="px-4 py-12 text-center text-gray-400">{loadingOrders ? "Chargement des commandes…" : ordersError ? "Réessayez avec le bouton Actualiser." : "Aucune commande pour le moment."}</td>
+                        <td colSpan={compact ? 5 : 8} className="px-4 py-12 text-center text-gray-400">{loadingOrders ? "Chargement des commandes…" : ordersError ? "Réessayez avec le bouton Actualiser." : "Aucune commande pour le moment."}</td>
                       </tr>
                     ) : (
                       orders.map((o) => (
@@ -1314,48 +1347,36 @@ export default function AdminPage() {
                           className={`border-b border-gray-100 cursor-pointer hover:bg-yellow-50 transition-colors ${selectedOrder?.id === o.id ? "bg-yellow-50" : ""}`}
                         >
                           <td className="px-4 py-3 font-mono text-xs">{o.id.slice(0, 8)}</td>
-                          <td className="px-4 py-3 text-gray-500">{new Date(o.created_at).toLocaleDateString("fr-FR")}</td>
-                          <td className="min-w-36 px-4 py-3 font-medium break-words">{o.customer_name?.trim() || "—"}</td>
+                          {!compact && <td className="px-4 py-3 text-gray-500">{new Date(o.created_at).toLocaleDateString("fr-FR")}</td>}
+                          <td className="min-w-36 px-4 py-3 font-medium break-words">
+                            {/* Fiche ouverte : Date, Email et Produit sont masques pour
+                                que Total et Statut restent visibles ; les signaux de
+                                l email passent ici. */}
+                            {compact ? (
+                              <span className="inline-flex flex-wrap items-center gap-1.5">
+                                {signaux(o)}
+                                {o.customer_name?.trim() || <span className="break-all text-gray-600">{o.customer_email}</span>}
+                              </span>
+                            ) : (o.customer_name?.trim() || "—")}
+                          </td>
                           {/* Ce qui attend une réaction, visible sans ouvrir la
                               commande : un client qui demande une modification
                               ou qui écrit sans réponse se voyait autrement
                               seulement en ouvrant chaque fiche une par une. */}
-                          <td className="px-4 py-3 font-medium">
+                          {!compact && <td className="px-4 py-3 font-medium">
                             <span className="inline-flex items-center gap-1.5">
-                              {/* Photos manquantes : depuis qu'on peut payer
-                                  sans les envoyer, c'est l'état qui bloque
-                                  l'illustrateur et qui doit se voir en premier. */}
-                              {(() => {
-                                const u = typeof o.photo_urls === "string" ? JSON.parse(o.photo_urls) : o.photo_urls;
-                                return !Array.isArray(u) || u.length === 0 ? (
-                                  <span title="En attente des photos du client">📸</span>
-                                ) : null;
-                              })()}
-                              {o.poster_confirmation_status === "changes_requested" && (
-                                <span title="Modification demandée par le client">✏️</span>
-                              )}
-                              {o.poster_confirmation_status === "confirmed" && (
-                                <span title="Portrait validé par le client">✅</span>
-                              )}
-                              {supportMessages.some(
-                                (m) => m.order_id === o.id && !m.read_at && m.category !== "spam"
-                              ) && (
-                                <span
-                                  title="Message client non lu"
-                                  className="inline-block w-2 h-2 rounded-full bg-amber-500 shrink-0"
-                                />
-                              )}
+                              {signaux(o)}
                               {o.customer_email}
                             </span>
-                          </td>
-                          <td className="px-4 py-3">{(() => { const opts = typeof o.options === 'string' ? JSON.parse(o.options) : o.options; const s = libelleStyle(opts?.style); return s ? <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-100 rounded-lg text-xs font-bold">{s.emoji} {s.label}</span> : <span className="text-gray-400">—</span>; })()}</td>
-                          <td className="px-4 py-3 text-gray-500">
+                          </td>}
+                          <td className={`px-4 py-3 ${compact ? "hidden min-[1400px]:table-cell" : ""}`}>{(() => { const opts = typeof o.options === 'string' ? JSON.parse(o.options) : o.options; const s = libelleStyle(opts?.style); return s ? <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-100 rounded-lg text-xs font-bold">{s.emoji} {s.label}</span> : <span className="text-gray-400">—</span>; })()}</td>
+                          {!compact && <td className="px-4 py-3 text-gray-500">
                             {(typeof o.options === 'string' ? JSON.parse(o.options) : o.options)?.printOption || "—"}
                             {/* L'express passe avant toutes les autres : 24 h, week-end compris. */}
                             {(typeof o.options === 'string' ? JSON.parse(o.options) : o.options)?.express && (
                               <span className="ml-2 inline-block px-2 py-0.5 rounded-lg bg-red-100 text-red-700 text-xs font-bold">⚡ EXPRESS</span>
                             )}
-                          </td>
+                          </td>}
                           <td className="px-4 py-3 text-right font-bold">{o.total_price} {o.currency}{o.currency !== "EUR" && <div className="text-xs font-normal text-gray-500">≈ {toEUR(Number(o.total_price), o.currency).toFixed(2)} €</div>}</td>
                           <td className="px-4 py-3 text-center">
                             {(() => {
