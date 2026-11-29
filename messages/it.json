@@ -857,7 +857,8 @@
     "catalogueSelection": "I più richiesti",
     "voirTout": "Vedi tutti ({n})",
     "guideTitre": "Non sei sicuro? Trova il tuo stile in 3 domande",
-    "guideBouton": "Trova il mio stile"
+    "guideBouton": "Trova il mio stile",
+    "voirAutres": "Vedi gli altri {n}"
   },
   "metaPages": {
     "aPropos": {

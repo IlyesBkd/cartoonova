@@ -857,7 +857,8 @@
     "catalogueSelection": "Mest populære",
     "voirTout": "Se alle ({n})",
     "guideTitre": "Usikker? Find din stil med 3 spørgsmål",
-    "guideBouton": "Find min stil"
+    "guideBouton": "Find min stil",
+    "voirAutres": "Se {n} mere"
   },
   "metaPages": {
     "aPropos": {

@@ -70,14 +70,39 @@ export default function Catalogue({
   /* Sur telephone, la recherche se replie derriere une loupe : la barre
      collante tenait 150 px sur 812 avec le champ ouvert. */
   const [rechercheOuverte, setRechercheOuverte] = useState(false);
+  /* Sur telephone, chaque categorie montre 4 styles et se deplie sur place
+     (29/11/2026) : les rails a faire glisser cachaient 10 styles sur 12. */
+  const [deplies, setDeplies] = useState<Set<string>>(new Set());
+  const PAR_DEFAUT = 4;
+  const grilleRepliable = (cle: string, liste: CarteCatalogue[]) => {
+    // Un seul style de plus ne merite pas un bouton : il s'affiche.
+    const ouvert = deplies.has(cle) || liste.length - PAR_DEFAUT <= 1;
+    const reste = liste.length - PAR_DEFAUT;
+    return (
+      <>
+        <div className="styles-grille">
+          {liste.map((p, i) => (
+            <div key={p.slug} className={!ouvert && i >= PAR_DEFAUT ? "carte-enveloppe carte-enveloppe--repliee" : "carte-enveloppe"}>
+              {carte(p)}
+            </div>
+          ))}
+        </div>
+        {!ouvert && reste > 0 && (
+          <button
+            type="button"
+            className="catalogue-voir-plus"
+            onClick={() => setDeplies((d) => new Set(d).add(cle))}
+          >
+            {t("voirAutres", { n: reste })} ↓
+          </button>
+        )}
+      </>
+    );
+  };
   const populaires = useMemo(
     () => produits.filter((p) => p.populaire >= 0).sort((a, b) => a.populaire - b.populaire),
     [produits]
   );
-  const voirCategorie = (c: Categorie) => {
-    setFiltre(c);
-    document.getElementById("styles")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
 
   const terme = recherche.trim().toLowerCase();
 
@@ -313,7 +338,7 @@ export default function Catalogue({
               {filtre === "tous" && populaires.length > 0 && (
                 <div className="catalogue-groupe catalogue-groupe--populaires">
                   <h3>{t("catalogueSelection")}</h3>
-                  <div className="styles-grille">{populaires.map(carte)}</div>
+                  <div className="styles-grille">{populaires.slice(0, PAR_DEFAUT).map(carte)}</div>
                 </div>
               )}
               {categoriesAffichees.map((c, i) => {
@@ -325,17 +350,13 @@ export default function Catalogue({
                     <div className={seule ? "catalogue-groupe catalogue-groupe--grille" : "catalogue-groupe"}>
                       <h3 id={c}>
                         {libelle(c)}
-                        {seule ? (
+                        {seule && (
                           <button type="button" className="catalogue-groupe__voir" onClick={() => setFiltre("tous")}>
                             ← {t("filtreTous")}
                           </button>
-                        ) : (
-                          <button type="button" className="catalogue-groupe__voir" onClick={() => voirCategorie(c)}>
-                            {t("voirTout", { n: liste.length })} →
-                          </button>
                         )}
                       </h3>
-                      <div className="styles-grille">{liste.map(carte)}</div>
+                      {seule ? <div className="styles-grille">{liste.map(carte)}</div> : grilleRepliable(c, liste)}
                     </div>
                     {/* Pour qui hesite entre 35 styles : le guide cadeau, une fois. */}
                     {!seule && i === 0 && (

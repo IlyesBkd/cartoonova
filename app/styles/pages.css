@@ -111,7 +111,14 @@
    passent a 64 % de l'ecran, la description disparait (elle reste sur la
    fiche), et l'en-tete perd ses etoiles et ses quatre pastilles. */
 @media (max-width: 640px) {
-  .catalogue-groupe .styles-grille > * { flex: 0 0 64%; }
+  /* Plus de rail a faire glisser : grille de deux colonnes, 4 styles puis
+     « Voir les N autres » (29/11/2026). */
+  .catalogue-groupe .styles-grille {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;
+    overflow: visible; margin-inline: 0; padding: 0;
+  }
+  .catalogue-groupe .styles-grille > * { flex: none; }
+  .catalogue-groupe .carte-enveloppe--repliee { display: none; }
   .catalogue-page .carte p { display: none; }
   .catalogue-page .carte__corps { padding: 10px 12px 12px; gap: 2px; }
   .catalogue-page .carte h3 { font-size: 17px; }
@@ -145,6 +152,16 @@
 
 .filtre--vignette { display: inline-flex; align-items: center; gap: 8px; padding-left: 6px; }
 .filtre__vignette { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: var(--cendre); flex: none; }
+
+.carte-enveloppe { display: contents; }
+.catalogue-voir-plus {
+  display: none; width: 100%; margin-top: 12px; padding: 13px 16px; border-radius: 999px;
+  border: 1px solid var(--encre-voile); background: var(--papier); color: var(--encre);
+  font-family: var(--texte); font-weight: 700; font-size: 15px; cursor: pointer;
+}
+@media (max-width: 640px) {
+  .catalogue-voir-plus { display: block; }
+}
 
 .barre-tri__loupe {
   display: none; flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%;

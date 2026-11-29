@@ -857,7 +857,8 @@
     "catalogueSelection": "Meest gevraagd",
     "voirTout": "Alles bekijken ({n})",
     "guideTitre": "Twijfel je? Vind je stijl in 3 vragen",
-    "guideBouton": "Mijn stijl vinden"
+    "guideBouton": "Mijn stijl vinden",
+    "voirAutres": "Nog {n} bekijken"
   },
   "metaPages": {
     "aPropos": {
