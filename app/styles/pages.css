@@ -252,3 +252,10 @@ button.catalogue-guide { width: 100%; border: 0; cursor: pointer; font: inherit;
 
 /* Etape 2 de l'accueil : la fausse zone d'envoi retiree, les photos prennent la place. */
 .hiw-mock--upload .hiw-mock__stack { transform: scale(1.9); transform-origin: center; }
+
+/* Etapes 1 et 2 de « Comment ca marche » : sans cadre blanc, posees sur le
+   fond du site (29/11/2026). Les pastilles de fenetre n'ont plus de sens sans
+   la fenetre. */
+.hiw-mock--decor, .hiw-mock--upload { background: transparent; box-shadow: none; }
+.hiw-mock--decor .hiw-mock__barre { display: none; }
+.hiw-mock--decor { padding-inline: 0; }
