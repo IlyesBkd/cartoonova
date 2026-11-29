@@ -42,6 +42,8 @@
 .depot-bouton { width: 100%; font-size: 17px; }
 .depot-bouton:disabled { opacity: .6; cursor: not-allowed; transform: none; }
 .depot-zone__glisser { margin: 10px 0 2px; font-size: 13px; color: var(--encre-doux); }
+.depot__erreur { overflow-wrap: anywhere; }
+.depot__erreur .lien-precision, .depot__ignorer { margin-top: 0; margin-inline-end: 12px; }
 /* Sur un ecran tactile, la phrase decrirait un geste impossible. */
 @media (hover: none) {
   .depot-zone__glisser { display: none; }

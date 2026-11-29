@@ -18,7 +18,7 @@ const stubs = {
   '@/lib/analytics': `export const contexte=()=>{};export const mesure=()=>{}`,
   '@/hooks/useProductTracking': `export const useProductTracking=()=>new Proxy({},{get:()=>()=>{}})`,
   '@/components/CheckoutModal': `export default ()=>null`,
-  '@/lib/uploadClient': `export const messageEchecPhoto=()=>null;export const uploadImage=()=>{throw Error('uploads forbidden')}`,
+  '@/lib/uploadClient': `export const PHOTO_ACCEPT="image/jpeg"; export const PHOTO_MAX_MIB=10; export const codeEchecPhoto=()=>"network"; export const messageEchecPhoto=()=>null;export const uploadImage=()=>{throw Error('uploads forbidden')}`,
   '@/components/DateApercu': `export default ()=>null`,
   '@/components/GiftDeadlineNote': `export default ()=>null`,
   '@/components/useLien': `export const useLien=()=>x=>x`,
@@ -132,7 +132,7 @@ test('gift manual EUR → GBP → USD updates actual denominations and all offer
 test('GBP portrait: only publish offers from the exact approved grid visible in the real configurator',async()=>{
  const {browser,page,pending,requests}=await open({kind:'portrait',currency:'GBP'});try{
   await page.waitForFunction(()=>document.querySelector('#currency').textContent==='GBP');
-  assert.equal(await page.locator('.panneau__prix strong').innerText(),'—');
+  assert.equal(await page.locator('.panneau__prix strong').innerText(),'Chargement…');
   assert.equal((await products(page)).length,0,'no misleading EUR offer while GBP grid loads');
   assert.ok(pending.has('GBP'));
   await fulfill(pending,'GBP',{json:grid(7.25,6.35)});

@@ -598,7 +598,7 @@ p { text-wrap: pretty; }
 }
 .atout-carte__num {
   font-family: var(--titre); font-weight: 800; font-size: 46px;
-  color: var(--soleil-pale); line-height: 1;
+  color: #92752c; line-height: 1;
   position: absolute; top: 14px; right: 20px;
 }
 .atout-carte img { width: 46px; height: 46px; object-fit: contain; }

@@ -12,7 +12,7 @@ const stubs = {
   'next/dynamic': `export default ()=>()=>null`,
   '@/hooks/useProductTracking': `export const useProductTracking=()=>new Proxy({},{get:()=>()=>{}})`,
   '@/components/CheckoutModal': `export default ()=>null`,
-  '@/lib/uploadClient': `export const messageEchecPhoto=()=>null;export const uploadImage=()=>{throw Error('uploads forbidden')}`,
+  '@/lib/uploadClient': `export const PHOTO_ACCEPT="image/jpeg"; export const PHOTO_MAX_MIB=10; export const codeEchecPhoto=()=>"network"; export const messageEchecPhoto=()=>null;export const uploadImage=()=>{throw Error('uploads forbidden')}`,
   '@/components/DateApercu': `export default ()=>null`,
   '@/components/useLien': `export const useLien=()=>x=>x`,
   '@/lib/useRetourFerme': `export const useRetourFerme=()=>{}`,
@@ -53,7 +53,7 @@ test('occasion CTA waits for USD grid before linking to the configurator',async(
   assert.match(await page.evaluate(()=>document.cookie),/cartoonova_currency=USD/);
   await page.locator('.cta-cadeau a').click();
   await page.waitForTimeout(30);
-  assert.equal(await page.locator('.panneau__prix strong').innerText(),'—');
+  assert.equal(await page.locator('.panneau__prix strong').innerText(),'Chargement…');
   assert.equal(await page.locator('button.ajouter').isDisabled(),true);
   await pending.get('USD').fulfill({json:grid(8.75)});
   await page.waitForFunction(()=>!document.querySelector('button.ajouter').disabled);

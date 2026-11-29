@@ -13,7 +13,7 @@ const stubs = {
   '@/components/CurrencyProvider': `import {useSyncExternalStore} from 'react'; let currency='EUR',ready=window.initialReady??true; const listeners=new Set(); window.setReady=()=>{ready=true;listeners.forEach(f=>f())}; window.changeCurrency=c=>{currency=c;listeners.forEach(f=>f())}; export function useCurrency(){const snapshot=useSyncExternalStore(f=>{listeners.add(f);return()=>listeners.delete(f)},()=>currency+':'+ready);const c=snapshot.split(':')[0];return {currency:c,pret:ready,formatRaw:n=>c+':'+n}}`,
   '@/hooks/useProductTracking': `export const useProductTracking=()=>new Proxy({}, {get:()=>()=>{}})`,
   '@/components/CheckoutModal': `export default ()=>null`,
-  '@/lib/uploadClient': `export const messageEchecPhoto=()=>null;export const uploadImage=()=>{throw Error('not part of this test')}`,
+  '@/lib/uploadClient': `export const PHOTO_ACCEPT="image/jpeg"; export const PHOTO_MAX_MIB=10; export const codeEchecPhoto=()=>"network"; export const messageEchecPhoto=()=>null;export const uploadImage=()=>{throw Error('not part of this test')}`,
   '@/components/GiftDeadlineNote': `export default ()=>null`,
   '@/components/DateApercu': `export default ()=>null`,
   '@/components/useLien': `export const useLien=()=>x=>x`,
@@ -47,7 +47,7 @@ test('approved initial EUR grid enables Commander without waiting for a prices A
     await page.addScriptTag({content:bundle.outputFiles[0].text});
     await page.waitForFunction(() => document.querySelector('button.ajouter'));
     assert.equal(await page.locator('button.ajouter').isDisabled(), true);
-    assert.equal(await page.locator('.panneau__prix strong').innerText(), '—');
+    assert.equal(await page.locator('.panneau__prix strong').innerText(), 'EUR:4.99');
     assert.equal(priceRequests, 0, 'no fetch before visitor currency is known');
     await page.evaluate(() => window.setReady());
     assert.equal(await page.locator('button.ajouter').isDisabled(), false, 'server grid must remove the client network waterfall');
@@ -77,7 +77,7 @@ test('real product React UI: currency race hides old grid and ignores late respo
     await page.evaluate(() => window.changeCurrency('USD'));
     await page.waitForTimeout(30);
     assert.equal(await buy.isDisabled(), true, 'old EUR grid must not enable USD purchase');
-    assert.equal(await page.locator('.panneau__prix strong').innerText(), '—');
+    assert.equal(await page.locator('.panneau__prix strong').innerText(), 'Chargement…');
     await page.evaluate(() => window.changeCurrency('CHF'));
     await page.waitForTimeout(30);
     await pending.get('CHF').fulfill({json:grid(7)});

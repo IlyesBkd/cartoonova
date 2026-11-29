@@ -18,6 +18,8 @@ import { visuelsProduit } from "@/lib/visuels";
 import { MINIMUM_BALISAGE_AVIS } from "@/lib/reviewsDb";
 import { contenuFicheEnCache, prixEnCache, statistiquesAvisEnCache } from "@/lib/lecturesCache";
 import type { Prices } from "@/lib/types";
+import { formatPrice } from "@/lib/currency";
+import { actualiserPrixEditorial } from "@/lib/productPrices";
 import FicheProduit, { type DonneesFiche } from "./FicheProduit";
 import { OG_LOCALE, alternatesPour, couper, titreGoogleProduit } from "@/lib/seo";
 
@@ -144,6 +146,7 @@ export default async function Page({
      partagees alors que la page en affiche d'autres serait un balisage
      trompeur, et Google le sanctionne. */
   const faq = contenu?.faq?.length ? contenu.faq : faqPartagee;
+  const montantFaq = prixInitial ? formatPrice(prixInitial.base, "EUR", locale) : null;
 
   const donnees: DonneesFiche = {
     slug: p.slug,
@@ -200,15 +203,15 @@ export default async function Page({
                 "@type": "FAQPage",
                 mainEntity: faq.map((entree) => ({
                   "@type": "Question",
-                  name: entree.question,
-                  acceptedAnswer: { "@type": "Answer", text: entree.reponse },
+                  name: montantFaq ? actualiserPrixEditorial(entree.question, montantFaq) : entree.question,
+                  acceptedAnswer: { "@type": "Answer", text: montantFaq ? actualiserPrixEditorial(entree.reponse, montantFaq) : entree.reponse },
                 })),
               },
             ],
           }),
         }}
       />
-      <FicheProduit donnees={donnees} prixInitial={prixInitial} produitStructure={{
+      <FicheProduit key={p.idProduit} donnees={donnees} prixInitial={prixInitial} produitStructure={{
         url: `${SITE_URL}/${locale}/${slug}`,
         produit: {
           "@type": "Product",

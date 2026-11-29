@@ -24,10 +24,6 @@ const CurrencyContext = createContext<CurrencyContextType>({
   pret: false,
 });
 
-/* Place reservee d'un montant tant que la devise n'est pas connue : des
-   espaces de la largeur d'un chiffre, pour que rien ne bouge a l'affichage. */
-const MONTANT_EN_ATTENTE = "\u2007\u2007\u2007\u2007";
-
 export function useCurrency() {
   return useContext(CurrencyContext);
 }
@@ -51,13 +47,11 @@ export default function CurrencyProvider({
   initialCurrency?: Currency;
   locale?: string;
 }) {
-  const localeFallback: Currency = locale === "en" ? "GBP" : "EUR";
-  const defaultCurrency: Currency = initialCurrency || localeFallback;
+  const defaultCurrency: Currency = initialCurrency ?? "EUR";
+  const cookieFallback = initialCurrency ?? (locale === "en" ? "GBP" : "EUR");
   const [currency, setCurrencyState] = useState<Currency>(defaultCurrency);
-  /* Devise lue ? Les pages sont statiques : le serveur ne connait pas le
-     visiteur. Avant ce correctif, un visiteur suisse, americain ou
-     britannique voyait un instant le prix en euros (ou en livres sur /en),
-     puis sa devise (audit P1-20). Les montants restent masques jusque-la. */
+  // Static pages show a labelled EUR reference. The client enables checkout
+  // only once it has read the visitor's currency and the matching prices.
   const [pret, setPret] = useState(false);
 
   useEffect(() => {
@@ -69,10 +63,10 @@ export default function CurrencyProvider({
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setCurrencyState(cookieCurrency as Currency);
     } else {
-      setCurrencyState(defaultCurrency);
+      setCurrencyState(cookieFallback);
     }
     setPret(true);
-  }, [defaultCurrency]);
+  }, [cookieFallback]);
 
   const setCurrency = (c: Currency) => {
     /* Un changement de devise manuel dit que la detection par pays s'est
@@ -87,9 +81,8 @@ export default function CurrencyProvider({
     setCookieValue(CURRENCY_COOKIE, c);
   };
 
-  const format = (amountInEUR: number) =>
-    pret ? convertAndFormat(amountInEUR, currency, locale) : MONTANT_EN_ATTENTE;
-  const formatRaw = (amount: number) => (pret ? formatPrice(amount, currency, locale) : MONTANT_EN_ATTENTE);
+  const format = (amountInEUR: number) => convertAndFormat(amountInEUR, currency, locale);
+  const formatRaw = (amount: number) => formatPrice(amount, currency, locale);
   const convert = (amountInEUR: number) => convertPrice(amountInEUR, currency);
 
   return (

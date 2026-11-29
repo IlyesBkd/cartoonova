@@ -6,7 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useTranslations, useLocale } from "next-intl";
 import { traduireDecor } from "@/lib/decorsTraduits";
-import { messageEchecPhoto, uploadImage } from "@/lib/uploadClient";
+import { codeEchecPhoto, messageEchecPhoto, PHOTO_ACCEPT, PHOTO_MAX_MIB, uploadImage } from "@/lib/uploadClient";
 import PhotoPrivacyNotice from "@/components/PhotoPrivacyNotice";
 import dynamic from "next/dynamic";
 
@@ -21,8 +21,8 @@ import { useCurrency } from "@/components/CurrencyProvider";
 import { useProductTracking } from "@/hooks/useProductTracking";
 import { computeOrderSubtotal, computeShipping, type PrintKey } from "@/lib/pricing";
 import type { Prices } from "@/lib/types";
-import { loadProductPrices, PRICE_MESSAGES } from "@/lib/productPrices";
-import type { Currency } from "@/lib/currency";
+import { actualiserPrixEditorial, loadProductPrices, PRICE_MESSAGES } from "@/lib/productPrices";
+import { formatPrice, type Currency } from "@/lib/currency";
 import PortraitJsonLd from "@/components/PortraitJsonLd";
 import type { Decor, LegendeVisuel } from "@/lib/visuels";
 import { CATALOGUE_EN_LIGNE } from "@/lib/catalogue";
@@ -133,8 +133,11 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
   const [decor, setDecor] = useState(0);
   const [support, setSupport] = useState<PrintKey>("digital");
   const [photos, setPhotos] = useState<string[]>([]);
-  const [envoiEnCours, setEnvoiEnCours] = useState(false);
-  const [erreurEnvoi, setErreurEnvoi] = useState("");
+  const [progression, setProgression] = useState<{ fichier: string; numero: number; total: number } | null>(null);
+  const envoiEnCours = progression !== null;
+  const [echecsPhoto, setEchecsPhoto] = useState<{ fichier: File; erreur: string; relancable: boolean }[]>([]);
+  const [limitePhotos, setLimitePhotos] = useState(false);
+  const depotActif = useRef(false);
   const [survol, setSurvol] = useState(false);
   const [note, setNote] = useState("");
   /* La note se replie derriere un lien : elle est facultative, et un champ
@@ -162,15 +165,67 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
      en consigne pour l'illustrateur dans la description de la commande. */
   const saisonNoel = useSyncExternalStore(pasDAbonnement, saisonDecorNoel, saisonServeur);
   const [decorNoelLibre, setDecorNoelLibre] = useState(false);
+  const cleBrouillon = `cartoonova:portrait:v1:${donnees.idProduit}`;
+  const [brouillonLu, setBrouillonLu] = useState(false);
+  const [photosARechoisir, setPhotosARechoisir] = useState(false);
+  useEffect(() => {
+    /* Restaurer les choix locaux après le rendu initial statique. */
+    try {
+      const brut = sessionStorage.getItem(cleBrouillon);
+      if (brut) {
+        const saved = JSON.parse(brut);
+        const entier = (n: unknown, min: number, max: number): n is number => typeof n === "number" && Number.isInteger(n) && n >= min && n <= max;
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        if (saved.cadrage === "fullbody") setCadrage("fullbody");
+        if (entier(saved.personnes, 1, 8)) setPersonnes(saved.personnes);
+        if (entier(saved.animaux, 0, 4)) setAnimaux(saved.animaux);
+        if (entier(saved.decor, 0, donnees.decors.length - 1)) setDecor(saved.decor);
+        if (entier(saved.indexDecorSup, 0, donnees.decors.length - 1)) setIndexDecorSup(saved.indexDecorSup);
+        if (saved.support === "posterSimple" || saved.support === "canvas" || saved.support === "framed") setSupport(saved.support);
+        setBanderole(saved.banderole === true);
+        setDecorSup(saved.decorSup === true);
+        setExpress(saved.express === true);
+        setCarteVoeux(saved.carteVoeux === true);
+        setCalendrier(saved.calendrier === true);
+        setDecorNoelLibre(saved.decorNoelLibre === true);
+        setPhotosARechoisir(saved.avaitPhotos === true);
+        const texte = (value: unknown, max: number) => typeof value === "string" ? value.slice(0, max) : "";
+        setNote(texte(saved.note, 400));
+        setTexteBanderole(texte(saved.texteBanderole, 40));
+        setTitreAffiche(texte(saved.titreAffiche, 40));
+        setCarte({
+          nom: texte(saved.carte?.nom, 40), pv: texte(saved.carte?.pv, 4).replace(/\D/g, ""),
+          attaque1: texte(saved.carte?.attaque1, 30), attaque2: texte(saved.carte?.attaque2, 30),
+        });
+        setWanted({ nom: texte(saved.wanted?.nom, 40), prime: texte(saved.wanted?.prime, 20) });
+      }
+    } catch { /* A draft is optional when storage is unavailable. */ }
+    setBrouillonLu(true);
+  }, [cleBrouillon, donnees.decors.length]);
+
+  useEffect(() => {
+    if (!brouillonLu) return;
+    try {
+      sessionStorage.setItem(cleBrouillon, JSON.stringify({
+        cadrage, personnes, animaux, decor, support, banderole, decorSup, indexDecorSup,
+        express, carteVoeux, calendrier, decorNoelLibre, note, texteBanderole, titreAffiche, carte, wanted,
+        avaitPhotos: photos.length > 0 || photosARechoisir,
+      }));
+    } catch { /* A draft is optional when storage is unavailable. */ }
+  }, [brouillonLu, cleBrouillon, cadrage, personnes, animaux, decor, support, banderole, decorSup,
+    indexDecorSup, express, carteVoeux, calendrier, decorNoelLibre, note, texteBanderole, titreAffiche, carte, wanted,
+    photos.length, photosARechoisir]);
   const [grille, setGrille] = useState<{ currency: Currency; prices: Prices | null; error: boolean } | null>(
     () => prixInitial ? { currency: "EUR", prices: prixInitial, error: false } : null,
   );
   const [tentativePrix, setTentativePrix] = useState(0);
   // Gate during render, not just in the effect: an old amount must never be
   // formatted in the newly selected currency, even for a single frame.
-  const prix = devisePrete && grille?.currency === currency ? grille.prices : null;
+  const prix = grille?.currency === currency ? grille.prices : null;
   const erreurPrix = devisePrete && grille?.currency === currency && grille.error;
   const locale = useLocale();
+  const montantEditorial = prix ? formatPrix(prix.base) : prixInitial ? formatPrice(prixInitial.base, "EUR", locale) : null;
+  const texteAvecPrix = (texte: string) => montantEditorial ? actualiserPrixEditorial(texte, montantEditorial) : texte;
   const messagesPrix = PRICE_MESSAGES[locale] ?? PRICE_MESSAGES.en;
   const [caisseOuverte, setCaisseOuverte] = useState(false);
   // Un composant dynamique ferme charge encore ses dependances s'il est monte.
@@ -310,33 +365,38 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
   /* Un tableau plutot que la FileList : celle-ci est vivante, et la remise a
      zero du champ apres chaque choix la viderait pendant l'envoi. */
   const envoyer = async (fichiers: File[]) => {
-    if (!fichiers.length) return;
-    setEnvoiEnCours(true);
-    setErreurEnvoi("");
-
-    /* Le depot est l'etape la plus fragile du tunnel : elle depend du reseau
-       du client et de photos qui pesent souvent plusieurs megaoctets. On la
-       mesure des le debut et on chronometre, faute de quoi un echec ne se
-       distingue pas d'un visiteur qui a renonce. */
-    const aEnvoyer = fichiers.slice(0, MAX_PHOTOS);
+    if (!fichiers.length || depotActif.current) return;
+    const places = MAX_PHOTOS - photos.length;
+    setLimitePhotos(fichiers.length > places);
+    const aEnvoyer = fichiers.slice(0, places);
+    if (!aEnvoyer.length) return;
+    depotActif.current = true;
+    setEchecsPhoto(echecs => echecs.filter(echec => !aEnvoyer.includes(echec.fichier)));
     const debut = Date.now();
     trackPhotoUploadStarted(aEnvoyer.length);
-
-    let fichierEnCours: File | undefined;
+    let reussis = 0;
     try {
-      const urls: string[] = [];
-      for (const fichier of aEnvoyer) {
-        fichierEnCours = fichier;
-        const blob = await uploadImage(fichier, { purpose: "checkout", product: donnees.slug });
-        urls.push(blob.url);
+      for (const [index, fichier] of aEnvoyer.entries()) {
+        setProgression({ fichier: fichier.name, numero: index + 1, total: aEnvoyer.length });
+        try {
+          const blob = await uploadImage(fichier, { purpose: "checkout", product: donnees.slug });
+          setPhotos(p => [...p, blob.url]);
+          setPhotosARechoisir(false);
+          reussis++;
+        } catch (erreur) {
+          const code = codeEchecPhoto(erreur);
+          const conseil = messageEchecPhoto(erreur, fichier, locale);
+          const message = conseil ?? (code === "size" ? tp("photoTooLarge", { size: PHOTO_MAX_MIB }) : tp(
+            code === "format" ? "photoInvalidFormat" : code === "quota" ? "photoQuota" : "photoConnection",
+          ));
+          setEchecsPhoto(echecs => [...echecs, { fichier, erreur: message, relancable: !conseil && code === "network" }]);
+          trackPhotoUploadFailed(erreur instanceof Error ? erreur.message : "inconnue");
+        }
       }
-      setPhotos((p) => [...p, ...urls].slice(0, MAX_PHOTOS));
-      trackPhotoUploaded(urls.length, Date.now() - debut);
-    } catch (erreur) {
-      setErreurEnvoi(messageEchecPhoto(erreur, fichierEnCours, locale) ?? tp("uploadError"));
-      trackPhotoUploadFailed(erreur instanceof Error ? erreur.message : "inconnue");
+      if (reussis) trackPhotoUploaded(reussis, Date.now() - debut);
     } finally {
-      setEnvoiEnCours(false);
+      depotActif.current = false;
+      setProgression(null);
     }
   };
 
@@ -410,7 +470,7 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
      client atteignait le formulaire de carte bancaire. On l'arrete ici, en le
      ramenant a l'etape d'envoi plutot qu'en lui opposant un simple refus. */
   const ouvrirCaisse = (emplacement: "principal" | "barre_collante" = "principal") => {
-    if (!prix) return;
+    if (!prix || !devisePrete || depotActif.current) return;
     trackBuyClicked(emplacement, total, currency);
 
     /* La caisse s'ouvre desormais sans photo. Le refus qui se trouvait ici
@@ -542,7 +602,7 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
 
   return (
     <>
-      {prix && produitStructure ? <PortraitJsonLd
+      {devisePrete && prix && produitStructure ? <PortraitJsonLd
         produit={produitStructure.produit}
         url={produitStructure.url}
         prix={prix}
@@ -703,7 +763,7 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
                 la ligne de flottaison sur les trois formats, et il suit les
                 options en direct. */}
             <div className="panneau__prix">
-              <strong>{prix ? formatPrix(total) : "—"}</strong>
+              <strong aria-live="polite">{prix ? formatPrix(total) : erreurPrix ? "—" : messagesPrix.loading}</strong>
               <span>{tp("totalLabel")}</span>
               {port > 0 && <small className="panneau__port">{tp("shippingLine", { montant: formatPrix(port) })}</small>}
             </div>
@@ -1135,7 +1195,7 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
                 ref={champFichier}
                 type="file"
                 multiple
-                accept="image/*"
+                accept={PHOTO_ACCEPT}
                 hidden
                 onChange={(e) => {
                   envoyer(Array.from(e.target.files ?? []));
@@ -1145,12 +1205,34 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
                   e.target.value = "";
                 }}
               />
+              <p className="depot__note">{tp("photoLimits", { count: photos.length, max: MAX_PHOTOS, size: PHOTO_MAX_MIB })}</p>
+              <div className="depot__note" role="status">
+                {progression && tp("photoProgress", { ...progression })}
+              </div>
               <PhotoPrivacyNotice locale={locale} />
-              {erreurEnvoi && (
-                <div className="depot__erreur" role="alert">
-                  {erreurEnvoi}
-                </div>
+              {photosARechoisir && (
+                <p className="depot__note" role="status">
+                  {tp("photosPickAgain")}{" "}
+                  <button type="button" className="lien-precision depot__ignorer" onClick={() => setPhotosARechoisir(false)}>{tp("photoDismiss")}</button>
+                </p>
               )}
+              {limitePhotos && <p className="depot__erreur" role="alert">{tp("photoLimitReached", { max: MAX_PHOTOS })}</p>}
+              {!limitePhotos && personnes + animaux > MAX_PHOTOS && (
+                <p className="depot__note">{tp("photoLimitReached", { max: MAX_PHOTOS })}</p>
+              )}
+              {echecsPhoto.map(({ fichier, erreur, relancable }, index) => (
+                <div className="depot__erreur" key={index}>
+                  <div role="alert"><strong>{fichier.name}</strong> · {erreur}</div>
+                  {relancable && (
+                    <button type="button" className="lien-precision" disabled={envoiEnCours || photos.length >= MAX_PHOTOS} onClick={() => envoyer([fichier])}>
+                      {messagesPrix.retry}
+                    </button>
+                  )}
+                  <button type="button" className="lien-precision depot__ignorer" onClick={() => setEchecsPhoto(echecs => echecs.filter(echec => echec.fichier !== fichier))}>
+                    {tp("photoDismiss")}
+                  </button>
+                </div>
+              ))}
               {/* Rassurance a la place du refus. Le message d'erreur
                   « photo requise » a disparu avec le blocage ; ce qui le
                   remplace explique que rien n'est perdu si on n'envoie rien
@@ -1168,8 +1250,8 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
                       <img src={storageDisplayUrl(url)} alt={tAlt("photoEnvoyee")} />
                       <button
                         type="button"
-                        aria-label="Retirer"
-                        onClick={() => setPhotos((p) => p.filter((_, j) => j !== i))}
+                        aria-label={tp("photoRemove", { n: i + 1 })}
+                        onClick={() => { setPhotos(p => p.filter((_, j) => j !== i)); setLimitePhotos(false); }}
                       >
                         ×
                       </button>
@@ -1269,7 +1351,7 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
               type="button"
               className="bouton bouton--primaire ajouter"
               onClick={() => ouvrirCaisse("principal")}
-              disabled={!prix}
+              disabled={!prix || !devisePrete || envoiEnCours}
             >
               {tp("addToCart")}
             </button>
@@ -1338,7 +1420,7 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
           <section className="section" id="a-propos">
             <div className="enveloppe fiche-contenu">
               {donnees.contenu.intro && (
-                <p className="fiche-contenu__intro">{donnees.contenu.intro}</p>
+                <p className="fiche-contenu__intro">{texteAvecPrix(donnees.contenu.intro)}</p>
               )}
               {/* Chaque partie est repliee : c'etait le plus long bloc de la
                   page (plusieurs ecrans sur mobile). Le texte reste dans la
@@ -1348,12 +1430,12 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
                 {donnees.contenu.sections.map((bloc, i) => (
                   <details key={i} className="fiche-contenu__bloc">
                     <summary>
-                      <h2>{bloc.titre}</h2>
+                      <h2>{texteAvecPrix(bloc.titre)}</h2>
                     </summary>
                     {/* Une ligne vide separe deux paragraphes. Le texte reste du
                         texte : aucun HTML n'est injecte depuis la base. */}
                     {bloc.corps.split(/\n\s*\n/).map((para, j) => (
-                      <p key={j}>{para.trim()}</p>
+                      <p key={j}>{texteAvecPrix(para.trim())}</p>
                     ))}
                   </details>
                 ))}
@@ -1379,14 +1461,14 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
                 {donnees.contenu?.faq?.length
                   ? donnees.contenu.faq.map((q, i) => (
                       <details key={i} name="faq">
-                        <summary>{q.question}</summary>
-                        <p>{q.reponse}</p>
+                        <summary>{texteAvecPrix(q.question)}</summary>
+                        <p>{texteAvecPrix(q.reponse)}</p>
                       </details>
                     ))
                   : [1, 2, 3, 4, 5].map((n) => (
                       <details key={n} name="faq">
                         <summary>{tProduit(`faqQ${n}` as "faqQ1")}</summary>
-                        <p>{tProduit(`faqA${n}` as "faqA1")}</p>
+                        <p>{texteAvecPrix(tProduit(`faqA${n}` as "faqA1"))}</p>
                       </details>
                     ))}
               </div>
@@ -1461,7 +1543,7 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
             type="button"
             className="bouton bouton--primaire barre-achat__bouton"
             onClick={() => ouvrirCaisse("barre_collante")}
-            disabled={!prix}
+            disabled={!prix || !devisePrete || envoiEnCours}
             tabIndex={boutonHorsEcran ? 0 : -1}
           >
             {tp("addToCart")}

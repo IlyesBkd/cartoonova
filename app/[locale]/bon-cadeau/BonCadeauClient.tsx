@@ -96,7 +96,7 @@ export default function BonCadeauClient() {
   const locale = useLocale();
   const { currency, formatRaw, pret } = useCurrency();
   const montants = montantsBon(currency);
-  const prixExplicite = (valeur: number) => pret ? `${formatRaw(valeur)} (${currency})` : formatRaw(valeur);
+  const prixExplicite = (valeur: number) => `${formatRaw(valeur)} (${currency})`;
 
   const [montant, setMontant] = useState<number>(montants[1]);
   const [email, setEmail] = useState("");
@@ -110,6 +110,7 @@ export default function BonCadeauClient() {
   const montantValide = montants.includes(montant) ? montant : montants[1];
 
   const continuer = async () => {
+    if (!pret) return;
     setErreur("");
     if (!emailValide(email)) {
       setErreur(t("erreurEmail"));
@@ -161,6 +162,7 @@ export default function BonCadeauClient() {
                     type="button"
                     className="vignette vignette--texte"
                     aria-pressed={m === montantValide}
+                    disabled={!pret}
                     onClick={() => {
                       setMontant(m);
                       mesure(MESURES.bonCadeauMontant, { value: m, currency });
@@ -192,7 +194,7 @@ export default function BonCadeauClient() {
                   {erreur}
                 </p>
               )}
-              <button type="button" className="bouton bouton--primaire" disabled={chargement} onClick={continuer}>
+              <button type="button" className="bouton bouton--primaire" disabled={!pret || chargement} onClick={continuer}>
                 {t("continuer", { prix: prixExplicite(montantValide) })}
               </button>
             </>

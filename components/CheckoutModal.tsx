@@ -1009,6 +1009,7 @@ export default function CheckoutModal({
     try {
       const res = await fetch("/api/promo/validate", {
         method: "POST",
+        signal: AbortSignal.timeout(15_000),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           orderConfig: pricingPayload(orderConfig),
@@ -1296,61 +1297,6 @@ export default function CheckoutModal({
                 </Elements>
               )}
 
-              {/* Case « ajoute le poster » : pour qui a choisi le numerique.
-                  Cochee, elle change le support sur la fiche ; le total, les
-                  champs d'adresse et le paiement suivent d'eux-memes. */}
-              {onChangerSupport && supplementPoster !== undefined && (isDigital || posterAjoute) && (
-                <>
-                  {([
-                    ["posterSimple", supplementPoster, "addPoster", "addPosterSub"],
-                    /* La toile, « prete a offrir » : meme mecanique que le poster. */
-                    ...(supplementToile !== undefined ? [["canvas", supplementToile, "addCanvas", "addCanvasSub"] as const] : []),
-                  ] as const).map(([cle, supplement, titre, sous]) => (
-                    <label className="ajout-poster" key={cle}>
-                      <input
-                        type="checkbox"
-                        checked={posterAjoute === cle}
-                        onChange={(e) => {
-                          const ajoute = e.target.checked;
-                          setPosterAjoute(ajoute ? cle : null);
-                          onChangerSupport(ajoute ? cle : "digital");
-                          mesure(MESURES.posterAjouteCaisse, {
-                            ajoute,
-                            support: cle,
-                            style: orderConfig.style,
-                            value: supplement,
-                          });
-                        }}
-                      />
-                      <span>
-                        <b>{t(titre, { prix: formatPrice(supplement) })}</b>
-                        <small>{t(sous)}</small>
-                      </span>
-                    </label>
-                  ))}
-                </>
-              )}
-
-              {packNoel && (!packNoel.actif || packAjoute !== null) && (
-                <label className="ajout-poster">
-                  <input
-                    type="checkbox"
-                    checked={packNoel.actif}
-                    onChange={(e) => {
-                      const ajoute = e.target.checked;
-                      const prix = packAjoute ?? packNoel.supplement;
-                      setPackAjoute(prix);
-                      packNoel.basculer(ajoute);
-                      mesure(MESURES.packNoelAjouteCaisse, { ajoute, style: orderConfig.style, value: prix });
-                    }}
-                  />
-                  <span>
-                    <b>{t("addPackNoel", { prix: formatPrice(packAjoute ?? packNoel.supplement) })}</b>
-                    <small>{t("addPackNoelSub")}</small>
-                  </span>
-                </label>
-              )}
-
               {!isDigital && (
                 <p className="modale__rassurance">
                   <Icone nom="cadeau" taille={13} style={{ display: "inline-block", verticalAlign: "-2px", marginRight: 6 }} />
@@ -1478,9 +1424,10 @@ export default function CheckoutModal({
                     </div>
                     <div className="champ-groupe">
                       <label className={labelClass} htmlFor="checkout-tel">{t("phone")}</label>
-                      <input id="checkout-tel" type="tel" autoComplete="tel-national" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t("phonePlaceholder")} className={inputClass} />
+                      <input id="checkout-tel" type="tel" autoComplete="tel-national" aria-describedby="checkout-tel-aide" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t("phonePlaceholder")} className={inputClass} />
                     </div>
                   </div>
+                  <p id="checkout-tel-aide" className="caisse-email__note">{t("phoneDeliveryHint")}</p>
                 </>
               )}
 
@@ -1507,6 +1454,12 @@ export default function CheckoutModal({
                         setPromoInput(e.target.value.toUpperCase());
                         setPromoError("");
                       }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                          e.preventDefault();
+                          void applyPromo();
+                        }
+                      }}
                       placeholder={t("promoPlaceholder")}
                       autoComplete="off"
                       className={inputClass}
@@ -1522,8 +1475,9 @@ export default function CheckoutModal({
                       {t("promoApply")}
                     </button>
                   </div>
+                  {promoChecking && <p role="status">{t("promoChecking")}</p>}
                   {applied && (
-                    <p className="alerte alerte--succes">
+                    <p className="alerte alerte--succes" role="status">
                       <Icone nom="coche" taille={15} />
                       {t("promoApplied", { code: applied.code })} — −{formatPrice(applied.discount)}
                     </p>
@@ -1618,6 +1572,61 @@ export default function CheckoutModal({
                   </div>
                 )}
               </div>
+
+              {/* Case « ajoute le poster » : pour qui a choisi le numerique.
+                  Cochee, elle change le support sur la fiche ; le total, les
+                  champs d'adresse et le paiement suivent d'eux-memes. */}
+              {onChangerSupport && supplementPoster !== undefined && (isDigital || posterAjoute) && (
+                <>
+                  {([
+                    ["posterSimple", supplementPoster, "addPoster", "addPosterSub"],
+                    /* La toile, « prete a offrir » : meme mecanique que le poster. */
+                    ...(supplementToile !== undefined ? [["canvas", supplementToile, "addCanvas", "addCanvasSub"] as const] : []),
+                  ] as const).map(([cle, supplement, titre, sous]) => (
+                    <label className="ajout-poster" key={cle}>
+                      <input
+                        type="checkbox"
+                        checked={posterAjoute === cle}
+                        onChange={(e) => {
+                          const ajoute = e.target.checked;
+                          setPosterAjoute(ajoute ? cle : null);
+                          onChangerSupport(ajoute ? cle : "digital");
+                          mesure(MESURES.posterAjouteCaisse, {
+                            ajoute,
+                            support: cle,
+                            style: orderConfig.style,
+                            value: supplement,
+                          });
+                        }}
+                      />
+                      <span>
+                        <b>{t(titre, { prix: formatPrice(supplement) })}</b>
+                        <small>{t(sous)}</small>
+                      </span>
+                    </label>
+                  ))}
+                </>
+              )}
+
+              {packNoel && (!packNoel.actif || packAjoute !== null) && (
+                <label className="ajout-poster">
+                  <input
+                    type="checkbox"
+                    checked={packNoel.actif}
+                    onChange={(e) => {
+                      const ajoute = e.target.checked;
+                      const prix = packAjoute ?? packNoel.supplement;
+                      setPackAjoute(prix);
+                      packNoel.basculer(ajoute);
+                      mesure(MESURES.packNoelAjouteCaisse, { ajoute, style: orderConfig.style, value: prix });
+                    }}
+                  />
+                  <span>
+                    <b>{t("addPackNoel", { prix: formatPrice(packAjoute ?? packNoel.supplement) })}</b>
+                    <small>{t("addPackNoelSub")}</small>
+                  </span>
+                </label>
+              )}
             </div>
 
             {/* Pied fixe : le total et l'action ne quittent plus l'ecran. Sur

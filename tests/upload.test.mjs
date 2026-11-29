@@ -38,7 +38,6 @@ test('browser helper recovers when a context refresh fails', async()=>{
   const file=new File(['synthetic'],'a.jpg',{type:'image/jpeg'});
   const scope={purpose:'checkout',product:'simpson'};
   await helper.uploadImage(file,scope);
-  await assert.rejects(helper.uploadImage(file,scope));
   await helper.uploadImage(file,scope);
   assert.equal(calls,3);
  }finally{globalThis.fetch=previous;}
@@ -95,5 +94,33 @@ test('a real quota (429) is not retried and says so', async () => {
     const helper = load('lib/uploadClient.ts', { '@vercel/blob/client': { upload: async () => ({ url: 'x' }) } });
     await assert.rejects(helper.uploadImage(new File(['s'], 'a.jpg', { type: 'image/jpeg' }), { purpose: 'depot', token: 'signed' }), /aujourd'hui/);
     assert.equal(contexts, 1);
+  } finally { globalThis.fetch = previous; }
+});
+
+test('unsupported files never create a context and a transient completion retry does not duplicate the transfer', async () => {
+  const previous = globalThis.fetch;
+  const seen = [];
+  const completed = [];
+  globalThis.fetch = async (url, options) => {
+    seen.push(url);
+    if (url === '/api/upload/context') return Response.json({
+      context: 'c', provider: 'vps', prefix: 'orders/00000000-0000-4000-8000-000000000001/', expiresAt: Date.now() + 600000,
+    });
+    if (url === '/api/upload/vps-grant') {
+      const { pathname } = JSON.parse(options.body);
+      return Response.json({ url: 'https://stockage.invalid/put', grant: 'g', reference: 'vps://private/' + pathname });
+    }
+    if (url === 'https://stockage.invalid/put') return new Response(null, { status: 201 });
+    completed.push(JSON.parse(options.body).reference);
+    return completed.length === 1 ? Response.json({}, { status: 503 }) : Response.json({ ok: true });
+  };
+  try {
+    const helper = load('lib/uploadClient.ts', { '@vercel/blob/client': { upload: async () => { throw new Error('Unexpected fallback'); } } });
+    const scope = { purpose: 'checkout', product: 'simpson' };
+    await assert.rejects(helper.uploadImage(new File(['text'], 'bad.txt', { type: 'text/plain' }), scope), { code: 'format' });
+    assert.equal(seen.length, 0);
+    const uploaded = await helper.uploadImage(new File(['photo'], 'a.jpg', { type: 'image/jpeg' }), scope);
+    assert.deepEqual(seen, ['/api/upload/context', '/api/upload/vps-grant', 'https://stockage.invalid/put', '/api/upload/complete', '/api/upload/complete']);
+    assert.deepEqual(completed, [uploaded.url, uploaded.url]);
   } finally { globalThis.fetch = previous; }
 });

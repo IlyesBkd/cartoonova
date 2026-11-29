@@ -41,7 +41,7 @@ export default function CompteARebours({ physique }: { physique: boolean }) {
       <span className="compte-rebours__icone" aria-hidden="true">{ev.cle === "noel" ? "🎄" : "🎁"}</span>
       <div>
         <strong>
-          {tropTardImpression ? t("countdownTard", { event, date }) : t("countdownAvant", { event, date })}
+          {tropTardImpression ? t("countdownTard", { event, date }) : t(physique ? "deadline" : "deadlineNumerique", { event, date })}
         </strong>
         <span className="compte-rebours__jours">{t("countdownJours", { n: jours })}</span>
         {tropTardImpression && (

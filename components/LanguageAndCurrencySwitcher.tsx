@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter, usePathname } from "next/navigation";
 import { locales, localeNames, COOKIE_LANGUE_CHOISIE, type Locale } from "@/i18n/config";
-import { currencies, currencySymbols, currencyNames, type Currency } from "@/lib/currency";
+import { currencies, currencySymbols } from "@/lib/currency";
 import { useCurrency } from "@/components/CurrencyProvider";
 import { mesure } from "@/lib/analytics";
 import { MESURES } from "@/lib/evenementsMesure";
@@ -53,17 +53,22 @@ export default function LanguageAndCurrencySwitcher({ pleineLargeur = false }: {
       }
     }
 
-    // localePrefix: "always" — chaque langue a son préfixe.
-    const newPath = `/${newLocale}${cleanPath === "/" ? "" : cleanPath}`;
+    const alternate = document.querySelector<HTMLLinkElement>(`link[rel="alternate"][hreflang="${newLocale}"]`);
+    const translatedPath = alternate ? new URL(alternate.href).pathname : null;
+    const fallback = cleanPath.startsWith("/blog/") ? "/blog" : cleanPath;
+    const newPath = translatedPath?.match(new RegExp(`^/${newLocale}(?:/|$)`))
+      ? translatedPath
+      : `/${newLocale}${fallback === "/" ? "" : fallback}`;
 
     retenirLangue(newLocale);
-    router.replace(newPath);
+    router.replace(newPath + window.location.search + window.location.hash);
     setOpen(false);
   };
 
   return (
     <div ref={ref} style={{ position: "relative", width: pleineLargeur ? "100%" : undefined }}>
       <button
+        data-language-switcher
         type="button"
         className="outil"
         aria-expanded={open}
@@ -81,7 +86,13 @@ export default function LanguageAndCurrencySwitcher({ pleineLargeur = false }: {
       </button>
 
       {open && (
-        <div className="menu-flottant" style={pleineLargeur ? { left: 0, right: 0 } : undefined}>
+        <div className="menu-flottant" style={pleineLargeur ? { left: 0, right: 0 } : undefined} onKeyDown={e => {
+          if (e.key === "Escape") {
+            e.stopPropagation();
+            setOpen(false);
+            ref.current?.querySelector<HTMLButtonElement>("[data-language-switcher]")?.focus();
+          }
+        }}>
           <b>{tl("label")}</b>
           {locales.map((l) => (
             <button
@@ -107,7 +118,7 @@ export default function LanguageAndCurrencySwitcher({ pleineLargeur = false }: {
               aria-current={currency === c}
             >
               <span className="code-langue">{c}</span>
-              {currencySymbols[c]} {currencyNames[c]}
+              {currencySymbols[c]} {new Intl.DisplayNames([locale], { type: "currency" }).of(c)}
             </button>
           ))}
         </div>

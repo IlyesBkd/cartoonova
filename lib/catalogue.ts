@@ -519,7 +519,15 @@ export const CATALOGUE: Produit[] = [
     universLocalise: { en: "The Simpsons", es: "Los Simpson", de: "Die Simpsons", it: "I Simpson", nl: "De Simpsons", pl: "Simpsonowie", sv: "Simpsons", da: "Simpsons", pt: "Os Simpsons" },
     /* Le gabarit portugais donnerait « Retrato Os Simpsons Personalizado ».
        Un lusophone contracte la preposition et l'article : « dos Simpsons ». */
-    titre: { pt: "Retrato dos Simpsons Personalizado" },
+    titre: {
+      en: "Custom Simpsons Portrait",
+      es: "Retrato personalizado de Los Simpson",
+      de: "Personalisiertes Simpsons-Porträt",
+      it: "Ritratto personalizzato dei Simpson",
+      nl: "Gepersonaliseerd Simpsons-portret",
+      pl: "Spersonalizowany portret w stylu Simpsonów",
+      pt: "Retrato dos Simpsons Personalizado",
+    },
     categorie: "cartoon",
     idProduit: "cartoonova-simpson-base",
     enLigne: true,
@@ -1006,8 +1014,14 @@ export function slugsProduit(p: Produit): Record<Locale, string> {
 }
 
 const PAR_SLUG_LOCALISE = new Map<string, Produit>();
+const PAR_SLUG_AUTRE_LANGUE = new Map<string, Produit | null>();
 for (const p of CATALOGUE) {
-  for (const l of locales) PAR_SLUG_LOCALISE.set(`${l}:${slugProduit(p, l)}`, p);
+  for (const l of locales) {
+    const slug = slugProduit(p, l);
+    PAR_SLUG_LOCALISE.set(`${l}:${slug}`, p);
+    const autre = PAR_SLUG_AUTRE_LANGUE.get(slug);
+    PAR_SLUG_AUTRE_LANGUE.set(slug, autre === undefined || autre === p ? p : null);
+  }
 }
 
 /**
@@ -1020,7 +1034,9 @@ for (const p of CATALOGUE) {
  * suivie.
  */
 export function produitParSlug(slug: string, locale?: Locale): Produit | undefined {
-  const p = (locale ? PAR_SLUG_LOCALISE.get(`${locale}:${slug}`) : undefined) ?? PAR_SLUG.get(slug);
+  const p = (locale ? PAR_SLUG_LOCALISE.get(`${locale}:${slug}`) : undefined)
+    ?? PAR_SLUG.get(slug)
+    ?? (locale ? PAR_SLUG_AUTRE_LANGUE.get(slug) : undefined);
   return p?.enLigne ? p : undefined;
 }
 
