@@ -1,7 +1,7 @@
 "use client";
 import { storageDisplayUrl } from "@/lib/storageDisplay";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { messageEchecPhoto, uploadImage } from "@/lib/uploadClient";
 import PhotoPrivacyNotice from "@/components/PhotoPrivacyNotice";
 import { depotPhotosPage, type Lang } from "@/lib/email-i18n";
@@ -10,6 +10,21 @@ import { depotBouton } from "@/lib/i18n/fiche";
 import { MAX_PHOTOS } from "@/lib/orderPhotos";
 import { mesure } from "@/lib/analytics";
 import { MESURES } from "@/lib/evenementsMesure";
+
+function VignetteLocale({ file }: { file: File }) {
+  const [illisible, setIllisible] = useState(false);
+  const attacher = useCallback((image: HTMLImageElement | null) => {
+    if (!image) return;
+    const url = URL.createObjectURL(file);
+    image.src = url;
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  const style = "w-full aspect-square rounded-lg border border-gray-200";
+
+  if (illisible) return <span className={`${style} grid place-items-center overflow-hidden break-all p-1 text-xs`}>{file.name}</span>;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img ref={attacher} alt="" className={`${style} object-cover`} onError={() => setIllisible(true)} />;
+}
 
 /**
  * Depot des photos apres paiement.
@@ -28,7 +43,7 @@ export default function DepotClient({ token, lang, initialPhotos = [] }: { token
   const [replacement, setReplacement] = useState(false);
   const champFichier = useRef<HTMLInputElement>(null);
 
-  const [photos, setPhotos] = useState<string[]>([]);
+  const [photos, setPhotos] = useState<{ url: string; file: File }[]>([]);
   const [envoiEnCours, setEnvoiEnCours] = useState(false);
   const [enregistrement, setEnregistrement] = useState(false);
   const [survol, setSurvol] = useState(false);
@@ -52,13 +67,11 @@ export default function DepotClient({ token, lang, initialPhotos = [] }: { token
     setErreur("");
     let fichierEnCours: File | undefined;
     try {
-      const urls: string[] = [];
       for (const fichier of fichiers) {
         fichierEnCours = fichier;
-        const blob = await uploadImage(fichier, { purpose: "depot", token });
-        urls.push(blob.url);
+        const { url, file } = await uploadImage(fichier, { purpose: "depot", token });
+        setPhotos((p) => [...p, { url, file }]);
       }
-      setPhotos((p) => [...p, ...urls]);
     } catch (erreur) {
       setErreur(messageEchecPhoto(erreur, fichierEnCours, lang) ?? t.error);
     } finally {
@@ -66,7 +79,7 @@ export default function DepotClient({ token, lang, initialPhotos = [] }: { token
     }
   };
 
-  const valider = async (operation: "add" | "remove" | "replace" = replacement ? "replace" : "add", selection = photos) => {
+  const valider = async (operation: "add" | "remove" | "replace" = replacement ? "replace" : "add", selection = photos.map(({ url }) => url)) => {
     if (!selection.length || enregistrement || envoiEnCours) return;
     if (operation === "replace" && !window.confirm(copy.confirm)) return;
     setEnregistrement(true);
@@ -179,15 +192,7 @@ export default function DepotClient({ token, lang, initialPhotos = [] }: { token
 
       {photos.length > 0 && (
         <div className="grid grid-cols-4 gap-2">
-          {photos.map((url, i) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              key={i}
-              src={storageDisplayUrl(url, { token })}
-              alt=""
-              className="w-full aspect-square object-cover rounded-lg border border-gray-200"
-            />
-          ))}
+          {photos.map(({ url, file }) => <VignetteLocale key={url} file={file} />)}
         </div>
       )}
 

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { routing } from "./i18n/routing";
 import { locales, defaultLocale, COOKIE_LANGUE_CHOISIE } from "./i18n/config";
 import { getCurrencyFromCountry } from "./lib/currency";
+import { ENTETE_PAGE_APRES_PAIEMENT } from "./lib/pageApresPaiement";
 
 const intlMiddleware = createMiddleware(routing);
 
@@ -52,6 +53,26 @@ const COUNTRY_COOKIE = "cartoonova_country";
 
 export function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
+  const apresPaiement = /^(?:\/success|\/(suivi|depot)\/([^/]+))\/?$/.exec(pathname);
+  if (apresPaiement) {
+    // Le layout racine reçoit le contexte de l'URL pour rendre la langue dès le premier HTML.
+    const parametres = new URLSearchParams({ page: apresPaiement[1] ?? "success" });
+    if (apresPaiement[2]) {
+      try {
+        parametres.set("token", decodeURIComponent(apresPaiement[2]));
+      } catch {
+        // Une URL mal encodée ne peut pas désigner une commande.
+      }
+    } else {
+      for (const cle of ["lang", "payment_intent"]) {
+        const valeurs = request.nextUrl.searchParams.getAll(cle);
+        if (valeurs.length === 1) parametres.set(cle, valeurs[0]);
+      }
+    }
+    const headers = new Headers(request.headers);
+    headers.set(ENTETE_PAGE_APRES_PAIEMENT, parametres.toString());
+    return NextResponse.next({ request: { headers } });
+  }
   const country = request.headers.get("x-vercel-ip-country") || "";
 
   /* Apex → www. Normalement traite en amont par la redirection de domaine
@@ -117,12 +138,10 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(cible, 308);
   }
 
-  // Skip next-intl for /success, /confirm-poster and /depot (standalone pages,
+  // Skip next-intl for /confirm-poster (standalone pages,
   // reached from an e-mail, no locale prefix)
   if (
-    pathname.startsWith("/success") ||
     pathname.startsWith("/confirm-poster") ||
-    pathname.startsWith("/depot") ||
     pathname.startsWith("/tirage/")
   ) {
     console.log("[PROXY] ✅ standalone bypass — skipping next-intl:", pathname);
@@ -197,5 +216,8 @@ export const config = {
     // imprimable, meme regle que `suivi`. La barre evite d'exclure aussi
     // `/bon-cadeau`, qui est une page de langue ordinaire.
     "/((?!api|_next|_vercel|ingest|success|confirm-poster|depot|suivi|bonus/|bon/|tirage/|.*\\..*).*)",
+    "/success",
+    "/suivi/:token",
+    "/depot/:token",
   ],
 };

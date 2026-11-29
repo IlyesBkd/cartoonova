@@ -1,16 +1,11 @@
+import { cache } from "react";
 import Stripe from "stripe";
 import { cookies, headers } from "next/headers";
 import { checkoutProofFromRequest, verifyCheckoutProof } from "@/lib/checkoutProof";
 import { getOrderByPaymentId } from "@/lib/db";
-import SuccessClient from "@/app/(hors-langue)/success/SuccessClient";
-import EtatPaiement from "@/app/(hors-langue)/success/EtatPaiement";
-import AttentePaiement from "@/app/(hors-langue)/success/AttentePaiement";
-import { orderTrackingToken } from "@/lib/emailToken";
-import { attendDesPhotos } from "@/lib/orderPhotos";
 import { finaliserCommande } from "@/lib/finaliserCommande";
-import { pseudonymeMesure } from "@/lib/analyticsServeur";
-import { bonCadeauTextes, getLangFromCountry, langueDemandee, successPage, langueCommande } from "@/lib/email-i18n";
-import { finaliserBonCadeau, formatMontant, lienImpression, type BonCadeau } from "@/lib/bonCadeau";
+import { getLangFromCountry, langueCommande, langueDemandee, type Lang } from "@/lib/email-i18n";
+import { finaliserBonCadeau, type BonCadeau } from "@/lib/bonCadeau";
 import { isSyntheticHeaders, isSyntheticStatus, marquerSynthetiquePayee, syntheticStripe } from "@/lib/syntheticOrder";
 
 /* L'e-mail de confirmation, la notification Discord et la mesure de l'achat
@@ -97,97 +92,25 @@ async function issueDuPaiement(paymentIntentId: string, proof: string, synthetic
   }
 }
 
-export default async function SuccessPage(props: {
-  searchParams: Promise<{ payment_intent?: string; redirect_status?: string; lang?: string }>;
-}) {
-  const searchParams = await props.searchParams;
-  const paymentIntentId = searchParams.payment_intent;
-
-  /* Page hors de [locale] : la langue vient de la caisse (`?lang=`), sinon du
-     cookie de langue du site (pose seulement quand on change de langue), sinon
-     du pays detecte par `proxy.ts` ; le pays de la commande ne tranche qu'en
-     dernier, une fois la commande lue. */
+// Un seul résultat par requête, partagé par la page et son document HTML.
+export const lireSucces = cache(async (paymentIntentId?: string, langueUrl?: string) => {
   const jar = await cookies();
   const pays = jar.get("cartoonova_country")?.value;
-  const langueVisite =
-    langueDemandee(searchParams.lang, jar.get("NEXT_LOCALE")?.value) ??
+  const visite = langueDemandee(langueUrl, jar.get("NEXT_LOCALE")?.value) ??
     (pays ? getLangFromCountry(pays) : null);
-  const t = successPage[langueVisite ?? "en"];
-  const boutique = { href: `/${langueVisite ?? "en"}`, libelle: t.retry };
 
-  if (!paymentIntentId) {
-    return <EtatPaiement titre={t.missingTitle} texte={t.missingBody} action={boutique} />;
+  let issue: Issue | { etat: "manquant" } | { etat: "sans-preuve" } = { etat: "manquant" };
+  if (paymentIntentId) {
+    const entetes = await headers();
+    const proof = checkoutProofFromRequest({ headers: entetes }, paymentIntentId);
+    issue = proof && /^[a-f0-9]{64}$/.test(proof)
+      ? await issueDuPaiement(paymentIntentId, proof, isSyntheticHeaders(entetes))
+      : { etat: "sans-preuve" };
   }
 
-  // Do not serialize an order, sign a link or finalize a gift before possession
-  // is checked. Duplicate cookies are ambiguous and must not authorize a read.
-  const entetes = await headers();
-  const proof = checkoutProofFromRequest({ headers: entetes }, paymentIntentId);
-  if (!proof || !/^[a-f0-9]{64}$/.test(proof)) {
-    return <EtatPaiement titre={t.errorTitle} texte={t.errorBody} action={boutique} />;
-  }
-  const issue = await issueDuPaiement(paymentIntentId, proof, isSyntheticHeaders(entetes));
-
-  switch (issue.etat) {
-    case "succes":
-      return (
-        <SuccessClient
-          order={issue.order}
-          /* Meme pseudonyme que l'achat mesure par le serveur : relie la
-             navigation qui a precede a la commande dans PostHog. */
-          analyticsId={pseudonymeMesure(issue.order.customer_email) ?? undefined}
-          lang={langueVisite ?? langueCommande(issue.order)}
-          trackingUrl={`/suivi/${orderTrackingToken(issue.order.id)}`}
-          /* Commande payee sans photo : le depot devient la premiere action.
-             Le jeton est signe ici, cote serveur, comme celui du suivi. */
-          depotUrl={
-            attendDesPhotos(issue.order.photo_urls)
-              ? `/depot/${orderTrackingToken(issue.order.id)}`
-              : undefined
-          }
-        />
-      );
-    case "bon": {
-      const tb = bonCadeauTextes[langueVisite ?? issue.bon.lang];
-      const l = langueVisite ?? issue.bon.lang;
-      return (
-        <EtatPaiement
-          titre={tb.succesTitre}
-          texte={tb.succesTexte}
-          action={{ href: lienImpression(issue.bon.code), libelle: tb.imprimer }}
-        >
-          <div className="bon-code">
-            <small>{tb.code} · {formatMontant(issue.bon.montant, issue.bon.devise, l)}</small>
-            <b>{issue.bon.code}</b>
-          </div>
-        </EtatPaiement>
-      );
-    }
-    case "attente":
-      return (
-        <EtatPaiement titre={t.processingTitle} texte={t.processingBody}>
-          <AttentePaiement lent={t.processingSlow} />
-        </EtatPaiement>
-      );
-    case "echec":
-      return <EtatPaiement titre={t.failedTitle} texte={t.failedBody} action={boutique} />;
-    case "introuvable":
-      return (
-        <EtatPaiement
-          titre={t.notFoundTitle}
-          texte={t.notFoundBody}
-          reference={paymentIntentId}
-          libelleReference={t.reference}
-        />
-      );
-    case "erreur":
-      return (
-        <EtatPaiement
-          titre={t.errorTitle}
-          texte={t.errorBody}
-          reference={paymentIntentId}
-          libelleReference={t.reference}
-        />
-      );
-  }
-}
+  const langue: Lang = visite ?? (
+    issue.etat === "succes" ? langueCommande(issue.order) :
+    issue.etat === "bon" ? issue.bon.lang : "en"
+  );
+  return { issue, langue };
+});

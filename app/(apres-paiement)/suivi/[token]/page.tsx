@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import { storageDisplayUrl } from "@/lib/storageDisplay";
 import { getTranslations } from "next-intl/server";
 import { formatPrice, type Currency } from "@/lib/currency";
-import { getOrderById } from "@/lib/db";
-import { parseOrderTrackingToken } from "@/lib/emailToken";
 import { bonusLiens, orderTrackingPage, langueCommande } from "@/lib/email-i18n";
+import { lireCommandeSignee } from "../../commande";
 import { etapeAtteinte, etapesDeLaCommande, prochaineAction } from "@/lib/etapesSuivi";
 import { mesureServeur } from "@/lib/analyticsServeur";
 import { MESURES } from "@/lib/evenementsMesure";
@@ -32,8 +31,7 @@ export default async function SuiviPage({
   params: Promise<{ token: string }>;
 }) {
   const { token } = await params;
-  const orderId = parseOrderTrackingToken(decodeURIComponent(token));
-  const order = orderId ? await getOrderById(orderId) : null;
+  const order = await lireCommandeSignee(token);
 
   // Une commande jamais payee n'a pas de suivi a montrer : on repond comme a un
   // lien invalide plutot que d'exposer une commande abandonnee.
@@ -46,8 +44,8 @@ export default async function SuiviPage({
           <h1>{t.invalidTitle}</h1>
           <p>{t.invalidBody}</p>
           <hr />
-          <h1>{en.invalidTitle}</h1>
-          <p>{en.invalidBody}</p>
+          <h1 lang="en">{en.invalidTitle}</h1>
+          <p lang="en">{en.invalidBody}</p>
         </div>
       </main>
     );

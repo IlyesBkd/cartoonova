@@ -68,15 +68,16 @@ before(async()=>{
   '@/lib/finaliserCommande':{finaliserCommande:async()=>{effects.finalized++;}},
   '@/lib/bonCadeau':{finaliserBonCadeau:async()=>{effects.gifts++;return {code:'SYNTHETIC-GIFT',montant:50,devise:'EUR',lang:'fr'};},formatMontant:()=> '50 EUR',lienImpression:code=>'/bon/'+require(path.join(root,'lib/emailToken.ts')).bonToken(code)},
   'next/headers':{cookies:async()=>new (require('next/dist/compiled/@edge-runtime/cookies').RequestCookies)(new Headers({cookie:context.getStore()??''})),headers:async()=>new Headers({cookie:context.getStore()??''})},
-  '@/app/(hors-langue)/success/SuccessClient':{__esModule:true,default:props=>React.createElement('div',{'data-order':props.order.id},props.order.customer_email,React.createElement('a',{href:props.trackingUrl},'tracking'),React.createElement('a',{href:props.depotUrl},'upload'))},
-  '@/app/(hors-langue)/success/AttentePaiement':{__esModule:true,default:()=>React.createElement('div',null,'waiting')},
+  '@/app/(apres-paiement)/success/SuccessClient':{__esModule:true,default:props=>React.createElement('div',{'data-order':props.order.id},props.order.customer_email,React.createElement('a',{href:props.trackingUrl},'tracking'),React.createElement('a',{href:props.depotUrl},'upload'))},
+  '@/app/(apres-paiement)/success/AttentePaiement':{__esModule:true,default:()=>React.createElement('div',null,'waiting')},
  };
  const {DEFAULT_PRICE_SET}=require(path.join(root,'lib/types.ts'));
  const quote=load('lib/orderQuote.ts',{'./db':{getPricesForCurrency:async()=>({...DEFAULT_PRICE_SET})},'./promoCodes':{validatePromoCode:async()=>null}});
  POST=load('app/api/order/create/route.ts',replacements).POST;
  CHECKOUT=load('app/api/checkout/route.ts',{...replacements,'@/lib/orderQuote':quote}).POST;
  GIFT=load('app/api/bon-cadeau/checkout/route.ts',replacements).POST;
- PAGE=load('app/(hors-langue)/success/page.tsx',replacements).default;
+ const successContext=load('app/(apres-paiement)/success/contexte.ts',replacements);
+ PAGE=load('app/(apres-paiement)/success/page.tsx',{...replacements,'./contexte':successContext}).default;
 });
 after(async()=>{try{if(db)await db.end({timeout:2});}finally{if(started)pg('pg_ctl',['-D',path.join(runtime,'pg'),'-m','fast','-w','stop']);globalThis.fetch=previousFetch;setGlobalDispatcher(previousDispatcher);await offline.close();}});
 

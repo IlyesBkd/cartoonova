@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import { storageDisplayUrl } from "@/lib/storageDisplay";
 import { canDepositPhotos } from "@/lib/clientOrderPolicy";
 import { clientActionCopy } from "@/lib/i18n/clientActions";
-import { getOrderById } from "@/lib/db";
-import { parseOrderTrackingToken } from "@/lib/emailToken";
 import { depotPhotosPage, langueCommande } from "@/lib/email-i18n";
+import { lireCommandeSignee } from "../../commande";
 import DepotClient from "./DepotClient";
 
 /**
@@ -29,8 +28,7 @@ export default async function DepotPage({
   params: Promise<{ token: string }>;
 }) {
   const { token } = await params;
-  const orderId = parseOrderTrackingToken(token);
-  const order = orderId ? await getOrderById(orderId) : null;
+  const order = await lireCommandeSignee(token);
 
   /* Sans commande, aucune langue connue : la page parlait anglais a tout le
      monde, clients francais compris. On affiche francais puis anglais, comme
@@ -44,8 +42,8 @@ export default async function DepotPage({
           <h1>{fr.invalidTitle}</h1>
           <p>{fr.invalidBody}</p>
           <hr />
-          <h1>{en.invalidTitle}</h1>
-          <p>{en.invalidBody}</p>
+          <h1 lang="en">{en.invalidTitle}</h1>
+          <p lang="en">{en.invalidBody}</p>
         </div>
       </main>
     );

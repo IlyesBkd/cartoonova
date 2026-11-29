@@ -135,12 +135,12 @@ export async function uploadImage(original: File, scope: UploadScope) {
   const attempt = deposer(file, scope);
   const initial = contexts.get(key);
   try {
-    return await attempt;
+    return { ...await attempt, file };
   } catch (error) {
     const relancable = error instanceof EchecDepot ? error.relancable : error instanceof TypeError;
     if (!relancable) throw error;
     if (contexts.get(key) === initial) contexts.delete(key);
-    return await deposer(file, scope);
+    return { ...await deposer(file, scope), file };
   }
 }
 
