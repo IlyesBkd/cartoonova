@@ -600,7 +600,11 @@
     "event_blackFriday": "Black Friday",
     "event_noel": "Christmas",
     "deadlineDouble": "{event}: indicative cutoffs if payment and photos are received by {date} for print, or {dateNumerique} for digital. Approval and transport may delay arrival.",
-    "deadlineNumerique": "{event} : Indicative cutoff: payment and photos received by {date}, not a guaranteed arrival date."
+    "deadlineNumerique": "{event} : Indicative cutoff: payment and photos received by {date}, not a guaranteed arrival date.",
+    "countdownAvant": "{event}: order by {date}",
+    "countdownJours": "{n, plural, =0 {last day!} one {# day left} other {# days left}}",
+    "countdownTard": "{event}: too late for a print. The digital portrait still arrives in time: order by {date}.",
+    "countdownBon": "Or give a gift card"
   },
   "exitIntent": {
     "title": "Leaving already?",

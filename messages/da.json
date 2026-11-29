@@ -600,7 +600,11 @@
     "event_blackFriday": "Black Friday",
     "event_noel": "Jul",
     "deadlineDouble": "{event}: vejledende frister hvis betaling og fotos modtages senest {date} til tryk eller {dateNumerique} digitalt. Godkendelse og transport kan forsinke leveringen.",
-    "deadlineNumerique": "{event} : Vejledende frist: betaling og fotos modtaget senest {date}, ikke en garanteret leveringsdato."
+    "deadlineNumerique": "{event} : Vejledende frist: betaling og fotos modtaget senest {date}, ikke en garanteret leveringsdato.",
+    "countdownAvant": "{event}: bestil senest {date}",
+    "countdownJours": "{n, plural, =0 {sidste dag!} one {# dag tilbage} other {# dage tilbage}}",
+    "countdownTard": "{event}: for sent til et tryk. Det digitale portræt når frem i tide: bestil senest {date}.",
+    "countdownBon": "Eller giv et gavekort"
   },
   "exitIntent": {
     "title": "Skal du allerede gå?",

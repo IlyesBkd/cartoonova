@@ -600,7 +600,11 @@
     "event_blackFriday": "Black Friday",
     "event_noel": "Noël",
     "deadlineDouble": "{event} : repères indicatifs si paiement et photos reçus avant le {date} pour une impression, ou le {dateNumerique} en numérique. Validation et transport peuvent décaler la réception.",
-    "deadlineNumerique": "{event} : Repère indicatif : paiement et photos reçus avant le {date}, sans garantie de réception à cette date."
+    "deadlineNumerique": "{event} : Repère indicatif : paiement et photos reçus avant le {date}, sans garantie de réception à cette date.",
+    "countdownAvant": "{event} : commande jusqu’au {date}",
+    "countdownJours": "{n, plural, =0 {dernier jour !} one {plus que # jour} other {plus que # jours}}",
+    "countdownTard": "{event} : trop tard pour l'impression. Le numérique arrive encore à temps : commande jusqu’au {date}.",
+    "countdownBon": "Ou offrir un bon cadeau"
   },
   "exitIntent": {
     "title": "Tu pars déjà ?",

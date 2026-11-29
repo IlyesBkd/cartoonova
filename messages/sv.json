@@ -600,7 +600,11 @@
     "event_blackFriday": "Black Friday",
     "event_noel": "Jul",
     "deadlineDouble": "{event}: vägledande gränser om betalning och foton tas emot senast {date} för tryck eller {dateNumerique} digitalt. Godkännande och transport kan försena leveransen.",
-    "deadlineNumerique": "{event} : Vägledande gräns: betalning och foton mottagna senast {date}, inget garanterat leveransdatum."
+    "deadlineNumerique": "{event} : Vägledande gräns: betalning och foton mottagna senast {date}, inget garanterat leveransdatum.",
+    "countdownAvant": "{event}: beställ senast {date}",
+    "countdownJours": "{n, plural, =0 {sista dagen!} one {# dag kvar} other {# dagar kvar}}",
+    "countdownTard": "{event}: för sent för ett tryck. Det digitala porträttet hinner fram: beställ senast {date}.",
+    "countdownBon": "Eller ge ett presentkort"
   },
   "exitIntent": {
     "title": "Går du redan?",

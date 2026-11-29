@@ -600,7 +600,11 @@
     "event_blackFriday": "Black Friday",
     "event_noel": "Natale",
     "deadlineDouble": "{event}: termini indicativi se riceviamo pagamento e foto entro {date} per la stampa o {dateNumerique} in digitale. Approvazione e trasporto possono ritardare l'arrivo.",
-    "deadlineNumerique": "{event} : Termine indicativo: pagamento e foto ricevuti entro {date}, senza garanzia di arrivo in quella data."
+    "deadlineNumerique": "{event} : Termine indicativo: pagamento e foto ricevuti entro {date}, senza garanzia di arrivo in quella data.",
+    "countdownAvant": "{event}: ordina entro {date}",
+    "countdownJours": "{n, plural, =0 {ultimo giorno!} one {ancora # giorno} other {ancora # giorni}}",
+    "countdownTard": "{event}: troppo tardi per la stampa. Il ritratto digitale arriva ancora in tempo: ordina entro {date}.",
+    "countdownBon": "Oppure regala un buono"
   },
   "exitIntent": {
     "title": "Già in partenza?",
