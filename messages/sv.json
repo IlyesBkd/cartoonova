@@ -351,7 +351,12 @@
     "titreChamp": "Text på affischen",
     "titreExemple": "T.ex. Familjen Andersson · Nico & Lena · Jedi Alex",
     "optPackNoel": "🎄 Julpaket: julkort + kalender 2027",
-    "optPackNoelSub": "Ditt porträtt som julkort och på alla 12 månader 2027, PDF att skriva ut"
+    "optPackNoelSub": "Ditt porträtt som julkort och på alla 12 månader 2027, PDF att skriva ut",
+    "bgNoel": "Jul",
+    "optDecorNoel": "🎄 Julbakgrund",
+    "optDecorNoelSub": "Ditt porträtt i julstämning: gran, ljusslingor, tomteluva…",
+    "optOffert": "Gratis",
+    "optDecorNoelRecap": "🎄 Julbakgrund (gratis)"
   },
   "checkout": {
     "orderConfirmed": "Beställning bekräftad",

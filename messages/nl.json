@@ -351,7 +351,12 @@
     "titreChamp": "Tekst op de poster",
     "titreExemple": "Bijv. Familie Jansen · Nico & Lena · Jedi Alex",
     "optPackNoel": "🎄 Kerstpakket: wenskaart + kalender 2027",
-    "optPackNoelSub": "Je portret als wenskaart en op alle 12 maanden van 2027, pdf om te printen"
+    "optPackNoelSub": "Je portret als wenskaart en op alle 12 maanden van 2027, pdf om te printen",
+    "bgNoel": "Kerst",
+    "optDecorNoel": "🎄 Kerstachtergrond",
+    "optDecorNoelSub": "Je portret in kerstsfeer: kerstboom, lichtjes, kerstmuts…",
+    "optOffert": "Gratis",
+    "optDecorNoelRecap": "🎄 Kerstachtergrond (gratis)"
   },
   "checkout": {
     "orderConfirmed": "Bestelling bevestigd",

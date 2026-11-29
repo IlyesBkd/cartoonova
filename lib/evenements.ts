@@ -381,6 +381,13 @@ export interface EvenementAffiche {
   bonCadeau?: boolean;
 }
 
+/** Option « decor de Noel offert » des fiches : du 1er novembre au 25 decembre, heure de Paris. */
+export function saisonDecorNoel(date: Date = new Date()): boolean {
+  const [mois, jour] = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Paris", month: "numeric", day: "numeric" })
+    .format(date).split("/").map(Number);
+  return mois === 11 || (mois === 12 && jour <= 25);
+}
+
 /** Du 18 au 24 decembre inclus, a l'heure de Paris. */
 export function derniereMinuteNoel(date: Date = new Date()): boolean {
   const [mois, jour] = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Paris", month: "numeric", day: "numeric" })

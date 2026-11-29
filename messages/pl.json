@@ -351,7 +351,12 @@
     "titreChamp": "Tekst na plakacie",
     "titreExemple": "Np. Rodzina Nowaków · Nico i Lena · Jedi Alex",
     "optPackNoel": "🎄 Pakiet świąteczny: kartka z życzeniami + kalendarz 2027",
-    "optPackNoelSub": "Twój portret na kartce z życzeniami i na 12 miesiącach 2027, PDF do wydruku"
+    "optPackNoelSub": "Twój portret na kartce z życzeniami i na 12 miesiącach 2027, PDF do wydruku",
+    "bgNoel": "Boże Narodzenie",
+    "optDecorNoel": "🎄 Świąteczne tło",
+    "optDecorNoelSub": "Twój portret w świątecznym klimacie: choinka, lampki, czapka…",
+    "optOffert": "Gratis",
+    "optDecorNoelRecap": "🎄 Świąteczne tło (gratis)"
   },
   "checkout": {
     "orderConfirmed": "Zamówienie potwierdzone",

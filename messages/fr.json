@@ -351,7 +351,12 @@
     "titreChamp": "Texte sur l'affiche",
     "titreExemple": "Ex : Famille Martin · Nico & Léna · Jedi Alex",
     "optPackNoel": "🎄 Pack Noël : carte de vœux + calendrier 2027",
-    "optPackNoelSub": "Ton portrait en carte de vœux et sur les 12 mois de 2027, en PDF à imprimer"
+    "optPackNoelSub": "Ton portrait en carte de vœux et sur les 12 mois de 2027, en PDF à imprimer",
+    "bgNoel": "Noël",
+    "optDecorNoel": "🎄 Décor de Noël",
+    "optDecorNoelSub": "Ton portrait dans une ambiance de Noël : sapin, guirlandes, bonnet…",
+    "optOffert": "Offert",
+    "optDecorNoelRecap": "🎄 Décor de Noël (offert)"
   },
   "checkout": {
     "orderConfirmed": "Commande confirmée",

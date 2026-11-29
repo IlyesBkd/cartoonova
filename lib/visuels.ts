@@ -72,6 +72,8 @@ const SUPPORTS_DEFAUT: Record<PrintKey, string> = {
 
 const decorsSimpson: Decor[] = [
   { src: "/simpson_background/couch8x10.jpg", ns: "product", cle: "bgCouch" },
+  /* Le salon en version Noel (sapin, bonnet) : cree le 29/11/2026. */
+  { src: "/simpson_background/noel.jpg", ns: "product", cle: "bgNoel" },
   { src: "/simpson_background/house.jpg", ns: "product", cle: "bgHouse" },
   { src: "/simpson_background/beach.jpg", ns: "product", cle: "bgBeach" },
   { src: "/simpson_background/bar.jpg", ns: "product", cle: "bgBar" },

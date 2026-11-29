@@ -351,7 +351,12 @@
     "titreChamp": "Text on the poster",
     "titreExemple": "E.g. The Martins · Nico & Lena · Jedi Alex",
     "optPackNoel": "🎄 Christmas pack: greeting card + 2027 calendar",
-    "optPackNoelSub": "Your portrait as a greeting card and on all 12 months of 2027, printable PDFs"
+    "optPackNoelSub": "Your portrait as a greeting card and on all 12 months of 2027, printable PDFs",
+    "bgNoel": "Christmas",
+    "optDecorNoel": "🎄 Christmas background",
+    "optDecorNoelSub": "Your portrait in a Christmas setting: tree, lights, Santa hat…",
+    "optOffert": "Free",
+    "optDecorNoelRecap": "🎄 Christmas background (free)"
   },
   "checkout": {
     "orderConfirmed": "Order confirmed",

@@ -351,7 +351,12 @@
     "titreChamp": "Tekst på plakaten",
     "titreExemple": "F.eks. Familien Jensen · Nico & Lena · Jedi Alex",
     "optPackNoel": "🎄 Julepakke: julekort + kalender 2027",
-    "optPackNoelSub": "Dit portræt som julekort og på alle 12 måneder i 2027, PDF til udskrift"
+    "optPackNoelSub": "Dit portræt som julekort og på alle 12 måneder i 2027, PDF til udskrift",
+    "bgNoel": "Jul",
+    "optDecorNoel": "🎄 Julebaggrund",
+    "optDecorNoelSub": "Dit portræt i julestemning: juletræ, lyskæder, nissehue…",
+    "optOffert": "Gratis",
+    "optDecorNoelRecap": "🎄 Julebaggrund (gratis)"
   },
   "checkout": {
     "orderConfirmed": "Bestilling bekræftet",

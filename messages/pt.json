@@ -351,7 +351,12 @@
     "titreChamp": "Texto no cartaz",
     "titreExemple": "Ex.: Família Silva · Nico e Lena · Jedi Alex",
     "optPackNoel": "🎄 Pack Natal: cartão de boas-festas + calendário 2027",
-    "optPackNoelSub": "O teu retrato num cartão de boas-festas e nos 12 meses de 2027, PDF para imprimir"
+    "optPackNoelSub": "O teu retrato num cartão de boas-festas e nos 12 meses de 2027, PDF para imprimir",
+    "bgNoel": "Natal",
+    "optDecorNoel": "🎄 Fundo de Natal",
+    "optDecorNoelSub": "O teu retrato num ambiente de Natal: árvore, luzes, gorro…",
+    "optOffert": "Grátis",
+    "optDecorNoelRecap": "🎄 Fundo de Natal (grátis)"
   },
   "checkout": {
     "orderConfirmed": "Encomenda confirmada",

@@ -351,7 +351,12 @@
     "titreChamp": "Testo sul poster",
     "titreExemple": "Es.: Famiglia Rossi · Nico & Lena · Jedi Alex",
     "optPackNoel": "🎄 Pacchetto Natale: biglietto di auguri + calendario 2027",
-    "optPackNoelSub": "Il tuo ritratto su un biglietto di auguri e su tutti i 12 mesi del 2027, PDF da stampare"
+    "optPackNoelSub": "Il tuo ritratto su un biglietto di auguri e su tutti i 12 mesi del 2027, PDF da stampare",
+    "bgNoel": "Natale",
+    "optDecorNoel": "🎄 Sfondo natalizio",
+    "optDecorNoelSub": "Il tuo ritratto in atmosfera natalizia: albero, luci, cappello…",
+    "optOffert": "Gratis",
+    "optDecorNoelRecap": "🎄 Sfondo natalizio (gratis)"
   },
   "checkout": {
     "orderConfirmed": "Ordine confermato",

@@ -32,7 +32,7 @@ import { CATALOGUE_EN_LIGNE } from "@/lib/catalogue";
 import { MAX_PHOTOS } from "@/lib/orderPhotos";
 import { tailleImpression } from "@/lib/supportCommande";
 import { useRetourFerme } from "@/lib/useRetourFerme";
-import { saisonCartesEtCalendrier } from "@/lib/evenements";
+import { saisonCartesEtCalendrier, saisonDecorNoel } from "@/lib/evenements";
 import "@/app/styles/options.css";
 
 /* La saison des options carte de voeux / calendrier se lit dans le navigateur :
@@ -157,6 +157,11 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
   const enSaison = useSyncExternalStore(pasDAbonnement, saisonCartesEtCalendrier, saisonServeur);
   const carteVoeuxChoisie = enSaison && carteVoeux;
   const calendrierChoisi = enSaison && calendrier;
+  /* Decor de Noel offert, sur toutes les fiches en novembre-decembre. La ou
+     le decor existe (Simpson), l'option le selectionne ; ailleurs, elle part
+     en consigne pour l'illustrateur dans la description de la commande. */
+  const saisonNoel = useSyncExternalStore(pasDAbonnement, saisonDecorNoel, saisonServeur);
+  const [decorNoelLibre, setDecorNoelLibre] = useState(false);
   const [grille, setGrille] = useState<{ currency: Currency; prices: Prices | null; error: boolean } | null>(
     () => prixInitial ? { currency: "EUR", prices: prixInitial, error: false } : null,
   );
@@ -242,6 +247,8 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
   }, []);
 
   const aDesDecors = donnees.decors.length > 0;
+  const indexDecorNoel = donnees.decors.findIndex((d) => d.cle === "bgNoel");
+  const decorNoel = saisonNoel && (indexDecorNoel >= 0 ? decor === indexDecorNoel : decorNoelLibre);
 
   const libelleDecor = (d: Decor) => {
     if (!d.ns) return d.cle;
@@ -342,6 +349,7 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
     express ? tp("optExpressRecap") : null,
     carteVoeuxChoisie ? tp("optCarteVoeux") : null,
     calendrierChoisi ? tp("optCalendrier") : null,
+    decorNoel && indexDecorNoel < 0 ? tp("optDecorNoelRecap") : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -1009,6 +1017,17 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
                         <small>{tp("optPackNoelSub")}</small>
                       </span>
                       <span className="option-payante__prix">+{formatPrix(prix.carteVoeux + prix.calendrier)}</span>
+                    </label>
+                  )}
+
+                  {saisonNoel && (
+                    <label className="option-payante option-payante--noel">
+                      <input type="checkbox" checked={decorNoel} onChange={(e) => { const on = e.target.checked; if (indexDecorNoel >= 0) setDecor(on ? indexDecorNoel : 0); else setDecorNoelLibre(on); trackOptionSelected("addon", `decorNoel:${on ? "on" : "off"}`, 0); }} />
+                      <span className="option-payante__texte">
+                        <b>{tp("optDecorNoel")}</b>
+                        <small>{tp("optDecorNoelSub")}</small>
+                      </span>
+                      <span className="option-payante__prix">{tp("optOffert")}</span>
                     </label>
                   )}
 

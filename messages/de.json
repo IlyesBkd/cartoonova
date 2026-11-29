@@ -351,7 +351,12 @@
     "titreChamp": "Text auf dem Poster",
     "titreExemple": "Z. B. Familie Müller · Nico & Lena · Jedi Alex",
     "optPackNoel": "🎄 Weihnachtspaket: Grußkarte + Kalender 2027",
-    "optPackNoelSub": "Dein Porträt als Grußkarte und auf allen 12 Monaten 2027, als PDF zum Ausdrucken"
+    "optPackNoelSub": "Dein Porträt als Grußkarte und auf allen 12 Monaten 2027, als PDF zum Ausdrucken",
+    "bgNoel": "Weihnachten",
+    "optDecorNoel": "🎄 Weihnachtshintergrund",
+    "optDecorNoelSub": "Dein Porträt in Weihnachtsstimmung: Tannenbaum, Lichterketten, Mütze…",
+    "optOffert": "Gratis",
+    "optDecorNoelRecap": "🎄 Weihnachtshintergrund (gratis)"
   },
   "checkout": {
     "orderConfirmed": "Bestellung bestätigt",
