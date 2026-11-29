@@ -4,7 +4,7 @@ import { CATALOGUE_EN_LIGNE as STYLES_PUBLIES } from "@/lib/catalogue";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useLien } from "@/components/useLien";
 import { useCurrency } from "@/components/CurrencyProvider";
 import { CATEGORIES, CATEGORIES_AFFICHAGE, type Categorie } from "@/lib/catalogue";
@@ -31,6 +31,22 @@ export interface CarteCatalogue {
    du paquet. Le tri et la recherche restent côté client — 36 fiches tiennent
    en mémoire, aucune raison de repasser par le serveur. */
 
+/* Noms des filtres, dans les mots du client (29/11/2026) : « Portrait Manga
+   (10) » se lisait comme une fiche technique. Sans « Portrait », sans compte,
+   avec une vignette de la categorie. */
+const LIBELLES_COURTS: Record<string, Record<Categorie, string>> = {
+  fr: { cartoon: "Dessins animés", manga: "Manga", comics: "Super-héros", cinema: "Films & séries" },
+  en: { cartoon: "Cartoons", manga: "Manga", comics: "Superheroes", cinema: "Movies & TV" },
+  de: { cartoon: "Zeichentrick", manga: "Manga", comics: "Superhelden", cinema: "Filme & Serien" },
+  it: { cartoon: "Cartoni", manga: "Manga", comics: "Supereroi", cinema: "Film e serie" },
+  es: { cartoon: "Dibujos animados", manga: "Manga", comics: "Superhéroes", cinema: "Cine y series" },
+  nl: { cartoon: "Tekenfilms", manga: "Manga", comics: "Superhelden", cinema: "Films & series" },
+  pt: { cartoon: "Desenhos animados", manga: "Manga", comics: "Super-heróis", cinema: "Filmes e séries" },
+  pl: { cartoon: "Kreskówki", manga: "Manga", comics: "Superbohaterowie", cinema: "Filmy i seriale" },
+  sv: { cartoon: "Tecknat", manga: "Manga", comics: "Superhjältar", cinema: "Film & serier" },
+  da: { cartoon: "Tegnefilm", manga: "Manga", comics: "Superhelte", cinema: "Film & serier" },
+};
+
 export default function Catalogue({
   produits,
   nomsCategorie,
@@ -44,6 +60,9 @@ export default function Catalogue({
   const tc = useTranslations("collections");
   const tp = useTranslations("product");
   const lien = useLien();
+  const locale = useLocale();
+  const libelle = (c: Categorie) => (LIBELLES_COURTS[locale] ?? LIBELLES_COURTS.fr)[c] ?? nomsCategorie[c];
+  const vignette = (c: Categorie) => produits.find((p) => p.categorie === c && p.visuels[0])?.visuels[0];
   const { format: formatPrix } = useCurrency();
 
   const [filtre, setFiltre] = useState<Categorie | "tous">("tous");
@@ -212,17 +231,20 @@ export default function Catalogue({
               aria-pressed={filtre === "tous"}
               onClick={() => setFiltre("tous")}
             >
-              {t("filtreTous")} ({produits.length})
+              {t("filtreTous")}
             </button>
             {CATEGORIES_AFFICHAGE.map((c) => (
               <button
                 key={c}
                 type="button"
-                className="filtre"
+                className="filtre filtre--vignette"
                 aria-pressed={filtre === c}
                 onClick={() => setFiltre(c)}
               >
-                {nomsCategorie[c]} ({produits.filter((p) => p.categorie === c).length})
+                {vignette(c) && (
+                  <Image className="filtre__vignette" src={vignette(c)!} alt="" width={56} height={56} sizes="28px" />
+                )}
+                {libelle(c)}
               </button>
             ))}
           </div>
@@ -302,7 +324,7 @@ export default function Catalogue({
                   <div key={c}>
                     <div className={seule ? "catalogue-groupe catalogue-groupe--grille" : "catalogue-groupe"}>
                       <h3 id={c}>
-                        {nomsCategorie[c]}
+                        {libelle(c)}
                         {seule ? (
                           <button type="button" className="catalogue-groupe__voir" onClick={() => setFiltre("tous")}>
                             ← {t("filtreTous")}
