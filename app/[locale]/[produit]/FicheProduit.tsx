@@ -14,6 +14,7 @@ import dynamic from "next/dynamic";
    celui qui decide du LCP. */
 const CheckoutModal = dynamic(() => import("@/components/CheckoutModal"), { ssr: false });
 import GiftDeadlineNote from "@/components/GiftDeadlineNote";
+import CompteARebours from "@/components/CompteARebours";
 import DateApercu from "@/components/DateApercu";
 import { useLien } from "@/components/useLien";
 import { useCurrency } from "@/components/CurrencyProvider";
@@ -1247,6 +1248,8 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
                 Placee AU-DESSUS du bouton depuis le 6 octobre 2026 : « Et si ça
                 ne ressemble pas ? » est la premiere question ouverte par les
                 deux clientes de la semaine, juste avant de commander. */}
+            <CompteARebours physique={support !== "digital"} />
+
             <div className="garantie garantie--avant">
               <IconesTuile nom="bouclier" />
               <span>

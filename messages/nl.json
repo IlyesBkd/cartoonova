@@ -600,7 +600,11 @@
     "event_blackFriday": "Black Friday",
     "event_noel": "Kerst",
     "deadlineDouble": "{event}: indicatieve grenzen als we de betaling en foto's ontvangen vóór {date} voor print of {dateNumerique} voor digitaal. Goedkeuring en vervoer kunnen de aankomst vertragen.",
-    "deadlineNumerique": "{event} : Indicatieve grens: betaling en foto's ontvangen vóór {date}, geen gegarandeerde aankomstdatum."
+    "deadlineNumerique": "{event} : Indicatieve grens: betaling en foto's ontvangen vóór {date}, geen gegarandeerde aankomstdatum.",
+    "countdownAvant": "{event}: bestel uiterlijk {date}",
+    "countdownJours": "{n, plural, =0 {laatste dag!} one {nog # dag} other {nog # dagen}}",
+    "countdownTard": "{event}: te laat voor een print. Het digitale portret komt nog op tijd: bestel uiterlijk {date}.",
+    "countdownBon": "Of geef een cadeaubon"
   },
   "exitIntent": {
     "title": "Nu al weg?",

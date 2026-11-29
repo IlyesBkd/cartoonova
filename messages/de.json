@@ -600,7 +600,11 @@
     "event_blackFriday": "Black Friday",
     "event_noel": "Weihnachten",
     "deadlineDouble": "{event}: unverbindliche Richtwerte bei Eingang der Zahlung und der Fotos bis zum {date} für Druck oder {dateNumerique} für digital. Freigabe und Transport können die Ankunft verzögern.",
-    "deadlineNumerique": "{event} : Unverbindlicher Richtwert: Zahlung und Fotos bis zum {date}; kein garantiertes Ankunftsdatum."
+    "deadlineNumerique": "{event} : Unverbindlicher Richtwert: Zahlung und Fotos bis zum {date}; kein garantiertes Ankunftsdatum.",
+    "countdownAvant": "{event}: bestelle bis zum {date}",
+    "countdownJours": "{n, plural, =0 {letzter Tag!} one {nur noch # Tag} other {nur noch # Tage}}",
+    "countdownTard": "{event}: für einen Druck ist es zu spät. Das digitale Porträt kommt noch rechtzeitig: bestelle bis zum {date}.",
+    "countdownBon": "Oder einen Gutschein verschenken"
   },
   "exitIntent": {
     "title": "Schon weg?",

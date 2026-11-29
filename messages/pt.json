@@ -600,7 +600,11 @@
     "event_blackFriday": "Black Friday",
     "event_noel": "Natal",
     "deadlineDouble": "{event}: prazos indicativos se recebermos pagamento e fotos até {date} para impressão ou {dateNumerique} em digital. A aprovação e o transporte podem atrasar a receção.",
-    "deadlineNumerique": "{event} : Prazo indicativo: pagamento e fotos recebidos até {date}, sem garantia de receção nessa data."
+    "deadlineNumerique": "{event} : Prazo indicativo: pagamento e fotos recebidos até {date}, sem garantia de receção nessa data.",
+    "countdownAvant": "{event}: encomende até {date}",
+    "countdownJours": "{n, plural, =0 {último dia!} one {falta # dia} other {faltam # dias}}",
+    "countdownTard": "{event}: já é tarde para a impressão. O retrato digital ainda chega a tempo: encomende até {date}.",
+    "countdownBon": "Ou ofereça um vale-presente"
   },
   "exitIntent": {
     "title": "Já vais embora?",
