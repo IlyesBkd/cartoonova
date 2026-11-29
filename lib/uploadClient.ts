@@ -55,6 +55,36 @@ const QUOTA = "Trop d'envois de photos aujourd'hui. Réessayez demain ou écrive
    prive iCloud) l'IP change en cours de route : le depot etait alors refuse et
    affichait a tort « quota atteint » (16/11 : une cliente bloquee 7 minutes).
    Sur un refus de ce genre, on repart d'une session neuve, une seule fois. */
+/* Deux echecs de photo que le client peut regler lui-meme, s'il sait quoi
+   faire (audit du 29/11/2026, 5 echecs sur 9 en une semaine) :
+   - « illisible » : photo iCloud ou Google Photos pas encore telechargee sur
+     le telephone ; le navigateur recoit un fichier qu'il ne peut pas lire.
+   - « heic » : photo d'iPhone au format HEIC, que seul Safari sait decoder.
+   Le message generique « Erreur lors de l'upload » ne disait ni l'un ni l'autre. */
+const MESSAGES_ECHEC_PHOTO: Record<string, { illisible: string; heic: string }> = {
+  fr: { illisible: "Cette photo n'est pas encore sur ton téléphone (iCloud ou Google Photos). Ouvre-la une fois dans ta galerie pour la télécharger, ou fais-en une capture d'écran, puis réessaie.", heic: "Ce navigateur ne lit pas les photos HEIC de l'iPhone. Ouvre la page dans Safari, ou envoie une capture d'écran de la photo." },
+  en: { illisible: "This photo isn't on your phone yet (iCloud or Google Photos). Open it once in your gallery to download it, or take a screenshot of it, then try again.", heic: "This browser can't read iPhone HEIC photos. Open the page in Safari, or send a screenshot of the photo." },
+  de: { illisible: "Dieses Foto ist noch nicht auf deinem Handy (iCloud oder Google Fotos). Öffne es einmal in deiner Galerie, damit es geladen wird, oder mach einen Screenshot davon, und versuche es erneut.", heic: "Dieser Browser kann HEIC-Fotos vom iPhone nicht lesen. Öffne die Seite in Safari oder sende einen Screenshot des Fotos." },
+  it: { illisible: "Questa foto non è ancora sul tuo telefono (iCloud o Google Foto). Aprila una volta nella galleria per scaricarla, oppure fanne uno screenshot, poi riprova.", heic: "Questo browser non legge le foto HEIC dell'iPhone. Apri la pagina in Safari oppure invia uno screenshot della foto." },
+  es: { illisible: "Esta foto aún no está en tu teléfono (iCloud o Google Fotos). Ábrela una vez en tu galería para descargarla, o haz una captura de pantalla, y vuelve a intentarlo.", heic: "Este navegador no lee las fotos HEIC del iPhone. Abre la página en Safari o envía una captura de pantalla de la foto." },
+  nl: { illisible: "Deze foto staat nog niet op je telefoon (iCloud of Google Foto's). Open hem één keer in je galerij om hem te downloaden, of maak er een screenshot van, en probeer het opnieuw.", heic: "Deze browser kan HEIC-foto's van de iPhone niet lezen. Open de pagina in Safari of stuur een screenshot van de foto." },
+  pt: { illisible: "Esta foto ainda não está no teu telemóvel (iCloud ou Google Fotos). Abre-a uma vez na galeria para a descarregar, ou faz uma captura de ecrã, e tenta de novo.", heic: "Este navegador não lê fotos HEIC do iPhone. Abre a página no Safari ou envia uma captura de ecrã da foto." },
+  pl: { illisible: "Tego zdjęcia nie ma jeszcze na telefonie (iCloud lub Zdjęcia Google). Otwórz je raz w galerii, aby się pobrało, albo zrób zrzut ekranu, i spróbuj ponownie.", heic: "Ta przeglądarka nie odczytuje zdjęć HEIC z iPhone'a. Otwórz stronę w Safari albo wyślij zrzut ekranu zdjęcia." },
+  sv: { illisible: "Fotot finns inte på telefonen än (iCloud eller Google Foto). Öppna det en gång i galleriet så att det laddas ner, eller ta en skärmbild, och försök igen.", heic: "Den här webbläsaren kan inte läsa HEIC-foton från iPhone. Öppna sidan i Safari eller skicka en skärmbild av fotot." },
+  da: { illisible: "Billedet er ikke på din telefon endnu (iCloud eller Google Fotos). Åbn det én gang i dit galleri, så det hentes, eller tag et skærmbillede, og prøv igen.", heic: "Denne browser kan ikke læse HEIC-billeder fra iPhone. Åbn siden i Safari, eller send et skærmbillede af billedet." },
+};
+
+/** Message a montrer pour un echec de photo, ou null s'il n'y a rien de plus precis a dire. */
+export function messageEchecPhoto(erreur: unknown, fichier: File | undefined, lang: string): string | null {
+  const t = MESSAGES_ECHEC_PHOTO[lang] ?? MESSAGES_ECHEC_PHOTO.en;
+  const nom = erreur instanceof Error ? erreur.name : "";
+  const texte = erreur instanceof Error ? erreur.message : String(erreur ?? "");
+  if (nom === "NotReadableError" || /could not be read|NotReadable/i.test(texte)) return t.illisible;
+  const heic = fichier && (/image\/hei[cf]/i.test(fichier.type) || /\.hei[cf]$/i.test(fichier.name));
+  if (heic && /Format d'image invalide/.test(texte)) return t.heic;
+  return null;
+}
+
 /** Contexts stay in browser memory only; filenames never contain customer data. */
 export async function uploadImage(original: File, scope: UploadScope) {
   const file = await allegerPhoto(original);

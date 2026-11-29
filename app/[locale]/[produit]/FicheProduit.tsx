@@ -5,7 +5,7 @@ import { useState, useEffect, useRef, useSyncExternalStore, type ReactNode } fro
 import Image from "next/image";
 import Link from "next/link";
 import { useTranslations, useLocale } from "next-intl";
-import { uploadImage } from "@/lib/uploadClient";
+import { messageEchecPhoto, uploadImage } from "@/lib/uploadClient";
 import PhotoPrivacyNotice from "@/components/PhotoPrivacyNotice";
 import dynamic from "next/dynamic";
 
@@ -322,16 +322,18 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
     const debut = Date.now();
     trackPhotoUploadStarted(aEnvoyer.length);
 
+    let fichierEnCours: File | undefined;
     try {
       const urls: string[] = [];
       for (const fichier of aEnvoyer) {
+        fichierEnCours = fichier;
         const blob = await uploadImage(fichier, { purpose: "checkout", product: donnees.slug });
         urls.push(blob.url);
       }
       setPhotos((p) => [...p, ...urls].slice(0, MAX_PHOTOS));
       trackPhotoUploaded(urls.length, Date.now() - debut);
     } catch (erreur) {
-      setErreurEnvoi(tp("uploadError"));
+      setErreurEnvoi(messageEchecPhoto(erreur, fichierEnCours, locale) ?? tp("uploadError"));
       trackPhotoUploadFailed(erreur instanceof Error ? erreur.message : "inconnue");
     } finally {
       setEnvoiEnCours(false);

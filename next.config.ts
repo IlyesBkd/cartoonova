@@ -137,6 +137,26 @@ const nextConfig: NextConfig = {
       { source: `/${L}/pages/:slug*`, destination: "/:locale", permanent: true },
       { source: "/pages/:slug*", destination: "/fr", permanent: true },
       { source: `/${L}/collections/:slug+`, destination: "/:locale/collections", permanent: true },
+      /* Autres adresses Shopify encore visitees par Google : signalees en 4xx dans
+         Search Console le 26/11/2026 (panier, compte, blog, recherche, politiques). */
+      { source: `/${L}/cart`, destination: "/:locale", permanent: true },
+      { source: "/cart", destination: "/fr", permanent: true },
+      { source: `/${L}/account/:slug*`, destination: "/:locale", permanent: true },
+      { source: "/account/:slug*", destination: "/fr", permanent: true },
+      { source: `/${L}/account`, destination: "/:locale", permanent: true },
+      { source: "/account", destination: "/fr", permanent: true },
+      { source: `/${L}/blogs/:slug*`, destination: "/:locale/blog", permanent: true },
+      { source: "/blogs/:slug*", destination: "/fr/blog", permanent: true },
+      { source: `/${L}/search`, destination: "/:locale/collections", permanent: true },
+      { source: "/search", destination: "/fr/collections", permanent: true },
+      { source: `/${L}/policies/refund-policy`, destination: "/:locale/garantie", permanent: true },
+      { source: "/policies/refund-policy", destination: "/fr/garantie", permanent: true },
+      { source: `/${L}/policies/privacy-policy`, destination: "/:locale/politique-de-confidentialite", permanent: true },
+      { source: "/policies/privacy-policy", destination: "/fr/politique-de-confidentialite", permanent: true },
+      { source: `/${L}/policies/legal-notice`, destination: "/:locale/mentions-legales", permanent: true },
+      { source: "/policies/legal-notice", destination: "/fr/mentions-legales", permanent: true },
+      { source: `/${L}/policies/:slug*`, destination: "/:locale/cgv", permanent: true },
+      { source: "/policies/:slug*", destination: "/fr/cgv", permanent: true },
     ];
   },
 

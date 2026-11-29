@@ -2,7 +2,7 @@
 import { storageDisplayUrl } from "@/lib/storageDisplay";
 
 import { useEffect, useRef, useState } from "react";
-import { uploadImage } from "@/lib/uploadClient";
+import { messageEchecPhoto, uploadImage } from "@/lib/uploadClient";
 import PhotoPrivacyNotice from "@/components/PhotoPrivacyNotice";
 import { depotPhotosPage, type Lang } from "@/lib/email-i18n";
 import { clientActionCopy } from "@/lib/i18n/clientActions";
@@ -50,15 +50,17 @@ export default function DepotClient({ token, lang, initialPhotos = [] }: { token
     if (photos.length + fichiers.length + (replacement ? 0 : existingPhotos.length) > MAX_PHOTOS) return setErreur(copy.quota);
     setEnvoiEnCours(true);
     setErreur("");
+    let fichierEnCours: File | undefined;
     try {
       const urls: string[] = [];
       for (const fichier of fichiers) {
+        fichierEnCours = fichier;
         const blob = await uploadImage(fichier, { purpose: "depot", token });
         urls.push(blob.url);
       }
       setPhotos((p) => [...p, ...urls]);
-    } catch {
-      setErreur(t.error);
+    } catch (erreur) {
+      setErreur(messageEchecPhoto(erreur, fichierEnCours, lang) ?? t.error);
     } finally {
       setEnvoiEnCours(false);
     }
