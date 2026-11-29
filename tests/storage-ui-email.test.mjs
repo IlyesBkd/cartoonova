@@ -110,7 +110,8 @@ for (const failure of ['grant', 'put', 'complete', 'oversize']) test(`private up
     const file = new File([failure === 'oversize' ? new Uint8Array(10 * 1024 * 1024 + 1) : 'fixture'], 'fixture.png', { type: 'image/png' });
     await assert.rejects(uploader.uploadImage(file, { purpose: 'poster', token: 'fixture-preview-token' }));
     assert.equal(blobCalls, 0);
-    assert.equal(writes, failure === 'complete' ? 2 : failure === 'put' ? 1 : 0);
+    // Un 5xx sur complete est retente une fois avec une session neuve (IP changeante sur iPhone).
+    assert.equal(writes, failure === 'complete' ? 4 : failure === 'put' ? 1 : 0);
   } finally { globalThis.fetch = previousFetch; }
 });
 
