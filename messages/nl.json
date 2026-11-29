@@ -349,7 +349,9 @@
     "titreEtape": "De tekst van je poster",
     "titreAide": "De naam of titel op de poster, zoals in de voorbeelden. Laat leeg en wij regelen het (meestal met jullie voornamen).",
     "titreChamp": "Tekst op de poster",
-    "titreExemple": "Bijv. Familie Jansen · Nico & Lena · Jedi Alex"
+    "titreExemple": "Bijv. Familie Jansen · Nico & Lena · Jedi Alex",
+    "optPackNoel": "🎄 Kerstpakket: wenskaart + kalender 2027",
+    "optPackNoelSub": "Je portret als wenskaart en op alle 12 maanden van 2027, pdf om te printen"
   },
   "checkout": {
     "orderConfirmed": "Bestelling bevestigd",
@@ -523,7 +525,11 @@
     "shippingLine": "Verzending",
     "emailSuggestion": "Bedoelde je <lien>{email}</lien>?",
     "adresseSuggestions": "Voorgestelde adressen",
-    "accepterCgv": "Met je bestelling ga je akkoord met onze <lien>algemene verkoopvoorwaarden</lien>."
+    "accepterCgv": "Met je bestelling ga je akkoord met onze <lien>algemene verkoopvoorwaarden</lien>.",
+    "addPackNoel": "Voeg het kerstpakket toe: +{prix}",
+    "addPackNoelSub": "Wenskaart + kalender 2027 met je portret, pdf om te printen.",
+    "addCanvas": "Of het canvas, klaar om te geven: +{prix}",
+    "addCanvasSub": "Je portret op opgespannen canvas, klaar om op te hangen of onder de boom te leggen."
   },
   "giftPage": {
     "section": "Cadeau-ideeën",
@@ -588,7 +594,8 @@
       "heroTitre2": "dat niemand vergeet",
       "heroSous": "Je foto als uniek portret. Eerste voorbeeld binnen 2 werkdagen na ontvangst van de betaling en de foto's. Onbeperkte aanpassingen."
     },
-    "phaseNumerique": "Indicatieve grens: betaling en foto's ontvangen vóór {date}, geen gegarandeerde aankomstdatum."
+    "phaseNumerique": "Indicatieve grens: betaling en foto's ontvangen vóór {date}, geen gegarandeerde aankomstdatum.",
+    "bonCadeauDerniereMinute": "Te laat voor de tekening? Geef een cadeaubon, meteen per e-mail verstuurd."
   },
   "gift": {
     "generic": "Eerste voorbeeld binnen {digitalDays} werkdagen na ontvangst van de betaling en foto's. Print naar verwachting in {daysMin} tot {days} werkdagen bij snelle goedkeuring; vervoer staat daar los van.",

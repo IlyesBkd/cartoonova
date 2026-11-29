@@ -494,11 +494,9 @@ async function sendPrintUpsell(): Promise<{ sent: number; failed: number }> {
     const lang = langueCommande(order);
     const t = upsellPosterEmail[lang];
     const devise = deviseValide(order.currency) ?? "EUR";
-    const style = order.options?.style;
-    const lienProduit = lienEmail(
-      style ? `${SITE_URL}/${lang}/${style}` : `${SITE_URL}/${lang}/collections`,
-      "upsell_poster"
-    );
+    /* Le lien imprime le portrait deja livre (`/tirage`) : il renvoyait vers
+       la fiche produit, ou il aurait fallu recommander un portrait entier. */
+    const lienProduit = lienEmail(`${SITE_URL}/tirage/${orderTrackingToken(order.id)}`, "upsell_poster");
     const unsubscribeUrl =
       `${SITE_URL}/api/newsletter/unsubscribe` +
       `?email=${encodeURIComponent(order.customer_email)}` +

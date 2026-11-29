@@ -6,13 +6,15 @@ import { EXPEDITEUR, SUPPORT_EMAIL } from "./expediteur";
 import { mesureServeur } from "./analyticsServeur";
 import { MESURES } from "./evenementsMesure";
 import { infosParrainage } from "./parrainage";
-import { parrainageTextes } from "./i18n/relances";
+import { parrainageTextes, formatPrix } from "./i18n/relances";
 import { envoyerEmail } from "@/lib/envoiEmail";
 import { optionsLivraisonCadeau, validerLivraisonCadeau } from "./livraisonCadeau";
 import { downloadFinalImage, validateFinalImageUrl, FinalImageError } from "./finalImage";
 import { executeDelivery, deliveryContentHash, OrderDeliveryError } from "./orderDelivery";
 import { emailLayout, emailParagraph, emailButton, emailNotice, emailImage, escapeEmailHtml } from "./emailTemplate";
 import { storageEmailUrl } from "./storage";
+import { TEXTES_TIRAGE, commandeTirable, devisTirage } from "./tirage";
+import { lienEmail } from "./utmEmail";
 
 /**
  * L'e-mail qui livre le portrait.
@@ -93,6 +95,24 @@ export async function envoyerImageFinale(
   }
   const tp = parrainageTextes[lang];
 
+  /* Poster du portrait livre, a commander en un clic depuis ce mail : c'est
+     le moment ou le client voit son portrait pour la premiere fois. Seulement
+     pour l'acheteur d'un fichier numerique ; un prix illisible retire le bloc
+     sans retenir la livraison. */
+  let blocPoster = "";
+  if (!tiers && !retouche && token && commandeTirable(saved)) {
+    try {
+      const devis = await devisTirage(saved);
+      const tt = TEXTES_TIRAGE[lang];
+      const f = (n: number) => formatPrix(n, devis.devise, lang);
+      blocPoster = emailNotice(tt.emailTitre)
+        + emailParagraph(tt.emailTexte(f(devis.poster), f(devis.port)))
+        + emailButton(`${tt.emailBouton} →`, lienEmail(`${SITE_URL}/tirage/${token}`, "upsell_poster"));
+    } catch {
+      console.error("[IMAGE-FINALE] prix du poster indisponible.");
+    }
+  }
+
   const current = await getOrderById(order.id);
   if (!current || current.final_image_url !== order.final_image_url ||
       current.customer_email !== order.customer_email ||
@@ -118,6 +138,7 @@ export async function envoyerImageFinale(
         ${!tiers && !retouche ? emailButton(`🎁 ${bonusLiens[lang].email}`, lienBonus)
           + emailParagraph(avisLiens[lang].texte)
           + emailButton(`${avisLiens[lang].bouton} →`, `${SITE_URL}/${lang}/avis/nouveau?c=${token}`) : ""}
+        ${blocPoster}
         ${emailNotice(t.feedback)}
         ${parrainage ? emailNotice(tp.titre)
           + emailParagraph(tp.offre(parrainage.recompense))

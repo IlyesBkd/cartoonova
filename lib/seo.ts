@@ -101,6 +101,39 @@ export function titreSeo(brut: string): string {
   return titre.length + SUFFIXE_MARQUE.length <= TITRE_MAX ? `${titre}${SUFFIXE_MARQUE}` : titre;
 }
 
+/* Titre Google d'une fiche produit. Plusieurs fiches sont en 1re page sans
+   etre cliquees (Search Console, novembre 2026 : 1,9 a 6,4 % de clics) : le
+   titre nu ne donnait aucune raison de cliquer. On ajoute une accroche courte
+   — « Cadeau de Noel » en saison, « Fait main » sinon — quand elle tient dans
+   les 60 caracteres. Pas de prix : la politique SEO-01 n'en publie aucun dans
+   le HTML servi avant hydratation (devise inconnue a ce moment-la). */
+const ACCROCHE_NOEL: Record<string, string> = {
+  fr: "Cadeau de Noël", en: "Christmas gift", de: "Weihnachtsgeschenk", it: "Regalo di Natale",
+  nl: "Kerstcadeau", es: "Regalo de Navidad", pt: "Presente de Natal", pl: "Prezent na święta",
+  sv: "Julklapp", da: "Julegave",
+};
+const ACCROCHE_FAIT_MAIN: Record<string, string> = {
+  fr: "Fait main", en: "Hand-drawn", de: "Handgezeichnet", it: "Fatto a mano", nl: "Handgetekend",
+  es: "Hecho a mano", pt: "Feito à mão", pl: "Ręcznie rysowany", sv: "Handritad", da: "Håndtegnet",
+};
+
+/** Du 1er novembre au 24 decembre inclus, a l'heure de Paris. */
+export function saisonNoelTitres(date: Date = new Date()): boolean {
+  const [mois, jour] = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Paris", month: "numeric", day: "numeric" })
+    .format(date).split("/").map(Number);
+  return mois === 11 || (mois === 12 && jour <= 24);
+}
+
+export function titreGoogleProduit(brut: string, locale: string, date: Date = new Date()): string {
+  const titre = brut.replace(/\s*[|—–-]\s*Cartoonova\s*$/i, "").trim();
+  const accroche = (saisonNoelTitres(date) ? ACCROCHE_NOEL : ACCROCHE_FAIT_MAIN)[locale];
+  if (!accroche) return titreSeo(titre);
+  const avecAccroche = `${titre} · ${accroche}`;
+  if (avecAccroche.length + SUFFIXE_MARQUE.length <= TITRE_MAX) return `${avecAccroche}${SUFFIXE_MARQUE}`;
+  if (avecAccroche.length <= TITRE_MAX) return avecAccroche;
+  return titreSeo(titre);
+}
+
 /** Coupe un texte au dernier mot entier avant `max` caracteres, avec « … ». */
 export function couper(texte: string, max = DESCRIPTION_MAX): string {
   const propre = texte.replace(/\s+/g, " ").trim();

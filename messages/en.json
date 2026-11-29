@@ -349,7 +349,9 @@
     "titreEtape": "Your poster's text",
     "titreAide": "The name or title written on the poster, like in the examples. Leave it blank and we'll handle it (usually with your first names).",
     "titreChamp": "Text on the poster",
-    "titreExemple": "E.g. The Martins · Nico & Lena · Jedi Alex"
+    "titreExemple": "E.g. The Martins · Nico & Lena · Jedi Alex",
+    "optPackNoel": "🎄 Christmas pack: greeting card + 2027 calendar",
+    "optPackNoelSub": "Your portrait as a greeting card and on all 12 months of 2027, printable PDFs"
   },
   "checkout": {
     "orderConfirmed": "Order confirmed",
@@ -523,7 +525,11 @@
     "shippingLine": "Shipping",
     "emailSuggestion": "Did you mean <lien>{email}</lien>?",
     "adresseSuggestions": "Suggested addresses",
-    "accepterCgv": "By ordering, you accept our <lien>terms and conditions of sale</lien>."
+    "accepterCgv": "By ordering, you accept our <lien>terms and conditions of sale</lien>.",
+    "addPackNoel": "Add the Christmas pack: +{prix}",
+    "addPackNoelSub": "Greeting card + 2027 calendar with your portrait, printable PDFs.",
+    "addCanvas": "Or the gift-ready canvas: +{prix}",
+    "addCanvasSub": "Your portrait on stretched canvas, ready to hang or to put under the tree."
   },
   "giftPage": {
     "section": "Gift ideas",
@@ -588,7 +594,8 @@
       "heroTitre2": "nobody forgets",
       "heroSous": "Your photo turned into a unique portrait. First preview within 2 business days after receipt of payment and photos. Unlimited revisions."
     },
-    "phaseNumerique": "Indicative cutoff: payment and photos received by {date}, not a guaranteed arrival date."
+    "phaseNumerique": "Indicative cutoff: payment and photos received by {date}, not a guaranteed arrival date.",
+    "bonCadeauDerniereMinute": "Too late for the drawing? Give a gift card, sent straight away by email."
   },
   "gift": {
     "generic": "First preview within {digitalDays} business days after receipt of payment and photos. Printed arrival estimated in {daysMin} to {days} business days with prompt approval; transport is separate.",

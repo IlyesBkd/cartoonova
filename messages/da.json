@@ -349,7 +349,9 @@
     "titreEtape": "Teksten på din plakat",
     "titreAide": "Navnet eller titlen på plakaten, som i eksemplerne. Lad feltet stå tomt, så klarer vi det (som regel med jeres fornavne).",
     "titreChamp": "Tekst på plakaten",
-    "titreExemple": "F.eks. Familien Jensen · Nico & Lena · Jedi Alex"
+    "titreExemple": "F.eks. Familien Jensen · Nico & Lena · Jedi Alex",
+    "optPackNoel": "🎄 Julepakke: julekort + kalender 2027",
+    "optPackNoelSub": "Dit portræt som julekort og på alle 12 måneder i 2027, PDF til udskrift"
   },
   "checkout": {
     "orderConfirmed": "Bestilling bekræftet",
@@ -523,7 +525,11 @@
     "shippingLine": "Levering",
     "emailSuggestion": "Mente du <lien>{email}</lien>?",
     "adresseSuggestions": "Foreslåede adresser",
-    "accepterCgv": "Ved at bestille accepterer du vores <lien>salgs- og leveringsbetingelser</lien>."
+    "accepterCgv": "Ved at bestille accepterer du vores <lien>salgs- og leveringsbetingelser</lien>.",
+    "addPackNoel": "Tilføj julepakken: +{prix}",
+    "addPackNoelSub": "Julekort + kalender 2027 med dit portræt, PDF til udskrift.",
+    "addCanvas": "Eller lærredet, klar til at give: +{prix}",
+    "addCanvasSub": "Dit portræt på opspændt lærred, klar til at hænge op eller lægge under træet."
   },
   "giftPage": {
     "section": "Gaveidéer",
@@ -588,7 +594,8 @@
       "heroTitre2": "ingen glemmer",
       "heroSous": "Dit foto som et unikt portræt. Første forhåndsvisning inden for 2 hverdage efter modtagelse af betaling og fotos. Ubegrænsede rettelser."
     },
-    "phaseNumerique": "Vejledende frist: betaling og fotos modtaget senest {date}, ikke en garanteret leveringsdato."
+    "phaseNumerique": "Vejledende frist: betaling og fotos modtaget senest {date}, ikke en garanteret leveringsdato.",
+    "bonCadeauDerniereMinute": "For sent til tegningen? Giv et gavekort, sendt med det samme på e-mail."
   },
   "gift": {
     "generic": "Første forhåndsvisning inden for {digitalDays} hverdage efter modtagelse af betaling og fotos. Trykt levering anslås til {daysMin}–{days} hverdage ved hurtig godkendelse; transport er et separat trin.",

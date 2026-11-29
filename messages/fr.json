@@ -349,7 +349,9 @@
     "titreEtape": "Le texte de ton affiche",
     "titreAide": "Le nom ou le titre écrit sur l'affiche, comme sur les exemples. Laisse vide : on s'en charge (souvent avec vos prénoms).",
     "titreChamp": "Texte sur l'affiche",
-    "titreExemple": "Ex : Famille Martin · Nico & Léna · Jedi Alex"
+    "titreExemple": "Ex : Famille Martin · Nico & Léna · Jedi Alex",
+    "optPackNoel": "🎄 Pack Noël : carte de vœux + calendrier 2027",
+    "optPackNoelSub": "Ton portrait en carte de vœux et sur les 12 mois de 2027, en PDF à imprimer"
   },
   "checkout": {
     "orderConfirmed": "Commande confirmée",
@@ -523,7 +525,11 @@
     "shippingLine": "Livraison",
     "emailSuggestion": "Tu voulais dire <lien>{email}</lien> ?",
     "adresseSuggestions": "Adresses suggérées",
-    "accepterCgv": "En commandant, tu acceptes nos <lien>conditions générales de vente</lien>."
+    "accepterCgv": "En commandant, tu acceptes nos <lien>conditions générales de vente</lien>.",
+    "addPackNoel": "Ajoute le Pack Noël : +{prix}",
+    "addPackNoelSub": "Carte de vœux + calendrier 2027 avec ton portrait, en PDF à imprimer.",
+    "addCanvas": "Ou la toile prête à offrir : +{prix}",
+    "addCanvasSub": "Ton portrait sur toile tendue, prête à accrocher ou à glisser sous le sapin."
   },
   "giftPage": {
     "section": "Idées cadeaux",
@@ -588,7 +594,8 @@
       "heroTitre2": "qu'on n'oublie pas",
       "heroSous": "Ta photo transformée en portrait unique. Premier aperçu sous 2 jours ouvrés après réception du paiement et des photos. Retouches illimitées."
     },
-    "phaseNumerique": "Repère indicatif : paiement et photos reçus avant le {date}, sans garantie de réception à cette date."
+    "phaseNumerique": "Repère indicatif : paiement et photos reçus avant le {date}, sans garantie de réception à cette date.",
+    "bonCadeauDerniereMinute": "Trop tard pour le dessin ? Offre un bon cadeau, envoyé tout de suite par e-mail."
   },
   "gift": {
     "generic": "Premier aperçu sous {digitalDays} jours ouvrés après réception du paiement et des photos. Pour une impression, réception indicative sous {daysMin} à {days} jours ouvrés avec validation rapide ; le transport reste distinct.",

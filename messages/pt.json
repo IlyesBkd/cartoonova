@@ -349,7 +349,9 @@
     "titreEtape": "O texto do teu cartaz",
     "titreAide": "O nome ou título escrito no cartaz, como nos exemplos. Deixa em branco e nós tratamos disso (normalmente com os vossos nomes).",
     "titreChamp": "Texto no cartaz",
-    "titreExemple": "Ex.: Família Silva · Nico e Lena · Jedi Alex"
+    "titreExemple": "Ex.: Família Silva · Nico e Lena · Jedi Alex",
+    "optPackNoel": "🎄 Pack Natal: cartão de boas-festas + calendário 2027",
+    "optPackNoelSub": "O teu retrato num cartão de boas-festas e nos 12 meses de 2027, PDF para imprimir"
   },
   "checkout": {
     "orderConfirmed": "Encomenda confirmada",
@@ -523,7 +525,11 @@
     "shippingLine": "Envio",
     "emailSuggestion": "Querias dizer <lien>{email}</lien>?",
     "adresseSuggestions": "Moradas sugeridas",
-    "accepterCgv": "Ao encomendar, aceitas as nossas <lien>condições gerais de venda</lien>."
+    "accepterCgv": "Ao encomendar, aceitas as nossas <lien>condições gerais de venda</lien>.",
+    "addPackNoel": "Adiciona o pack Natal: +{prix}",
+    "addPackNoelSub": "Cartão de boas-festas + calendário 2027 com o teu retrato, PDF para imprimir.",
+    "addCanvas": "Ou a tela pronta a oferecer: +{prix}",
+    "addCanvasSub": "O teu retrato em tela com bastidor, pronta a pendurar ou a pôr debaixo da árvore."
   },
   "giftPage": {
     "section": "Ideias de prenda",
@@ -588,7 +594,8 @@
       "heroTitre2": "que ninguém esquece",
       "heroSous": "A tua foto como retrato único. Primeira pré-visualização em 2 dias úteis após receção do pagamento e das fotos. Retoques ilimitados."
     },
-    "phaseNumerique": "Prazo indicativo: pagamento e fotos recebidos até {date}, sem garantia de receção nessa data."
+    "phaseNumerique": "Prazo indicativo: pagamento e fotos recebidos até {date}, sem garantia de receção nessa data.",
+    "bonCadeauDerniereMinute": "Tarde demais para o desenho? Oferece um vale, enviado na hora por e-mail."
   },
   "gift": {
     "generic": "Primeira pré-visualização em {digitalDays} dias úteis após receção do pagamento e das fotos. Receção impressa estimada em {daysMin} a {days} dias úteis com aprovação rápida; o transporte é uma etapa separada.",

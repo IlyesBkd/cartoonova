@@ -390,7 +390,10 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
      option deja cochee garde le bloc ouvert : la cacher ferait payer quelque
      chose que le client ne voit plus. */
   const nbOptionsPlus = (texteIntegre ? 0 : 1) + (decorSupPossible ? 1 : 0) + (enSaison ? 2 : 0);
-  const optionsPlusOuvertes = optionsPlus || banderole || decorSup || carteVoeux || calendrier;
+  /* Le Pack Noel coche les deux options de saison : il ne doit pas deplier
+     a lui seul la liste des autres options. */
+  const optionsPlusOuvertes = optionsPlus || banderole || decorSup || carteVoeux !== calendrier;
+  const packNoel = carteVoeuxChoisie && calendrierChoisi;
 
   /* Une commande sans photo est impossible a honorer : l'illustrateur n'a rien
      a dessiner. On bloquait nulle part — ni ici, ni cote serveur — et le
@@ -995,6 +998,20 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
                     <span className="option-payante__prix">+{formatPrix(prix.express)}</span>
                   </label>
 
+                  {/* Pack Noel : carte de voeux + calendrier en un clic, visible
+                      sans deplier les options. En bas de la liste, aucune des
+                      deux ne s'etait vendue (novembre 2026). */}
+                  {enSaison && (
+                    <label className="option-payante option-payante--noel">
+                      <input type="checkbox" checked={packNoel} onChange={(e) => { const on = e.target.checked; setCarteVoeux(on); setCalendrier(on); trackOptionSelected("addon", `packNoel:${on ? "on" : "off"}`, (prix?.carteVoeux ?? 0) + (prix?.calendrier ?? 0)); }} />
+                      <span className="option-payante__texte">
+                        <b>{tp("optPackNoel")}</b>
+                        <small>{tp("optPackNoelSub")}</small>
+                      </span>
+                      <span className="option-payante__prix">+{formatPrix(prix.carteVoeux + prix.calendrier)}</span>
+                    </label>
+                  )}
+
                   {nbOptionsPlus > 0 && !optionsPlusOuvertes && (
                     <button
                       type="button"
@@ -1491,7 +1508,14 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
           /* Case « ajoute le poster » de la caisse : elle change le support ici,
              et tout le reste suit (total, champs d'adresse, paiement). */
           supplementPoster={prix.posterSimple}
+          supplementToile={prix.canvas}
           onChangerSupport={setSupport}
+          /* Pack Noel propose aussi dans la caisse, comme le poster. */
+          packNoel={enSaison ? {
+            supplement: (carteVoeuxChoisie ? 0 : prix.carteVoeux) + (calendrierChoisi ? 0 : prix.calendrier),
+            actif: packNoel,
+            basculer: (on: boolean) => { setCarteVoeux(on); setCalendrier(on); },
+          } : undefined}
         />
       )}
     </>

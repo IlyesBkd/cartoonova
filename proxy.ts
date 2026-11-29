@@ -73,7 +73,7 @@ export function proxy(request: NextRequest) {
       return NextResponse.redirect(cible, 307);
     }
     const first = pathname.split("/")[1];
-    if (!(locales as readonly string[]).includes(first) && !/^(?:api|_next|ingest|success|confirm-poster|depot|suivi|bonus|bon)$/.test(first) && !pathname.includes(".")) {
+    if (!(locales as readonly string[]).includes(first) && !/^(?:api|_next|ingest|success|confirm-poster|depot|suivi|bonus|bon|tirage)$/.test(first) && !pathname.includes(".")) {
       cible.pathname = `/${defaultLocale}${pathname}`;
     }
     return NextResponse.redirect(cible, 308);
@@ -122,7 +122,8 @@ export function proxy(request: NextRequest) {
   if (
     pathname.startsWith("/success") ||
     pathname.startsWith("/confirm-poster") ||
-    pathname.startsWith("/depot")
+    pathname.startsWith("/depot") ||
+    pathname.startsWith("/tirage/")
   ) {
     console.log("[PROXY] ✅ standalone bypass — skipping next-intl:", pathname);
     const response = NextResponse.next();
@@ -195,6 +196,6 @@ export const config = {
     // `bonus/` et `bon/` (avec la barre) : cadeaux offerts et bon cadeau
     // imprimable, meme regle que `suivi`. La barre evite d'exclure aussi
     // `/bon-cadeau`, qui est une page de langue ordinaire.
-    "/((?!api|_next|_vercel|ingest|success|confirm-poster|depot|suivi|bonus/|bon/|.*\\..*).*)",
+    "/((?!api|_next|_vercel|ingest|success|confirm-poster|depot|suivi|bonus/|bon/|tirage/|.*\\..*).*)",
   ],
 };

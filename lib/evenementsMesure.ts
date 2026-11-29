@@ -108,6 +108,8 @@ export const MESURES = {
   /** Case « ajoute le poster » de la caisse, cochee ou decochee. Elle dira si
       la vente additionnelle prend, et a quel prix. */
   posterAjouteCaisse: "checkout_poster_added",
+  /** Case « Pack Noel » de la caisse (carte de voeux + calendrier). */
+  packNoelAjouteCaisse: "checkout_holiday_pack_added",
   /** Bon cadeau paye. Emis cote serveur a la creation du code. */
   bonCadeauAchete: "gift_card_purchased",
   /** Code promo accepte. */

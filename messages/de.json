@@ -349,7 +349,9 @@
     "titreEtape": "Der Text deines Posters",
     "titreAide": "Der Name oder Titel auf dem Poster, wie in den Beispielen. Leer lassen: Wir übernehmen das (meist mit euren Vornamen).",
     "titreChamp": "Text auf dem Poster",
-    "titreExemple": "Z. B. Familie Müller · Nico & Lena · Jedi Alex"
+    "titreExemple": "Z. B. Familie Müller · Nico & Lena · Jedi Alex",
+    "optPackNoel": "🎄 Weihnachtspaket: Grußkarte + Kalender 2027",
+    "optPackNoelSub": "Dein Porträt als Grußkarte und auf allen 12 Monaten 2027, als PDF zum Ausdrucken"
   },
   "checkout": {
     "orderConfirmed": "Bestellung bestätigt",
@@ -523,7 +525,11 @@
     "shippingLine": "Versand",
     "emailSuggestion": "Meintest du <lien>{email}</lien>?",
     "adresseSuggestions": "Adressvorschläge",
-    "accepterCgv": "Mit deiner Bestellung akzeptierst du unsere <lien>Allgemeinen Geschäftsbedingungen</lien>."
+    "accepterCgv": "Mit deiner Bestellung akzeptierst du unsere <lien>Allgemeinen Geschäftsbedingungen</lien>.",
+    "addPackNoel": "Weihnachtspaket dazu: +{prix}",
+    "addPackNoelSub": "Grußkarte + Kalender 2027 mit deinem Porträt, als PDF zum Ausdrucken.",
+    "addCanvas": "Oder die geschenkfertige Leinwand: +{prix}",
+    "addCanvasSub": "Dein Porträt auf Keilrahmen-Leinwand, bereit zum Aufhängen oder für unter den Baum."
   },
   "giftPage": {
     "section": "Geschenkideen",
@@ -588,7 +594,8 @@
       "heroTitre2": "das man nicht vergisst",
       "heroSous": "Dein Foto als einzigartiges Porträt. Erste Vorschau innerhalb von 2 Werktagen nach Eingang der Zahlung und der Fotos. Unbegrenzte Korrekturen."
     },
-    "phaseNumerique": "Unverbindlicher Richtwert: Zahlung und Fotos bis zum {date}; kein garantiertes Ankunftsdatum."
+    "phaseNumerique": "Unverbindlicher Richtwert: Zahlung und Fotos bis zum {date}; kein garantiertes Ankunftsdatum.",
+    "bonCadeauDerniereMinute": "Zu spät für die Zeichnung? Verschenke einen Gutschein, sofort per E-Mail."
   },
   "gift": {
     "generic": "Erste Vorschau innerhalb von {digitalDays} Werktagen nach Eingang der Zahlung und der Fotos. Druck voraussichtlich in {daysMin} bis {days} Werktagen bei schneller Freigabe; Transport ist separat.",
