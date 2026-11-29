@@ -90,6 +90,12 @@
   .hero__grille .atouts { order: 9; align-self: stretch; }
 }
 
+@media (max-width: 360px) {
+  .hero { padding-block-start: 22px; }
+  .hero__actions .bouton { padding: 12px 14px; }
+  .hero__visuel { order: 8; width: min(195px, 62vw); margin-top: 16px; }
+}
+
 /* Collections sur mobile (P1-17, 2 octobre 2026) : chaque categorie devient un
    rail horizontal au lieu d'une grille de deux colonnes. Trente-six styles
    empiles faisaient dix-huit rangees de cartes ; on lit maintenant une rangee
