@@ -108,6 +108,9 @@ type VisuelsLivres = Omit<VisuelsProduit, "legendes" | "partage"> & {
    * dessinees. Google Shopping refuse ces images (« Inappropriate image »).
    */
   horsPartage?: string[];
+  /** Visuels envoyes seulement hors du site (flux Google, og:image), en tete,
+      sans apparaitre dans la galerie de la fiche. */
+  partageSeulement?: string[];
 };
 
 const VISUELS_LIVRES: Record<string, VisuelsLivres> = {
@@ -228,7 +231,14 @@ const VISUELS_LIVRES: Record<string, VisuelsLivres> = {
       "/rickandmorty/Photo_produits/il_1140xN.6929430540_28j8.png",
       "/rickandmorty/Photo_produits/il_1140xN.6977423979_mjqy.png",
       "/rickandmorty/Photo_produits/il_794xN.4850315697_f5io.png",
+      /* Refus Merchant du 28/11 sur cgte (pistolet laser) ; les trois autres en
+         ont aussi un. Test du 29/11 : portrait client seul dans le flux. */
+      "/rickandmorty/Photo_produits/il_1140xN.6929433252_cgte.png",
+      "/rickandmorty/Photo_produits/il_794xN.4850315677_9cqe.png",
+      "/rickandmorty/Photo_produits/il_794xN.4850315693_rqjs.png",
+      "/rickandmorty/Photo_produits/il_794xN.4866606302_i42x.png",
     ],
+    partageSeulement: ["/rickandmorty/Photo_produits/flux-portrait-client.jpg"],
     galerie: [
       "/rickandmorty/Photo_produits/1.png",
       "/rickandmorty/Photo_produits/il_1140xN.6929430540_28j8.png",
@@ -384,7 +394,7 @@ export function visuelsProduit(slug: string): VisuelsProduit {
       : livres?.decors ?? [];
 
   const opaques = deposee ? fichiersDe(`catalogue/${slug}/galerie/opaque`) : [];
-  const partage = galerie
+  const partage = [...(livres?.partageSeulement ?? []), ...galerie]
     .filter((src) => !livres?.horsPartage?.includes(src))
     .map((src) => opaques.find((o) => nomSansExtension(o) === nomSansExtension(src)) ?? src);
 
