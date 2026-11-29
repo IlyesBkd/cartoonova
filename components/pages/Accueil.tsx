@@ -3,6 +3,7 @@ import { CATALOGUE_EN_LIGNE as STYLES_PUBLIES } from "@/lib/catalogue";
 
 import Image from "next/image";
 import Link from "next/link";
+import { LIBELLES_COURTS } from "@/components/pages/Catalogue";
 import { useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import type { Locale } from "@/i18n/config";
@@ -10,7 +11,6 @@ import { useLien } from "@/components/useLien";
 import { useCurrency } from "@/components/CurrencyProvider";
 import { CATEGORIES_AFFICHAGE, NOMS_CATEGORIE, produitPhare, type Categorie } from "@/lib/catalogue";
 import type { EvenementAffiche } from "@/lib/evenements";
-import Etoiles from "@/components/tj/Etoiles";
 import Icone from "@/components/tj/Icone";
 import Comparatif from "@/components/tj/Comparatif";
 import IconesCta from "@/components/tj/IconesCta";
@@ -136,7 +136,7 @@ export default function Accueil({
           <div className="hero__grille">
             <div className="hero__texte-col">
               <div className="hero__oeil">
-                <Etoiles /> {textesHero?.oeil ?? t("heroOeil")}
+                {textesHero?.oeil ?? t("heroOeil")}
               </div>
               {/* Hors période, le discours permanent. En période, celui du
                   temps fort : c'est le même bloc, seul le texte change — la
@@ -378,14 +378,14 @@ export default function Accueil({
                 <div className="carte-style__figure">
                   <Image
                     src={c.image}
-                    alt={NOMS_CATEGORIE[c.categorie][locale]}
+                    alt={(LIBELLES_COURTS[locale] ?? LIBELLES_COURTS.fr)[c.categorie]}
                     width={267}
                     height={267}
                     sizes="267px"
                   />
                 </div>
                 <div className="carte-style__info">
-                  <h3>{NOMS_CATEGORIE[c.categorie][locale]}</h3>
+                  <h3>{(LIBELLES_COURTS[locale] ?? LIBELLES_COURTS.fr)[c.categorie]}</h3>
                   <p>{t(c.sloganKey)}</p>
                   <span className="carte-style__prix">
                     {t("personnaliser")} — {formatPrix(prixDepart)}

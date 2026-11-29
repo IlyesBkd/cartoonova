@@ -181,7 +181,6 @@ export default function Navbar({
 
   const liens = [
     { libelle: t("navEtapes"), href: "/#etapes" },
-    { libelle: tn("reviews"), href: "/avis" },
     { libelle: t("navFaq"), href: "/#faq" },
   ];
 

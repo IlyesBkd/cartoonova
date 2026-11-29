@@ -992,7 +992,7 @@ export default function CheckoutModal({
      de detail donnait « Portrait Encadré / Portrait · 1 personne · Namek ·
      Portrait Encadré ». La note libre pour l'artiste, elle, est ajoutee apres
      un « | » et doit rester intacte. */
-  const [optionsCommande, noteCommande] = orderConfig.description.split(" | ");
+  const [optionsCommande] = orderConfig.description.split(" | ");
   const detailCommande = optionsCommande
     .split(" · ")
     .filter((part) => part !== orderConfig.printOption)
@@ -1228,7 +1228,8 @@ export default function CheckoutModal({
                   <div className="recap-commande__support">{orderConfig.printOption}</div>
                   <p className="recap-commande__detail" data-prive>
                     {detailCommande}
-                    {noteCommande && ` — « ${noteCommande} »`}
+                    {/* La note (texte de la carte Pokemon, precisions) est pour
+                        l'illustrateur : elle s'affichait telle quelle ici. */}
                   </p>
                 </div>
                 <div className="recap-commande__prix">

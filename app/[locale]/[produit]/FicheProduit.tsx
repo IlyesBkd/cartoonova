@@ -770,6 +770,8 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
               </div>
             </Etape>
 
+            {/* Une carte Pokemon n'a pas de cadrage a choisir (29/11/2026). */}
+            {!avecCarte && (
             <Etape
               numero
               ancre="etape-cadrage"
@@ -796,6 +798,7 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
                 ))}
               </div>
             </Etape>
+            )}
 
             {aDesDecors && (
               <Etape numero ancre="etape-decor" titre={tp("decorStep")} precision={`: ${libelleDecor(donnees.decors[decor])}`}>

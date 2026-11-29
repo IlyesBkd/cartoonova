@@ -37,7 +37,7 @@ export interface CarteCatalogue {
 /* Noms des filtres, dans les mots du client (29/11/2026) : « Portrait Manga
    (10) » se lisait comme une fiche technique. Sans « Portrait », sans compte,
    avec une vignette de la categorie. */
-const LIBELLES_COURTS: Record<string, Record<Categorie, string>> = {
+export const LIBELLES_COURTS: Record<string, Record<Categorie, string>> = {
   fr: { cartoon: "Dessins animés", manga: "Manga", comics: "Super-héros", cinema: "Films & séries" },
   en: { cartoon: "Cartoons", manga: "Manga", comics: "Superheroes", cinema: "Movies & TV" },
   de: { cartoon: "Zeichentrick", manga: "Manga", comics: "Superhelden", cinema: "Filme & Serien" },

@@ -48,7 +48,6 @@ const pages: PageDef[] = [
   { path: "/quelle-photo", changeFrequency: "yearly", priority: 0.6 },
   { path: "/garantie", changeFrequency: "yearly", priority: 0.5 },
   { path: "/portfolio", changeFrequency: "monthly", priority: 0.7 },
-  { path: "/avis", changeFrequency: "monthly", priority: 0.7 },
   { path: "/contact", changeFrequency: "yearly", priority: 0.5 },
   { path: "/a-propos", changeFrequency: "yearly", priority: 0.4 },
   // Traduites dans les dix langues depuis le 2 octobre 2026 (lib/legal).

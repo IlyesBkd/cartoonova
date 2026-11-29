@@ -133,26 +133,6 @@ export default function BonCadeauClient() {
     }
   };
 
-  // Illustration du plafond actuel de remise (MIN_PAYABLE = 1), pas un tarif
-  // de portrait. Aucun calcul du paiement ni du solde reel n'est modifie ici.
-  const informationsSolde = (
-    <>
-      <p className="bon-achat__minimum">
-        <strong>{t("minimum", { minimum: pret ? `1 ${currency}` : "…" })}</strong>
-      </p>
-      {pret && (
-        <p className="bon-achat__exemple">
-          {t("exemple", {
-            achat: `${montantValide} ${currency}`,
-            commande: `${montantValide} ${currency}`,
-            utilise: `${montantValide - 1} ${currency}`,
-            paiement: `1 ${currency}`,
-            reste: `1 ${currency}`,
-          })}
-        </p>
-      )}
-    </>
-  );
 
   return (
     <div className="section">
@@ -191,7 +171,6 @@ export default function BonCadeauClient() {
                 ))}
               </div>
 
-              {informationsSolde}
 
               <div className="champ-groupe">
                 <label className="champ-etiquette" htmlFor="bon-email">{t("email")}</label>
@@ -225,7 +204,6 @@ export default function BonCadeauClient() {
                   {t("modifier")}
                 </button>
               </p>
-              {informationsSolde}
               <Paiement
                 libelle={t("payer", { prix: prixExplicite(montantValide) })}
                 enCours={t("paiementEnCours")}
