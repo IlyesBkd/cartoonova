@@ -97,6 +97,13 @@ export function filtrerAvantEnvoi(evenement: CaptureResult | null): CaptureResul
   if (!evenement?.properties) return evenement;
   const id = evenement.properties.distinct_id;
   if (typeof id === "string" && MOTIF_ADRESSE_TEST.test(id)) return null;
+  /* Le film de la caisse passe aussi par ce filtre (le commentaire de
+     session_recording supposait le contraire). Nettoye comme un evenement, son
+     instantane complet etait coupe a 15 niveaux et ses adresses remplacees par
+     « [url] » : PostHog le rejetait, et aucune video n'etait lisible (verifie
+     le 29/11/2026). Sa confidentialite tient aux masques de session_recording :
+     champs saisis masques, [data-prive] masque, Stripe bloque. */
+  if (evenement.event === "$snapshot") return evenement;
 
   // Never merge legacy email identities into one redacted person. Drop only
   // this unsafe event; client() resets legacy persisted identities below.
