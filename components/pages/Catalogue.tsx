@@ -3,7 +3,7 @@ import { CATALOGUE_EN_LIGNE as STYLES_PUBLIES } from "@/lib/catalogue";
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useLien } from "@/components/useLien";
 import { useCurrency } from "@/components/CurrencyProvider";
@@ -12,6 +12,7 @@ import Etoiles from "@/components/tj/Etoiles";
 import Icone from "@/components/tj/Icone";
 import { mesure } from "@/lib/analytics";
 import { MESURES } from "@/lib/evenementsMesure";
+import QuizStyle from "@/components/QuizStyle";
 
 export interface CarteCatalogue {
   slug: string;
@@ -24,6 +25,8 @@ export interface CarteCatalogue {
   vedette: boolean;
   /** Rang dans « Les plus demandes », -1 sinon. */
   populaire: number;
+  /** Slug canonique (etiquettes du quiz). */
+  cle: string;
 }
 
 /* Page catalogue. Bâtie sur le vocabulaire du système : en-tête de page, barre
@@ -70,6 +73,8 @@ export default function Catalogue({
   /* Sur telephone, la recherche se replie derriere une loupe : la barre
      collante tenait 150 px sur 812 avec le champ ouvert. */
   const [rechercheOuverte, setRechercheOuverte] = useState(false);
+  const [quizOuvert, setQuizOuvert] = useState(false);
+  const fermerQuiz = useCallback(() => setQuizOuvert(false), []);
   /* Sur telephone, chaque categorie montre 4 styles et se deplie sur place
      (29/11/2026) : les rails a faire glisser cachaient 10 styles sur 12. */
   const [deplies, setDeplies] = useState<Set<string>>(new Set());
@@ -360,10 +365,10 @@ export default function Catalogue({
                     </div>
                     {/* Pour qui hesite entre 35 styles : le guide cadeau, une fois. */}
                     {!seule && i === 0 && (
-                      <Link className="catalogue-guide" href={lien("/cadeau")}>
+                      <button type="button" className="catalogue-guide" onClick={() => setQuizOuvert(true)}>
                         <b>{t("guideTitre")}</b>
                         <span>{t("guideBouton")} →</span>
-                      </Link>
+                      </button>
                     )}
                   </div>
                 );
@@ -372,6 +377,13 @@ export default function Catalogue({
           )}
         </div>
       </section>
+
+      <QuizStyle
+        ouvert={quizOuvert}
+        onFermer={fermerQuiz}
+        locale={locale}
+        styles={produits.map((p) => ({ cle: p.cle, univers: p.univers, href: lien(`/${p.slug}`), visuel: p.visuels[0] }))}
+      />
 
       {/* La section « Trois étapes, c'est tout » vivait ici. Retirée du site :
           l'accueil porte déjà un « Comment ça marche » illustré et détaillé

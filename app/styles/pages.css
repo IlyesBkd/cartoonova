@@ -189,6 +189,7 @@
   margin: 26px 0 4px; padding: 16px 18px; border-radius: var(--rayon-lg);
   background: var(--soleil); color: var(--encre); text-decoration: none;
 }
+button.catalogue-guide { width: 100%; border: 0; cursor: pointer; font: inherit; text-align: left; }
 .catalogue-guide b { font-family: var(--titre, inherit); font-size: 17px; }
 .catalogue-guide span { font-weight: 700; white-space: nowrap; }
 
@@ -205,3 +206,42 @@
 
 /* Pages legales traduites : la mention « la version francaise fait foi ». */
 .legal-avertissement { padding: 10px 14px; border-left: 3px solid var(--soleil); background: var(--soleil-pale); border-radius: 6px; }
+
+/* Quiz « Trouve ton style » (29/11/2026) : plein ecran sur telephone, boite centree sur ordinateur. */
+.quiz-fond {
+  position: fixed; inset: 0; z-index: 120; background: rgba(28, 24, 52, .55);
+  display: flex; align-items: center; justify-content: center; padding: 24px;
+}
+.quiz {
+  width: min(560px, 100%); max-height: calc(100vh - 48px); overflow-y: auto;
+  background: var(--fond, #fff); color: var(--encre); border-radius: 18px;
+  padding: 18px 22px 24px; box-shadow: 0 24px 60px rgba(28, 24, 52, .3); outline: none;
+}
+.quiz__haut { display: flex; align-items: center; justify-content: space-between; min-height: 36px; }
+.quiz__fermer { border: 0; background: none; font-size: 28px; line-height: 1; cursor: pointer; color: var(--encre); width: 40px; height: 40px; }
+.quiz__lien { border: 0; background: none; cursor: pointer; font: inherit; font-weight: 700; color: var(--encre-doux); padding: 6px 0; }
+.quiz__lien:hover { color: var(--encre); text-decoration: underline; }
+.quiz__etape { margin: 4px 0 8px; font-size: 13px; font-weight: 700; color: var(--encre-doux); letter-spacing: .02em; }
+.quiz__progression { height: 6px; border-radius: 3px; background: var(--cendre); overflow: hidden; margin-bottom: 18px; }
+.quiz__progression span { display: block; height: 100%; background: var(--soleil); transition: width .2s ease; }
+.quiz__question { font-size: clamp(22px, 5vw, 28px); margin: 0 0 16px; }
+.quiz__sous { margin: -8px 0 16px; color: var(--encre-doux); }
+.quiz__choix { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.quiz__reponse {
+  min-height: 64px; padding: 14px; border-radius: 14px; cursor: pointer;
+  border: 2px solid var(--encre-voile); background: var(--papier); color: var(--encre);
+  font-family: var(--texte); font-weight: 700; font-size: 16px; text-align: center;
+  transition: border-color .15s ease, background .15s ease;
+}
+.quiz__reponse:hover, .quiz__reponse[aria-pressed="true"] { border-color: var(--soleil); background: var(--soleil-pale, #fff6d6); }
+.quiz__resultats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.quiz__style { display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: var(--encre); }
+.quiz__style img { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 12px; background: var(--cendre); }
+.quiz__style b { font-size: 15px; }
+.quiz__style span { font-size: 13px; font-weight: 700; color: var(--encre-doux); }
+.quiz__refaire { margin-top: 18px; }
+@media (max-width: 640px) {
+  .quiz-fond { padding: 0; align-items: stretch; }
+  .quiz { width: 100%; max-height: none; height: 100%; border-radius: 0; padding: 14px 18px calc(24px + env(safe-area-inset-bottom, 0px)); }
+  .quiz__resultats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

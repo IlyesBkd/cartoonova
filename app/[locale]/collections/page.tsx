@@ -72,6 +72,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
       nbDecors: visuels.decors.length,
       vedette: p.slug === SLUG_PHARE,
       populaire: POPULAIRES.indexOf(p.slug),
+      cle: p.slug,
     };
   });
 
