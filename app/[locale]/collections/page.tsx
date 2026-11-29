@@ -43,6 +43,17 @@ export async function generateMetadata({
   });
 }
 
+/* Rail « Les plus demandes » en tete du catalogue (29/11/2026) : commandes et
+   pages les plus vues (Simpson, Pokemon, Playmobil, Disney, Lego, One Piece). */
+const POPULAIRES = [
+  "simpson",
+  "carte-pokemon-personnalisee",
+  "portrait-playmobil-personnalise",
+  "disney",
+  "portrait-lego-personnalise",
+  "onepiece",
+];
+
 export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
   const { locale: brut } = await params;
   setRequestLocale(brut);
@@ -60,6 +71,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
       accroche: accrocheCourte(descriptionProduit(p, locale)),
       nbDecors: visuels.decors.length,
       vedette: p.slug === SLUG_PHARE,
+      populaire: POPULAIRES.indexOf(p.slug),
     };
   });
 

@@ -852,7 +852,12 @@
     "garantieImprime": "Akceptujesz portret, zanim go wydrukujemy. Po poprawkach nadal nie przekonuje? Zwrot pieniędzy.",
     "garantieNumerique": "Poprawki, aż go pokochasz. Nie przekonuje? Zwrot pieniędzy.",
     "offerts": "Gratis do portretu: tapeta, awatar i kartka do wydruku.",
-    "tuileDelai": "Pierwszy podgląd: 2 dni robocze po płatności + zdjęciach"
+    "tuileDelai": "Pierwszy podgląd: 2 dni robocze po płatności + zdjęciach",
+    "catalogueDesPrix": "Wszystkie style od {prix} za postać",
+    "catalogueSelection": "Najczęściej wybierane",
+    "voirTout": "Zobacz wszystkie ({n})",
+    "guideTitre": "Nie wiesz? Znajdź swój styl w 3 pytaniach",
+    "guideBouton": "Znajdź mój styl"
   },
   "metaPages": {
     "aPropos": {

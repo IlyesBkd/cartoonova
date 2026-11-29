@@ -852,7 +852,12 @@
     "garantieImprime": "Je keurt je portret goed voordat we het drukken. Na de aanpassingen nog niet overtuigd? Geld terug.",
     "garantieNumerique": "Aanpassingen tot je het geweldig vindt. Niet overtuigd? Geld terug.",
     "offerts": "Gratis bij je portret: achtergrond, avatar en een kaart om te printen.",
-    "tuileDelai": "Eerste voorbeeld: 2 werkdagen na betaling + foto's"
+    "tuileDelai": "Eerste voorbeeld: 2 werkdagen na betaling + foto's",
+    "catalogueDesPrix": "Alle stijlen vanaf {prix} per personage",
+    "catalogueSelection": "Meest gevraagd",
+    "voirTout": "Alles bekijken ({n})",
+    "guideTitre": "Twijfel je? Vind je stijl in 3 vragen",
+    "guideBouton": "Mijn stijl vinden"
   },
   "metaPages": {
     "aPropos": {

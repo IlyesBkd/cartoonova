@@ -22,6 +22,8 @@ export interface CarteCatalogue {
   accroche: string;
   nbDecors: number;
   vedette: boolean;
+  /** Rang dans « Les plus demandes », -1 sinon. */
+  populaire: number;
 }
 
 /* Page catalogue. Bâtie sur le vocabulaire du système : en-tête de page, barre
@@ -46,6 +48,17 @@ export default function Catalogue({
 
   const [filtre, setFiltre] = useState<Categorie | "tous">("tous");
   const [recherche, setRecherche] = useState("");
+  /* Sur telephone, la recherche se replie derriere une loupe : la barre
+     collante tenait 150 px sur 812 avec le champ ouvert. */
+  const [rechercheOuverte, setRechercheOuverte] = useState(false);
+  const populaires = useMemo(
+    () => produits.filter((p) => p.populaire >= 0).sort((a, b) => a.populaire - b.populaire),
+    [produits]
+  );
+  const voirCategorie = (c: Categorie) => {
+    setFiltre(c);
+    document.getElementById("styles")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const terme = recherche.trim().toLowerCase();
 
@@ -114,18 +127,8 @@ export default function Catalogue({
       }
     >
       <div className="carte__visuel">
-        {(p.vedette || p.nbDecors > 0) && (
-          <div className="carte__marqueurs">
-            {p.vedette && (
-              <span className="marqueur-carte marqueur-carte--soleil">{tp("bestsellerBadge")}</span>
-            )}
-            {p.nbDecors > 0 && (
-              <span className="marqueur-carte">
-                {p.nbDecors} {t("badgeDecors")}
-              </span>
-            )}
-          </div>
-        )}
+        {/* Pastilles « Best-seller » et « N decors » retirees (29/11/2026) : elles
+            couvraient l image, surtout sur mobile. */}
 
         {p.visuels[0] ? (
           <>
@@ -170,7 +173,7 @@ export default function Catalogue({
   return (
     <>
       {/* ═══ EN-TÊTE ═══ */}
-      <section className="entete-page">
+      <section className="entete-page entete-catalogue">
         <div className="enveloppe">
           <div className="hero__oeil" style={{ justifyContent: "center" }}>
             <Etoiles /> {t("heroOeil")}
@@ -179,6 +182,8 @@ export default function Catalogue({
             {t("catalogueTitre", { count: STYLES_PUBLIES.length })} <span className="accent">{t("catalogueAccent")}</span>
           </h1>
           <p>{t("catalogueSous")}</p>
+          {/* Le prix, dit une fois ici plutot que sous chacune des 35 cartes. */}
+          <p className="entete-catalogue__prix">{t("catalogueDesPrix", { prix: formatPrix(prixDepart) })}</p>
 
           <div className="atouts" style={{ justifyContent: "center" }}>
             <div className="atout">
@@ -222,7 +227,19 @@ export default function Catalogue({
             ))}
           </div>
 
-          <label className="recherche">
+          <button
+            type="button"
+            className="barre-tri__loupe"
+            aria-label={t("rechercherPlaceholder")}
+            aria-expanded={rechercheOuverte}
+            onClick={() => setRechercheOuverte((o) => !o)}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" strokeLinecap="round" />
+            </svg>
+          </button>
+          <label className="recherche" data-ouverte={rechercheOuverte || recherche ? "" : undefined}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
               <circle cx="11" cy="11" r="7" />
               <path d="M20 20l-3.5-3.5" strokeLinecap="round" />
@@ -244,9 +261,11 @@ export default function Catalogue({
       </div>
 
       {/* ═══ GRILLE ═══ */}
-      <section className="section" id="styles" style={{ paddingTop: "clamp(28px, 4vw, 44px)" }}>
+      <section className="section catalogue-page" id="styles" style={{ paddingTop: "clamp(28px, 4vw, 44px)" }}>
         <div className="enveloppe">
-          <p className="catalogue-compte" aria-live="polite">
+          {/* Le compte ne s'affiche que pendant une recherche : sinon il repetait
+              « Tous (35) » et le titre. Il reste lu par les lecteurs d'ecran. */}
+          <p className={enRecherche ? "catalogue-compte" : "catalogue-compte sr-only"} aria-live="polite">
             {compte}
           </p>
 
@@ -268,21 +287,45 @@ export default function Catalogue({
           ) : enRecherche ? (
             <div className="styles-grille">{resultats.map(carte)}</div>
           ) : (
-            categoriesAffichees.map((c) => {
-              const liste = resultats.filter((p) => p.categorie === c);
-              if (liste.length === 0) return null;
-              return (
-                <div className="catalogue-groupe" key={c}>
-                  <h3 id={c}>
-                    {nomsCategorie[c]}
-                    <small>
-                      {liste.length} {liste.length > 1 ? t("produitsCompte") : t("catalogueCompteUn")}
-                    </small>
-                  </h3>
-                  <div className="styles-grille">{liste.map(carte)}</div>
+            <>
+              {filtre === "tous" && populaires.length > 0 && (
+                <div className="catalogue-groupe catalogue-groupe--populaires">
+                  <h3>{t("catalogueSelection")}</h3>
+                  <div className="styles-grille">{populaires.map(carte)}</div>
                 </div>
-              );
-            })
+              )}
+              {categoriesAffichees.map((c, i) => {
+                const liste = resultats.filter((p) => p.categorie === c);
+                if (liste.length === 0) return null;
+                const seule = filtre !== "tous";
+                return (
+                  <div key={c}>
+                    <div className={seule ? "catalogue-groupe catalogue-groupe--grille" : "catalogue-groupe"}>
+                      <h3 id={c}>
+                        {nomsCategorie[c]}
+                        {seule ? (
+                          <button type="button" className="catalogue-groupe__voir" onClick={() => setFiltre("tous")}>
+                            ← {t("filtreTous")}
+                          </button>
+                        ) : (
+                          <button type="button" className="catalogue-groupe__voir" onClick={() => voirCategorie(c)}>
+                            {t("voirTout", { n: liste.length })} →
+                          </button>
+                        )}
+                      </h3>
+                      <div className="styles-grille">{liste.map(carte)}</div>
+                    </div>
+                    {/* Pour qui hesite entre 35 styles : le guide cadeau, une fois. */}
+                    {!seule && i === 0 && (
+                      <Link className="catalogue-guide" href={lien("/cadeau")}>
+                        <b>{t("guideTitre")}</b>
+                        <span>{t("guideBouton")} →</span>
+                      </Link>
+                    )}
+                  </div>
+                );
+              })}
+            </>
           )}
         </div>
       </section>

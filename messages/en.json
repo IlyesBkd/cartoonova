@@ -852,7 +852,12 @@
     "garantieImprime": "You approve your portrait before we print it. Still not convinced after revisions? Refunded.",
     "garantieNumerique": "Revisions until you love it. Not convinced? Refunded.",
     "offerts": "Free with your portrait: phone wallpaper, avatar and a printable card.",
-    "tuileDelai": "First preview: 2 business days after payment + photos"
+    "tuileDelai": "First preview: 2 business days after payment + photos",
+    "catalogueDesPrix": "Every style from {prix} per character",
+    "catalogueSelection": "Most popular",
+    "voirTout": "See all ({n})",
+    "guideTitre": "Not sure? Find your style in 3 questions",
+    "guideBouton": "Find my style"
   },
   "metaPages": {
     "aPropos": {

@@ -852,7 +852,12 @@
     "garantieImprime": "Tu valides ton portrait avant qu'on l'imprime. Pas convaincu après les retouches ? Remboursé.",
     "garantieNumerique": "Retouches jusqu'à ce que tu l'adores. Pas convaincu ? Remboursé.",
     "offerts": "Offerts avec ton portrait : fond d'écran, avatar et carte à imprimer.",
-    "tuileDelai": "Premier aperçu : 2 j ouvrés après paiement + photos"
+    "tuileDelai": "Premier aperçu : 2 j ouvrés après paiement + photos",
+    "catalogueDesPrix": "Tous les styles dès {prix} par personnage",
+    "catalogueSelection": "Les plus demandés",
+    "voirTout": "Voir tout ({n})",
+    "guideTitre": "Pas sûr ? Trouve ton style en 3 questions",
+    "guideBouton": "Trouver mon style"
   },
   "metaPages": {
     "aPropos": {

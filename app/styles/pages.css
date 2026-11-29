@@ -106,6 +106,65 @@
   .catalogue-groupe + .catalogue-groupe { margin-top: 30px; }
 }
 
+/* Collections sur mobile, 29/11/2026 : on voyait surtout du texte. Cartes de
+   44 % (image de 144 px) portant 4 a 5 lignes de description. Les cartes
+   passent a 64 % de l'ecran, la description disparait (elle reste sur la
+   fiche), et l'en-tete perd ses etoiles et ses quatre pastilles. */
+@media (max-width: 640px) {
+  .catalogue-groupe .styles-grille > * { flex: 0 0 64%; }
+  .catalogue-page .carte p { display: none; }
+  .catalogue-page .carte__corps { padding: 10px 12px 12px; gap: 2px; }
+  .catalogue-page .carte h3 { font-size: 17px; }
+  .catalogue-page .carte__prix { margin-top: 0; font-size: 15px; }
+  .catalogue-page .carte__prix i { font-size: 13px; }
+  .entete-catalogue { padding: 22px 0 16px; }
+  .entete-catalogue .hero__oeil, .entete-catalogue .atouts { display: none; }
+  .entete-catalogue p { margin-top: 8px; }
+  /* Prix dit une fois en haut : retire des cartes. */
+  .catalogue-page .carte__prix { display: none; }
+  /* Barre de tri sur une ligne : pastilles qui defilent + loupe. */
+  .barre-tri .barre-tri__contenu { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .barre-tri .filtres { flex: 1 1 0; min-width: 0; margin-inline: -24px 0; padding: 2px 4px 2px 24px; }
+  .barre-tri .filtres::-webkit-scrollbar { display: none; }
+  .barre-tri .filtre { flex: 0 0 auto; }
+  .barre-tri .barre-tri__loupe { display: inline-flex; }
+  .barre-tri .recherche { display: none; flex-basis: 100%; }
+  .barre-tri .recherche[data-ouverte] { display: flex; }
+  /* Une categorie ouverte en entier : grille de deux colonnes. */
+  .catalogue-groupe--grille .styles-grille {
+    display: grid; grid-template-columns: repeat(2, 1fr); overflow: visible; margin-inline: 0; padding: 0;
+  }
+  .catalogue-groupe--grille .styles-grille > * { flex: none; }
+  /* Bandeau promo sur une ligne, sans son introduction. */
+  .promo__intro { display: none; }
+  .promo__message { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .promo { padding-block: 8px; font-size: 13.5px; }
+  /* Pastille d'aide plus discrete : elle couvrait le nom des cartes. */
+  .clavardage__lanceur { width: 44px; height: 44px; }
+}
+
+.barre-tri__loupe {
+  display: none; flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%;
+  align-items: center; justify-content: center; border: 1px solid var(--encre-voile);
+  background: var(--papier); color: var(--encre); cursor: pointer;
+}
+.barre-tri__loupe svg { width: 18px; height: 18px; }
+.barre-tri__loupe[aria-expanded="true"] { background: var(--encre); color: var(--papier); }
+.entete-catalogue__prix { font-weight: 700; color: var(--encre) !important; }
+.catalogue-groupe h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.catalogue-groupe__voir {
+  border: 0; background: none; padding: 4px 0; cursor: pointer; white-space: nowrap;
+  font-family: var(--texte); font-weight: 700; font-size: 14px; color: var(--encre-doux);
+}
+.catalogue-groupe__voir:hover { color: var(--encre); text-decoration: underline; }
+.catalogue-guide {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+  margin: 26px 0 4px; padding: 16px 18px; border-radius: var(--rayon-lg);
+  background: var(--soleil); color: var(--encre); text-decoration: none;
+}
+.catalogue-guide b { font-family: var(--titre, inherit); font-size: 17px; }
+.catalogue-guide span { font-weight: 700; white-space: nowrap; }
+
 /* Images supplementaires d'un article : grille sur ordinateur, rail sur mobile. */
 .article-images { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
 @media (max-width: 640px) {

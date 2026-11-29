@@ -852,7 +852,12 @@
     "garantieImprime": "Approvi il ritratto prima che lo stampiamo. Non ti convince dopo i ritocchi? Rimborsato.",
     "garantieNumerique": "Ritocchi finché non ti piace davvero. Non ti convince? Rimborsato.",
     "offerts": "In regalo con il ritratto: sfondo, avatar e biglietto da stampare.",
-    "tuileDelai": "Prima anteprima: 2 giorni lavorativi dopo pagamento + foto"
+    "tuileDelai": "Prima anteprima: 2 giorni lavorativi dopo pagamento + foto",
+    "catalogueDesPrix": "Tutti gli stili da {prix} a personaggio",
+    "catalogueSelection": "I più richiesti",
+    "voirTout": "Vedi tutti ({n})",
+    "guideTitre": "Non sei sicuro? Trova il tuo stile in 3 domande",
+    "guideBouton": "Trova il mio stile"
   },
   "metaPages": {
     "aPropos": {

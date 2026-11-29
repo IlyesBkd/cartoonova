@@ -234,23 +234,23 @@ export default function Navbar({
                   if (evenement.bonCadeau) {
                     return (
                       <Link href={lien("/bon-cadeau")}>
-                        {tEvt("noel.promo")} <b>{tEvt("bonCadeauDerniereMinute")}</b>
+                        <span className="promo__intro">{tEvt("noel.promo")} </span><b>{tEvt("bonCadeauDerniereMinute")}</b>
                       </Link>
                     );
                   }
                   const message = evenement.offre ? (
                       <>
-                        {tEvt(`${evenement.cle}.promo` as "noel.promo")}{" "}
+                        <span className="promo__intro">{tEvt(`${evenement.cle}.promo` as "noel.promo")}{" "}</span>
                         <b>{tEvt("blackFriday.promoCode", evenement.offre)}</b>
                       </>
                     ) : evenement.phase === "numerique" ? (
                       <>
-                        {tEvt(`${evenement.cle}.promo` as "noel.promo")}{" "}
+                        <span className="promo__intro">{tEvt(`${evenement.cle}.promo` as "noel.promo")}{" "}</span>
                         <b>{tEvt("phaseNumerique", { date: evenement.dateLimite })}</b>
                       </>
                     ) : (
                       <>
-                        {tEvt(`${evenement.cle}.promo` as "noel.promo")}{" "}
+                        <span className="promo__intro">{tEvt(`${evenement.cle}.promo` as "noel.promo")}{" "}</span>
                         <b>{tEvt(`${evenement.cle}.promoFort` as "noel.promoFort", { date: evenement.dateLimite })}</b>
                       </>
                     );
@@ -358,7 +358,6 @@ export default function Navbar({
                       {vedette && (
                         <Link className="nav__vedette" href={lien(`/${slugProduit(vedette, locale)}`)}>
                           <span className="nav__vedette__visuel">{vignetteStyle(vedette, 260)}</span>
-                          <span className="nav__vedette__badge">{tp("bestsellerBadge")}</span>
                           <span className="nav__vedette__nom">{titreProduit(vedette, locale)}</span>
                           <span className="nav__vedette__cta">{tn("cta")}</span>
                         </Link>

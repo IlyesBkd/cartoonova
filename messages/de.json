@@ -852,7 +852,12 @@
     "garantieImprime": "Du gibst dein Porträt frei, bevor wir drucken. Nach den Korrekturen nicht überzeugt? Geld zurück.",
     "garantieNumerique": "Korrekturen, bis du es liebst. Nicht überzeugt? Geld zurück.",
     "offerts": "Gratis zu deinem Porträt: Hintergrundbild, Profilbild und Karte zum Ausdrucken.",
-    "tuileDelai": "Erste Vorschau: 2 Werktage nach Zahlung + Fotos"
+    "tuileDelai": "Erste Vorschau: 2 Werktage nach Zahlung + Fotos",
+    "catalogueDesPrix": "Alle Stile ab {prix} pro Figur",
+    "catalogueSelection": "Am beliebtesten",
+    "voirTout": "Alle ansehen ({n})",
+    "guideTitre": "Unsicher? Finde deinen Stil in 3 Fragen",
+    "guideBouton": "Meinen Stil finden"
   },
   "metaPages": {
     "aPropos": {

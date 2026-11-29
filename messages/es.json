@@ -852,7 +852,12 @@
     "garantieImprime": "Validas tu retrato antes de que lo imprimamos. ¿No te convence tras los retoques? Te lo reembolsamos.",
     "garantieNumerique": "Retoques hasta que te encante. ¿No te convence? Te lo reembolsamos.",
     "offerts": "De regalo con tu retrato: fondo de pantalla, avatar y tarjeta para imprimir.",
-    "tuileDelai": "Primera vista previa: 2 días hábiles tras pago + fotos"
+    "tuileDelai": "Primera vista previa: 2 días hábiles tras pago + fotos",
+    "catalogueDesPrix": "Todos los estilos desde {prix} por personaje",
+    "catalogueSelection": "Los más pedidos",
+    "voirTout": "Ver todos ({n})",
+    "guideTitre": "¿No lo tienes claro? Encuentra tu estilo en 3 preguntas",
+    "guideBouton": "Encontrar mi estilo"
   },
   "metaPages": {
     "aPropos": {

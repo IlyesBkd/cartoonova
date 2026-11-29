@@ -852,7 +852,12 @@
     "garantieImprime": "Du godkender portrættet, før vi trykker det. Stadig ikke overbevist efter rettelserne? Pengene tilbage.",
     "garantieNumerique": "Rettelser, til du elsker det. Ikke overbevist? Pengene tilbage.",
     "offerts": "Gratis med dit portræt: baggrund, avatar og kort til udskrivning.",
-    "tuileDelai": "Første forhåndsvisning: 2 hverdage efter betaling + fotos"
+    "tuileDelai": "Første forhåndsvisning: 2 hverdage efter betaling + fotos",
+    "catalogueDesPrix": "Alle stilarter fra {prix} pr. figur",
+    "catalogueSelection": "Mest populære",
+    "voirTout": "Se alle ({n})",
+    "guideTitre": "Usikker? Find din stil med 3 spørgsmål",
+    "guideBouton": "Find min stil"
   },
   "metaPages": {
     "aPropos": {
