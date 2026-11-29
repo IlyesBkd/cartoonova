@@ -3,7 +3,7 @@ import { getOrderById } from "@/lib/db";
 import { parseOrderTrackingToken } from "@/lib/emailToken";
 import { langueCommande } from "@/lib/email-i18n";
 import { storageDisplayUrl } from "@/lib/storageDisplay";
-import { formatMontant } from "@/lib/bonCadeau";
+import { formatPrix } from "@/lib/i18n/relances";
 import { COUNTRIES } from "@/lib/countries";
 import { TEXTES_TIRAGE, commandeTirable, devisTirage } from "@/lib/tirage";
 import TirageClient from "./TirageClient";
@@ -38,7 +38,7 @@ export default async function TiragePage({ params }: { params: Promise<{ token: 
   }
 
   const devis = await devisTirage(order);
-  const f = (n: number) => formatMontant(n, devis.devise, lang);
+  const f = (n: number) => formatPrix(n, devis.devise, lang);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-yellow-400 to-yellow-300 flex items-center justify-center p-4">
