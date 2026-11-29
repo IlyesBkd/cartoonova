@@ -631,6 +631,9 @@
 }
 .modale__corps {
   flex: 1; min-height: 0; overflow-y: auto;
+  /* Colonne bornee : un enfant de 4 px trop large faisait apparaitre une barre
+     de defilement horizontale dans la caisse sur mobile (audit du 29/11). */
+  overflow-x: hidden; grid-template-columns: minmax(0, 1fr);
   padding: 18px; display: grid; gap: 13px; align-content: start;
 }
 .modale__pied {
