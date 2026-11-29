@@ -224,11 +224,11 @@ function client(): Promise<PostHog | null> {
            propriete qui les porterait. */
         before_send: filtrerAvantEnvoi,
 
-        /* Pas de film automatique. Seule la caisse est filmee, a son
-           ouverture (`filmerCaisse`, decision d'Ilyes du 21/11/2026), champs
-           saisis masques et elements Stripe bloques ; les snapshots ne passent
-           pas par notre filtre, d'ou ces masques. */
-        disable_session_recording: true,
+        /* Toute la visite est filmee (decision d'Ilyes du 29/11/2026 : le
+           film de la seule caisse ne disait pas pourquoi les visiteurs
+           partaient avant). Champs saisis masques, [data-prive] masque,
+           elements Stripe bloques ; voir filtrerAvantEnvoi pour les snapshots. */
+        disable_session_recording: false,
         session_recording: {
           maskAllInputs: true,
           maskTextSelector: "[data-prive]",

@@ -65,7 +65,9 @@ test('real browser SDK transport never exports email identity, nested PII, photo
 
       await new Promise(resolve => setTimeout(resolve, 200));
     }, {privacy, analytics, consent, pixel});
-    assert.equal(await page.evaluate(() => window.posthog.config.disable_session_recording), true, 'unverifiable compressed replay must stay disabled; business events remain active');
+    // Decision du 29/11/2026 : toute la visite est filmee, mais jamais sans masquer les champs saisis.
+    assert.equal(await page.evaluate(() => window.posthog.config.disable_session_recording), false, 'whole-visit replay is enabled');
+    assert.equal(await page.evaluate(() => window.posthog.config.session_recording?.maskAllInputs), true, 'replay must mask every typed field');
     assert.ok(payloads.length > 0, 'no SDK network payload captured');
     const decoded = payloads.map(body => {
       try { return JSON.parse(body); } catch {
