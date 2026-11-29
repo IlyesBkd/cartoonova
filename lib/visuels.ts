@@ -118,8 +118,13 @@ const VISUELS_LIVRES: Record<string, VisuelsLivres> = {
     /* `framed.jpg` sert aussi de vignette au support « encadre » : c'est le
        seul montage Simpson du site qui montre la photo d'origine. */
     avantApres: true,
+    /* Version detouree de framed.jpg pour la galerie (29/11/2026) : son fond
+       blanc faisait un carre sur la carte beige. Le flux marchand et l'og:image
+       gardent l'original opaque (Facebook affiche la transparence en noir). */
+    horsPartage: ["/framed-detoure.webp"],
+    partageSeulement: ["/framed.jpg"],
     galerie: [
-      "/framed.jpg",
+      "/framed-detoure.webp",
       "/simpson_photos_produit/0009_1.jpg",
       "/simpson_photos_produit/0015_1.jpg",
       "/simpson_photos_produit/0017_1.jpg",
