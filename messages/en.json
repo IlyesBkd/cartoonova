@@ -524,7 +524,7 @@
     "errorTechnical": "Technical error while preparing payment.",
     "step1Of2": "Step 1/2",
     "step2Of2": "Step 2/2",
-    "orderByGuidance": "For a print, you approve the preview first; then allow 3 to 7 business days for production and shipping, depending on the destination.",
+    "orderByGuidance": "We prepare your first preview after receiving payment and photos. After approval, allow 3 to 7 business days for production and shipping, depending on the destination.",
     "giftToggle": "It's a gift",
     "giftHint": "Message, send to recipient, delivery date",
     "giftMessageLabel": "Message for the recipient",
@@ -627,7 +627,7 @@
     "deadlineNumerique": "{event} : Indicative cutoff: payment and photos received by {date}, not a guaranteed arrival date.",
     "countdownAvant": "{event}: order by {date}",
     "countdownJours": "{n, plural, =0 {last day!} one {# day left} other {# days left}}",
-    "countdownTard": "{event}: too late for a print. The digital portrait still arrives in time: order by {date}.",
+    "countdownTard": "{event}: the estimated print cutoff has passed. For a digital preview before the occasion, send payment and photos by {date}.",
     "countdownBon": "Or give a gift card"
   },
   "exitIntent": {

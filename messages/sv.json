@@ -524,7 +524,7 @@
     "errorTechnical": "Tekniskt fel när betalningen förbereddes.",
     "step1Of2": "Steg 1/2",
     "step2Of2": "Steg 2/2",
-    "orderByGuidance": "För tryck godkänner du först förhandsvisningen; därefter tar tillverkning och frakt 3 till 7 arbetsdagar beroende på destination.",
+    "orderByGuidance": "Vi förbereder din första förhandsvisning när vi har fått betalning och foton. Efter godkännande tar tillverkning och frakt 3 till 7 arbetsdagar beroende på destination.",
     "giftToggle": "Det är en present",
     "giftHint": "Meddelande, skicka till mottagaren, leveransdatum",
     "giftMessageLabel": "Meddelande till mottagaren",
@@ -627,7 +627,7 @@
     "deadlineNumerique": "{event} : Vägledande gräns: betalning och foton mottagna senast {date}, inget garanterat leveransdatum.",
     "countdownAvant": "{event}: beställ senast {date}",
     "countdownJours": "{n, plural, =0 {sista dagen!} one {# dag kvar} other {# dagar kvar}}",
-    "countdownTard": "{event}: för sent för ett tryck. Det digitala porträttet hinner fram: beställ senast {date}.",
+    "countdownTard": "{event}: det vägledande datumet för tryck har passerat. Skicka betalning och foton senast {date} för en digital förhandsvisning före högtiden.",
     "countdownBon": "Eller ge ett presentkort"
   },
   "exitIntent": {

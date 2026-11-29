@@ -524,7 +524,7 @@
     "errorTechnical": "Errore tecnico durante la preparazione del pagamento.",
     "step1Of2": "Passo 1/2",
     "step2Of2": "Passo 2/2",
-    "orderByGuidance": "Per una stampa, prima approvi l'anteprima; poi produzione e spedizione richiedono da 3 a 7 giorni lavorativi secondo la destinazione.",
+    "orderByGuidance": "Prepariamo la prima anteprima dopo aver ricevuto il pagamento e le foto. Dopo la tua approvazione, calcola da 3 a 7 giorni lavorativi per la produzione e la spedizione, secondo la destinazione.",
     "giftToggle": "È un regalo",
     "giftHint": "Messaggio, invio al destinatario, data di consegna",
     "giftMessageLabel": "Messaggio per il destinatario",
@@ -627,7 +627,7 @@
     "deadlineNumerique": "{event} : Termine indicativo: pagamento e foto ricevuti entro {date}, senza garanzia di arrivo in quella data.",
     "countdownAvant": "{event}: ordina entro {date}",
     "countdownJours": "{n, plural, =0 {ultimo giorno!} one {ancora # giorno} other {ancora # giorni}}",
-    "countdownTard": "{event}: troppo tardi per la stampa. Il ritratto digitale arriva ancora in tempo: ordina entro {date}.",
+    "countdownTard": "{event}: il termine indicativo per la stampa è passato. Per ricevere un’anteprima digitale prima della festa, invia il pagamento e le foto entro il {date}.",
     "countdownBon": "Oppure regala un buono"
   },
   "exitIntent": {

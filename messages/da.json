@@ -524,7 +524,7 @@
     "errorTechnical": "Teknisk fejl under forberedelsen af betalingen.",
     "step1Of2": "Trin 1/2",
     "step2Of2": "Trin 2/2",
-    "orderByGuidance": "Ved tryk godkender du først forhåndsvisningen; derefter tager produktion og forsendelse 3 til 7 hverdage afhængigt af destinationen.",
+    "orderByGuidance": "Vi laver den første forhåndsvisning, når vi har modtaget betaling og fotos. Efter godkendelse tager produktion og forsendelse 3 til 7 hverdage afhængigt af destinationen.",
     "giftToggle": "Det er en gave",
     "giftHint": "Besked, send til modtageren, leveringsdato",
     "giftMessageLabel": "Besked til modtageren",
@@ -627,7 +627,7 @@
     "deadlineNumerique": "{event} : Vejledende frist: betaling og fotos modtaget senest {date}, ikke en garanteret leveringsdato.",
     "countdownAvant": "{event}: bestil senest {date}",
     "countdownJours": "{n, plural, =0 {sidste dag!} one {# dag tilbage} other {# dage tilbage}}",
-    "countdownTard": "{event}: for sent til et tryk. Det digitale portræt når frem i tide: bestil senest {date}.",
+    "countdownTard": "{event}: Den vejledende dato for tryk er overskredet. Send betaling og fotos senest {date} for en digital forhåndsvisning før højtiden.",
     "countdownBon": "Eller giv et gavekort"
   },
   "exitIntent": {

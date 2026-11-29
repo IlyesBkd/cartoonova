@@ -1009,7 +1009,7 @@ export default function CheckoutModal({
     try {
       const res = await fetch("/api/promo/validate", {
         method: "POST",
-        signal: AbortSignal.timeout(15_000),
+        signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(15_000) : undefined,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           orderConfig: pricingPayload(orderConfig),

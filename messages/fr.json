@@ -524,7 +524,7 @@
     "errorTechnical": "Erreur technique lors de la préparation du paiement.",
     "step1Of2": "Étape 1/2",
     "step2Of2": "Étape 2/2",
-    "orderByGuidance": "Pour une impression, tu valides d'abord l'aperçu ; compte ensuite 3 à 7 jours ouvrés pour la fabrication et l'expédition, selon la destination.",
+    "orderByGuidance": "Le premier aperçu est préparé après réception du paiement et des photos. Après ta validation, prévois 3 à 7 jours ouvrés pour la fabrication et l’expédition, selon la destination.",
     "giftToggle": "C'est un cadeau",
     "giftHint": "Message, envoi au destinataire, date de remise",
     "giftMessageLabel": "Message pour le destinataire",
@@ -627,7 +627,7 @@
     "deadlineNumerique": "{event} : Repère indicatif : paiement et photos reçus avant le {date}, sans garantie de réception à cette date.",
     "countdownAvant": "{event} : commande jusqu’au {date}",
     "countdownJours": "{n, plural, =0 {dernier jour !} one {plus que # jour} other {plus que # jours}}",
-    "countdownTard": "{event} : trop tard pour l'impression. Le numérique arrive encore à temps : commande jusqu’au {date}.",
+    "countdownTard": "{event} : la date indicative pour le tirage est passée. Pour un premier aperçu numérique avant la fête, envoie le paiement et les photos avant le {date}.",
     "countdownBon": "Ou offrir un bon cadeau"
   },
   "exitIntent": {

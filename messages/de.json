@@ -524,7 +524,7 @@
     "errorTechnical": "Technischer Fehler bei der Vorbereitung der Zahlung.",
     "step1Of2": "Schritt 1/2",
     "step2Of2": "Schritt 2/2",
-    "orderByGuidance": "Beim Druck gibst du zuerst die Vorschau frei; danach dauern Herstellung und Versand je nach Ziel 3 bis 7 Werktage.",
+    "orderByGuidance": "Wir erstellen die erste Vorschau nach Eingang deiner Zahlung und Fotos. Nach deiner Freigabe dauert es je nach Ziel 3 bis 7 Werktage für Herstellung und Versand.",
     "giftToggle": "Es ist ein Geschenk",
     "giftHint": "Nachricht, Versand an Beschenkte, Wunschtermin",
     "giftMessageLabel": "Nachricht für die beschenkte Person",
@@ -627,7 +627,7 @@
     "deadlineNumerique": "{event} : Unverbindlicher Richtwert: Zahlung und Fotos bis zum {date}; kein garantiertes Ankunftsdatum.",
     "countdownAvant": "{event}: bestelle bis zum {date}",
     "countdownJours": "{n, plural, =0 {letzter Tag!} one {nur noch # Tag} other {nur noch # Tage}}",
-    "countdownTard": "{event}: für einen Druck ist es zu spät. Das digitale Porträt kommt noch rechtzeitig: bestelle bis zum {date}.",
+    "countdownTard": "{event}: Der Richttermin für den Druck ist vorbei. Für eine digitale Vorschau vor dem Fest sende Zahlung und Fotos bis zum {date}.",
     "countdownBon": "Oder einen Gutschein verschenken"
   },
   "exitIntent": {

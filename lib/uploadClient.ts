@@ -72,14 +72,22 @@ function erreurDepot(status: number, relancable: boolean) {
     : new EchecDepot("Dépôt indisponible, réessayez dans un instant.", relancable);
 }
 
-async function fetchDepot(url: string, options: RequestInit, timeout = 22_000) {
-  const signal = AbortSignal.timeout(timeout);
+async function avecDelaiDepot<T>(timeout: number, operation: (signal: AbortSignal) => Promise<T>) {
+  const controller = new AbortController();
+  const signal = controller.signal;
+  const timer = setTimeout(() => controller.abort(), timeout);
   try {
-    return await fetch(url, { ...options, signal });
+    return await operation(signal);
   } catch (error) {
     if (signal.aborted) throw new EchecDepot("Le dépôt a dépassé le délai de réponse.", true);
     throw error;
+  } finally {
+    clearTimeout(timer);
   }
+}
+
+function fetchDepot(url: string, options: RequestInit, timeout = 22_000) {
+  return avecDelaiDepot(timeout, signal => fetch(url, { ...options, signal }));
 }
 
 /* Le serveur lie une session de depot a l'adresse IP. Sur iPhone (4G, relais
@@ -194,8 +202,7 @@ async function deposer(file: File, scope: UploadScope) {
     if (!completed.ok) throw erreurDepot(completed.status, completed.status === 403);
     return { url: reference };
   }
-  return upload(pathname, file, {
-    access: "public", handleUploadUrl: "/api/upload", clientPayload: context.context,
-    abortSignal: AbortSignal.timeout(45_000),
-  });
+  return avecDelaiDepot(45_000, abortSignal => upload(pathname, file, {
+    access: "public", handleUploadUrl: "/api/upload", clientPayload: context.context, abortSignal,
+  }));
 }

@@ -524,7 +524,7 @@
     "errorTechnical": "Erro técnico ao preparar o pagamento.",
     "step1Of2": "Passo 1/2",
     "step2Of2": "Passo 2/2",
-    "orderByGuidance": "Para uma impressão, primeiro aprovas a pré-visualização; depois, a produção e a expedição demoram 3 a 7 dias úteis, consoante o destino.",
+    "orderByGuidance": "Preparamos a primeira pré-visualização após recebermos o pagamento e as fotos. Após a tua aprovação, conta com 3 a 7 dias úteis para produção e envio, consoante o destino.",
     "giftToggle": "É uma prenda",
     "giftHint": "Mensagem, enviar ao destinatário, data de entrega",
     "giftMessageLabel": "Mensagem para quem recebe",
@@ -627,7 +627,7 @@
     "deadlineNumerique": "{event} : Prazo indicativo: pagamento e fotos recebidos até {date}, sem garantia de receção nessa data.",
     "countdownAvant": "{event}: encomende até {date}",
     "countdownJours": "{n, plural, =0 {último dia!} one {falta # dia} other {faltam # dias}}",
-    "countdownTard": "{event}: já é tarde para a impressão. O retrato digital ainda chega a tempo: encomende até {date}.",
+    "countdownTard": "{event}: o prazo indicativo para a impressão já passou. Para uma pré-visualização digital antes da festa, envia o pagamento e as fotos até {date}.",
     "countdownBon": "Ou ofereça um vale-presente"
   },
   "exitIntent": {

@@ -524,7 +524,7 @@
     "errorTechnical": "Technische fout bij het voorbereiden van de betaling.",
     "step1Of2": "Stap 1/2",
     "step2Of2": "Stap 2/2",
-    "orderByGuidance": "Voor een print keur je eerst het voorbeeld goed; daarna duren productie en verzending 3 tot 7 werkdagen, afhankelijk van de bestemming.",
+    "orderByGuidance": "We maken het eerste voorbeeld zodra de betaling en foto’s binnen zijn. Reken na je goedkeuring op 3 tot 7 werkdagen voor productie en verzending, afhankelijk van de bestemming.",
     "giftToggle": "Het is een cadeau",
     "giftHint": "Bericht, naar ontvanger sturen, leverdatum",
     "giftMessageLabel": "Bericht voor de ontvanger",
@@ -627,7 +627,7 @@
     "deadlineNumerique": "{event} : Indicatieve grens: betaling en foto's ontvangen vóór {date}, geen gegarandeerde aankomstdatum.",
     "countdownAvant": "{event}: bestel uiterlijk {date}",
     "countdownJours": "{n, plural, =0 {laatste dag!} one {nog # dag} other {nog # dagen}}",
-    "countdownTard": "{event}: te laat voor een print. Het digitale portret komt nog op tijd: bestel uiterlijk {date}.",
+    "countdownTard": "{event}: de richtdatum voor een afdruk is verstreken. Voor een digitaal voorbeeld vóór de feestdag ontvangen we je betaling en foto’s graag uiterlijk {date}.",
     "countdownBon": "Of geef een cadeaubon"
   },
   "exitIntent": {

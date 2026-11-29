@@ -524,7 +524,7 @@
     "errorTechnical": "Błąd techniczny przy przygotowaniu płatności.",
     "step1Of2": "Krok 1/2",
     "step2Of2": "Krok 2/2",
-    "orderByGuidance": "Przy wydruku najpierw zatwierdzasz podgląd; potem produkcja i wysyłka trwają od 3 do 7 dni roboczych, zależnie od miejsca dostawy.",
+    "orderByGuidance": "Pierwszy podgląd przygotujemy po otrzymaniu płatności i zdjęć. Od zatwierdzenia podglądu produkcja i wysyłka zajmują od 3 do 7 dni roboczych, zależnie od miejsca dostawy.",
     "giftToggle": "To prezent",
     "giftHint": "Wiadomość, wysyłka do obdarowanego, data dostawy",
     "giftMessageLabel": "Wiadomość dla obdarowanego",
@@ -627,7 +627,7 @@
     "deadlineNumerique": "{event} : Termin orientacyjny: otrzymanie płatności i zdjęć do {date}, bez gwarancji dostawy w tej dacie.",
     "countdownAvant": "{event}: zamów do {date}",
     "countdownJours": "{n, plural, =0 {ostatni dzień!} one {został # dzień} few {zostały # dni} many {zostało # dni} other {zostało # dni}}",
-    "countdownTard": "{event}: na wydruk jest już za późno. Portret cyfrowy dotrze na czas: zamów do {date}.",
+    "countdownTard": "{event}: orientacyjny termin na wydruk już minął. Aby otrzymać podgląd cyfrowy przed świętem, prześlij zdjęcia i dokonaj płatności do {date}.",
     "countdownBon": "Albo podaruj bon upominkowy"
   },
   "exitIntent": {
