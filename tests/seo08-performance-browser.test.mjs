@@ -16,7 +16,7 @@ const stubs={
  '@/lib/analytics':`export const mesure=()=>{}`,
  '@/hooks/useProductTracking':`export const useProductTracking=()=>new Proxy({},{get:()=>()=>{}})`,
  '@/components/CheckoutModal':`import {useState} from 'react';export default function Checkout({open,onClose,orderConfig}){const [value,setValue]=useState('');return <div style={{display:open?'block':'none',position:'fixed',inset:0,zIndex:9999,background:'white'}} data-checkout><input aria-label="Draft" value={value} onChange={e=>setValue(e.target.value)}/><button onClick={onClose}>Close fixture</button><output>{JSON.stringify(orderConfig)}</output></div>}`,
- '@/lib/uploadClient':`export const uploadImage=()=>{throw Error('forbidden')}`,
+ '@/lib/uploadClient':`export const messageEchecPhoto=()=>null;export const uploadImage=()=>{throw Error('forbidden')}`,
  '@/components/GiftDeadlineNote':`export default ()=>null`,
  '@/components/DateApercu':`export default ()=>null`,
 };

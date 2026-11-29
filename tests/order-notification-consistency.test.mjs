@@ -142,7 +142,7 @@ test('automatic digital gift scheduling preserves its date without requiring phy
 });
 test('admin browser replaces confirmed A with canonical unapproved B and offers a fresh invitation',async()=>{
  const {build}=await import('esbuild');const {chromium}=await import('playwright');
- const bundle=await build({absWorkingDir:root,bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',plugins:[{name:'synthetic-upload',setup(b){b.onLoad({filter:/lib\/uploadClient\.ts$/},()=>({loader:'js',contents:`export async function uploadImage(){return {url:${JSON.stringify(otherImage)}}}` }));}}],stdin:{resolveDir:root,loader:'tsx',contents:`import React from 'react';import {createRoot} from 'react-dom/client';import Admin from './app/[locale]/admin/page';createRoot(document.getElementById('root')).render(<Admin/>);`}});
+ const bundle=await build({absWorkingDir:root,bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',plugins:[{name:'synthetic-upload',setup(b){b.onLoad({filter:/lib\/uploadClient\.ts$/},()=>({loader:'js',contents:`export function messageEchecPhoto(){return null}export async function uploadImage(){return {url:${JSON.stringify(otherImage)}}}` }));}}],stdin:{resolveDir:root,loader:'tsx',contents:`import React from 'react';import {createRoot} from 'react-dom/client';import Admin from './app/[locale]/admin/page';createRoot(document.getElementById('root')).render(<Admin/>);`}});
  await route('app/api/orders/send-poster-confirmation/route.ts').POST(request(body()));
  await database.recordPosterConfirmationResponse((await database.getOrderById(id)).poster_confirmation_token,'confirmed');
  await db`UPDATE orders SET final_image_scheduled_at='2099-12-31T09:00:00Z' WHERE id=${id}`;

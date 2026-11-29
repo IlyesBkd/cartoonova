@@ -311,7 +311,7 @@
     "photoRequired": "Aggiungi almeno una foto: senza, non possiamo creare il tuo ritratto.",
     "economie": "Risparmi",
     "uploadPlusTard": "facoltativo qui",
-    "uploadApresPaiement": "Non hai le foto sottomano? Potrai inviarle subito dopo il pagamento, con un link che ti manderemo.",
+    "uploadApresPaiement": "Nessuna foto? Inviala dopo il pagamento.",
     "carteEtape": "La tua carta",
     "carteAide": "Lascia vuoto ciò che vuoi: sceglieremo noi per te.",
     "carteOuvrir": "Scrivi il testo della carta",
@@ -324,14 +324,14 @@
     "cartePv": "Punti salute (PS)",
     "optStep": "Opzioni",
     "optBanner": "Striscione con il tuo testo",
-    "optBannerSub": "Es.: «Buon compleanno Mitchell», disegnato nella scena",
+    "optBannerSub": "Il tuo testo disegnato nella scena",
     "optBannerPlaceholder": "Testo dello striscione (max 40 caratteri)",
     "optExtraDecor": "Sfondo aggiuntivo",
-    "optExtraDecorSub": "Gli stessi personaggi su un secondo sfondo: due immagini",
+    "optExtraDecorSub": "Un secondo sfondo, due immagini",
     "optExtraDecorRecap": "2° sfondo: {decor}",
     "optExpress": "Express 24 h",
-    "optExpressSub": "Prima anteprima entro 24 ore, fine settimana incluso, dalla ricezione del pagamento e delle foto.",
-    "optExpressSubPrint": "Prima anteprima entro 24 ore, fine settimana incluso, dalla ricezione del pagamento e delle foto. Per una stampa, prima approvi l'anteprima; poi produzione e spedizione richiedono da 3 a 7 giorni lavorativi secondo la destinazione.",
+    "optExpressSub": "Prima anteprima entro 24 h, weekend compreso",
+    "optExpressSubPrint": "Anteprima entro 24 h, poi 3-7 giorni lavorativi di consegna",
     "optExpressRecap": "Express 24 h",
     "shippingLine": "spedizione inclusa: {montant}",
     "optSaisonTitre": "Per le feste",
@@ -351,10 +351,10 @@
     "titreChamp": "Testo sul poster",
     "titreExemple": "Es.: Famiglia Rossi · Nico & Lena · Jedi Alex",
     "optPackNoel": "🎄 Pacchetto Natale: biglietto di auguri + calendario 2027",
-    "optPackNoelSub": "Il tuo ritratto su un biglietto di auguri e su tutti i 12 mesi del 2027, PDF da stampare",
+    "optPackNoelSub": "PDF da stampare con il tuo ritratto",
     "bgNoel": "Natale",
     "optDecorNoel": "🎄 Sfondo natalizio",
-    "optDecorNoelSub": "Il tuo ritratto in atmosfera natalizia: albero, luci, cappello…",
+    "optDecorNoelSub": "Albero, luci, cappello",
     "optOffert": "Gratis",
     "optDecorNoelRecap": "🎄 Sfondo natalizio (gratis)"
   },
@@ -554,35 +554,35 @@
       "promoFort": "Prima anteprima entro 2 giorni lavorativi dalla ricezione del pagamento e delle foto.",
       "heroTitre1": "Il regalo di compleanno",
       "heroTitre2": "che fa ridere tutti",
-      "heroSous": "La tua foto trasformata in un ritratto unico. Prima anteprima entro 2 giorni lavorativi dalla ricezione del pagamento e delle foto. Ritocchi illimitati."
+      "heroSous": "La tua foto trasformata in un ritratto unico."
     },
     "saintValentin": {
       "promo": "San Valentino — ritratto unico, ritocchi illimitati,",
       "promoFort": "Termine indicativo: pagamento e foto ricevuti entro {date}, senza garanzia di arrivo in quella data.",
       "heroTitre1": "Un regalo di San Valentino",
       "heroTitre2": "che non si compra",
-      "heroSous": "La vostra foto più bella insieme, trasformata in un ritratto unico. Prima anteprima entro 2 giorni lavorativi dalla ricezione del pagamento e delle foto. Ritocchi illimitati."
+      "heroSous": "La vostra foto più bella insieme, trasformata in un ritratto unico."
     },
     "feteDesMeres": {
       "promo": "Festa della Mamma —",
       "promoFort": "Termine indicativo: pagamento e foto ricevuti entro {date}, senza garanzia di arrivo in quella data.",
       "heroTitre1": "Il regalo per la Festa della Mamma",
       "heroTitre2": "che conserverà",
-      "heroSous": "La vostra foto di famiglia trasformata in un ritratto unico. Prima anteprima entro 2 giorni lavorativi dalla ricezione del pagamento e delle foto. Ritocchi illimitati."
+      "heroSous": "La vostra foto di famiglia trasformata in un ritratto unico."
     },
     "feteDesPeres": {
       "promo": "Festa del Papà —",
       "promoFort": "Termine indicativo: pagamento e foto ricevuti entro {date}, senza garanzia di arrivo in quella data.",
       "heroTitre1": "Un regalo per la Festa del Papà",
       "heroTitre2": "che non è l'ennesima cravatta",
-      "heroSous": "La sua foto, nel mondo che preferisce. Prima anteprima entro 2 giorni lavorativi dalla ricezione del pagamento e delle foto. Ritocchi illimitati."
+      "heroSous": "La sua foto, nel mondo che preferisce."
     },
     "halloween": {
       "promo": "Halloween si avvicina —",
       "promoFort": "Termine indicativo: pagamento e foto ricevuti entro {date}, senza garanzia di arrivo in quella data.",
       "heroTitre1": "Il tuo ritratto,",
       "heroTitre2": "versione Halloween",
-      "heroSous": "Tutta la famiglia in stile cartone animato. Prima anteprima entro 2 giorni lavorativi dalla ricezione del pagamento e delle foto. Ritocchi illimitati."
+      "heroSous": "Tutta la famiglia in stile cartone animato."
     },
     "blackFriday": {
       "promo": "È il Black Friday —",
@@ -590,14 +590,14 @@
       "promoFort": "il momento giusto per regalare",
       "heroTitre1": "Black Friday:",
       "heroTitre2": "regala qualcosa di unico",
-      "heroSous": "Un ritratto, non l'ennesimo oggetto. Prima anteprima entro 2 giorni lavorativi dalla ricezione del pagamento e delle foto. Ritocchi illimitati."
+      "heroSous": "Un ritratto, non l'ennesimo oggetto."
     },
     "noel": {
       "promo": "Natale —",
       "promoFort": "Termine indicativo: pagamento e foto ricevuti entro {date}, senza garanzia di arrivo in quella data.",
       "heroTitre1": "Il regalo di Natale",
       "heroTitre2": "che non si dimentica",
-      "heroSous": "La tua foto trasformata in un ritratto unico. Prima anteprima entro 2 giorni lavorativi dalla ricezione del pagamento e delle foto. Ritocchi illimitati."
+      "heroSous": "La tua foto trasformata in un ritratto unico."
     },
     "phaseNumerique": "Termine indicativo: pagamento e foto ricevuti entro {date}, senza garanzia di arrivo in quella data.",
     "bonCadeauDerniereMinute": "Troppo tardi per il disegno? Regala un buono, inviato subito via e-mail."
@@ -759,7 +759,7 @@
     "atoutsAccent": "differenza",
     "atoutsSous": "Ogni ritratto parte dalla tua foto, e da nient'altro.",
     "atout1T": "Anteprima rapida",
-    "atout1D": "Prima anteprima entro 2 giorni lavorativi dalla ricezione del pagamento e delle foto. Per una stampa, prima approvi l'anteprima; poi produzione e spedizione richiedono da 3 a 7 giorni lavorativi secondo la destinazione.",
+    "atout1D": "Prima anteprima entro 2 giorni lavorativi dalla ricezione del pagamento e delle foto.",
     "atout2T": "Ritocchi illimitati",
     "atout2D": "Sistemiamo finché non è perfetto, tutte le volte che serve, senza costi aggiuntivi.",
     "atout3T": "Va bene qualsiasi foto",
@@ -787,7 +787,7 @@
     "hiwStep2Titre": "Carica qualsiasi foto",
     "hiwStep2Texte": "Carica foto dal tuo dispositivo o dai social — ora o più tardi — per creare il tuo ritratto cartoon.",
     "hiwStep3Titre": "Ricevi il tuo ritratto",
-    "hiwStep3Texte": "Prima anteprima entro 2 giorni lavorativi dalla ricezione del pagamento e delle foto. Lo vuoi appeso al muro? Scegli poster, tela o ritratto incorniciato.",
+    "hiwStep3Texte": "Lo vuoi appeso al muro? Scegli poster, tela o ritratto incorniciato.",
     "hiwChoisirDecor": "Scegli uno sfondo",
     "hiwChoisirFichiers": "Scegli i file",
     "hiwCommande": "Ordinato",
@@ -846,7 +846,7 @@
     "legCadre": "Cornice in legno premium",
     "legCadreAcc": "pronta da appendere",
     "prixUnite": "a personaggio",
-    "prixNote": "Una famiglia di 4 personaggi: {prix} in file digitale. Stampa facoltativa, spedizione a parte.",
+    "prixNote": "Una famiglia di 4 personaggi: {prix} in file digitale.",
     "agrandir": "Ingrandisci l'immagine",
     "fermer": "Chiudi",
     "garantieImprime": "Approvi il ritratto prima che lo stampiamo. Non ti convince dopo i ritocchi? Rimborsato.",

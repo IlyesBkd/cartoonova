@@ -20,7 +20,7 @@ const stubs = {
   '@/lib/analytics': `export const mesure=()=>{}`,
   '@/hooks/useProductTracking': `export const useProductTracking=()=>new Proxy({},{get:()=>()=>{}})`,
   '@/components/CheckoutModal': `export default ()=>null`,
-  '@/lib/uploadClient': `export const uploadImage=()=>{throw Error('uploads forbidden')}`,
+  '@/lib/uploadClient': `export const messageEchecPhoto=()=>null;export const uploadImage=()=>{throw Error('uploads forbidden')}`,
   '@/components/GiftDeadlineNote': `export default ()=>null`,
   '@/components/DateApercu': `export default ()=>null`,
 };

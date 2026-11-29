@@ -13,7 +13,6 @@ import dynamic from "next/dynamic";
    import statique, elles pesaient sur le premier rendu de chaque fiche —
    celui qui decide du LCP. */
 const CheckoutModal = dynamic(() => import("@/components/CheckoutModal"), { ssr: false });
-import GiftDeadlineNote from "@/components/GiftDeadlineNote";
 import CompteARebours from "@/components/CompteARebours";
 import DateApercu from "@/components/DateApercu";
 import { useLien } from "@/components/useLien";
@@ -680,15 +679,6 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
               <IconesTuile nom="coche" />
               <b>{t("tuileRetouches")}</b>
             </Link>
-            <Link className="tuile tuile--fort" href={lien("/garantie")} data-cta="tuile_delai">
-              {/* Meme promesse que partout ailleurs : un aperçu en 2 jours. « 48H »
-                  se lisait a cote de « aperçu sous 2 jours », deux formulations
-                  pour une seule promesse. */}
-              <b>{t("tuileDelai")}</b>
-              <b style={{ fontFamily: "var(--texte)", fontSize: "12.5px", color: "#fff" }}>
-                {t("tuileApercu")}
-              </b>
-            </Link>
           </div>
 
           {/* ---------- PANNEAU D'ACHAT ---------- */}
@@ -696,12 +686,11 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
             {/* « 2 540 avis vérifiés · 85 000+ portraits livrés » vivait ici,
                 sans aucune donnee derriere (0 avis en base). Remplace par les
                 deux promesses que le site tient vraiment. */}
+            {/* Le delai etait annonce quatre fois avant la premiere option
+                (ici, la tuile, DateApercu et l'encadre de Noel). Il ne reste
+                que DateApercu, avec la vraie date (29/11/2026). */}
             <div className="panneau__preuve">
               <span>{t("garantieTexte")}</span>
-              <i>·</i>
-              <span>
-                {t("tuileApercu")} {t("tuileDelai")}
-              </span>
             </div>
 
             <h1>{donnees.titre}</h1>
@@ -728,12 +717,9 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
             )}
             <DateApercu physique={support !== "digital"} express={express} />
 
-            <p className="panneau__accroche">{donnees.description}</p>
-
-            <div className="livraison">
-              <IconesTuile nom="camion" />
-              <GiftDeadlineNote variante="ligne" />
-            </div>
+            {/* L'accroche et l'encadre des dates limites (60 mots a Noel) ont ete
+                retires : la description reste dans la page plus bas et dans les
+                balises, la date limite est dite par le compte a rebours du bouton. */}
 
             {/* Personnes et animaux : une seule etape, deux rangees. C'est une
                 seule question — qui sera sur le dessin — et deux etapes
@@ -1095,30 +1081,6 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
                     </>
                   )}
 
-                  {/* Carte de voeux et calendrier 2027 : fichiers a imprimer,
-                      envoyes par e-mail avec le portrait. Du 1er octobre au
-                      31 janvier seulement (`saisonCartesEtCalendrier`). */}
-                  {enSaison && (
-                    <div className="options-saison">
-                      <p className="options-saison__titre">{tp("optSaisonTitre")}</p>
-                      <label className="option-payante">
-                        <input type="checkbox" checked={carteVoeux} onChange={(e) => { setCarteVoeux(e.target.checked); trackOptionSelected("addon", `carteVoeux:${e.target.checked ? "on" : "off"}`, prix?.carteVoeux ?? 0); }} />
-                        <span className="option-payante__texte">
-                          <b>{tp("optCarteVoeux")}</b>
-                          <small>{tp("optCarteVoeuxSub")}</small>
-                        </span>
-                        <span className="option-payante__prix">+{formatPrix(prix.carteVoeux)}</span>
-                      </label>
-                      <label className="option-payante">
-                        <input type="checkbox" checked={calendrier} onChange={(e) => { setCalendrier(e.target.checked); trackOptionSelected("addon", `calendrier:${e.target.checked ? "on" : "off"}`, prix?.calendrier ?? 0); }} />
-                        <span className="option-payante__texte">
-                          <b>{tp("optCalendrier")}</b>
-                          <small>{tp("optCalendrierSub")}</small>
-                        </span>
-                        <span className="option-payante__prix">+{formatPrix(prix.calendrier)}</span>
-                      </label>
-                    </div>
-                  )}
                   </div>
                 </div>
               </Etape>

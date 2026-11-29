@@ -12,7 +12,7 @@ const stubs = {
   'next/dynamic': `export default ()=>()=>null`,
   '@/hooks/useProductTracking': `export const useProductTracking=()=>new Proxy({},{get:()=>()=>{}})`,
   '@/components/CheckoutModal': `export default ()=>null`,
-  '@/lib/uploadClient': `export const uploadImage=()=>{throw Error('uploads forbidden')}`,
+  '@/lib/uploadClient': `export const messageEchecPhoto=()=>null;export const uploadImage=()=>{throw Error('uploads forbidden')}`,
   '@/components/DateApercu': `export default ()=>null`,
   '@/components/useLien': `export const useLien=()=>x=>x`,
   '@/lib/useRetourFerme': `export const useRetourFerme=()=>{}`,

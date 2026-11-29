@@ -311,7 +311,7 @@
     "photoRequired": "Junta pelo menos uma foto — sem ela não podemos criar o teu retrato.",
     "economie": "Poupas",
     "uploadPlusTard": "opcional aqui",
-    "uploadApresPaiement": "Não tem as fotos à mão? Poderá enviá-las logo após o pagamento, através de um link que lhe enviaremos.",
+    "uploadApresPaiement": "Sem foto? Envia-a depois do pagamento.",
     "carteEtape": "A tua carta",
     "carteAide": "Deixa em branco o que quiseres: nós escolhemos por ti.",
     "carteOuvrir": "Escrever o texto da carta",
@@ -324,14 +324,14 @@
     "cartePv": "Pontos de vida (PV)",
     "optStep": "Opções",
     "optBanner": "Faixa com o teu texto",
-    "optBannerSub": "Ex.: «Feliz aniversário Mitchell», desenhada na cena",
+    "optBannerSub": "O teu texto desenhado no cenário",
     "optBannerPlaceholder": "Texto da faixa (máx. 40 caracteres)",
     "optExtraDecor": "Fundo adicional",
-    "optExtraDecorSub": "As mesmas personagens num segundo fundo: duas imagens",
+    "optExtraDecorSub": "Um segundo cenário, duas imagens",
     "optExtraDecorRecap": "2.º fundo: {decor}",
     "optExpress": "Expresso 24 h",
-    "optExpressSub": "Primeira pré-visualização em 24 horas, incluindo fins de semana, após receção do pagamento e das fotos.",
-    "optExpressSubPrint": "Primeira pré-visualização em 24 horas, incluindo fins de semana, após receção do pagamento e das fotos. Para uma impressão, primeiro aprovas a pré-visualização; depois, a produção e a expedição demoram 3 a 7 dias úteis, consoante o destino.",
+    "optExpressSub": "Primeira pré-visualização em 24 h, fim de semana incluído",
+    "optExpressSubPrint": "Pré-visualização em 24 h, depois 3 a 7 dias úteis de entrega",
     "optExpressRecap": "Expresso 24 h",
     "shippingLine": "envio incluído: {montant}",
     "optSaisonTitre": "Para as festas",
@@ -351,10 +351,10 @@
     "titreChamp": "Texto no cartaz",
     "titreExemple": "Ex.: Família Silva · Nico e Lena · Jedi Alex",
     "optPackNoel": "🎄 Pack Natal: cartão de boas-festas + calendário 2027",
-    "optPackNoelSub": "O teu retrato num cartão de boas-festas e nos 12 meses de 2027, PDF para imprimir",
+    "optPackNoelSub": "PDF para imprimir com o teu retrato",
     "bgNoel": "Natal",
     "optDecorNoel": "🎄 Fundo de Natal",
-    "optDecorNoelSub": "O teu retrato num ambiente de Natal: árvore, luzes, gorro…",
+    "optDecorNoelSub": "Árvore, luzes, gorro",
     "optOffert": "Grátis",
     "optDecorNoelRecap": "🎄 Fundo de Natal (grátis)"
   },
@@ -554,35 +554,35 @@
       "promoFort": "Primeira pré-visualização em 2 dias úteis após receção do pagamento e das fotos.",
       "heroTitre1": "A prenda de aniversário",
       "heroTitre2": "que faz toda a gente rir",
-      "heroSous": "A tua foto como retrato único. Primeira pré-visualização em 2 dias úteis após receção do pagamento e das fotos. Retoques ilimitados."
+      "heroSous": "A tua foto como retrato único."
     },
     "saintValentin": {
       "promo": "Dia dos Namorados — retrato único, retoques ilimitados,",
       "promoFort": "Prazo indicativo: pagamento e fotos recebidos até {date}, sem garantia de receção nessa data.",
       "heroTitre1": "Uma prenda de Namorados",
       "heroTitre2": "que não se compra",
-      "heroSous": "A vossa melhor foto juntos, como retrato único. Primeira pré-visualização em 2 dias úteis após receção do pagamento e das fotos. Retoques ilimitados."
+      "heroSous": "A vossa melhor foto juntos, como retrato único."
     },
     "feteDesMeres": {
       "promo": "Dia da Mãe —",
       "promoFort": "Prazo indicativo: pagamento e fotos recebidos até {date}, sem garantia de receção nessa data.",
       "heroTitre1": "A prenda do Dia da Mãe",
       "heroTitre2": "que ela guarda",
-      "heroSous": "A vossa foto de família como retrato único. Primeira pré-visualização em 2 dias úteis após receção do pagamento e das fotos. Retoques ilimitados."
+      "heroSous": "A vossa foto de família como retrato único."
     },
     "feteDesPeres": {
       "promo": "Dia do Pai —",
       "promoFort": "Prazo indicativo: pagamento e fotos recebidos até {date}, sem garantia de receção nessa data.",
       "heroTitre1": "Uma prenda do Dia do Pai",
       "heroTitre2": "que não é mais uma gravata",
-      "heroSous": "A foto dele, desenhada no mundo que ele adora. Primeira pré-visualização em 2 dias úteis após receção do pagamento e das fotos. Retoques ilimitados."
+      "heroSous": "A foto dele, desenhada no mundo que ele adora."
     },
     "halloween": {
       "promo": "O Halloween está a chegar —",
       "promoFort": "Prazo indicativo: pagamento e fotos recebidos até {date}, sem garantia de receção nessa data.",
       "heroTitre1": "O teu retrato,",
       "heroTitre2": "edição Halloween",
-      "heroSous": "A família toda em estilo cartoon. Primeira pré-visualização em 2 dias úteis após receção do pagamento e das fotos. Retoques ilimitados."
+      "heroSous": "A família toda em estilo cartoon."
     },
     "blackFriday": {
       "promo": "É Black Friday —",
@@ -590,14 +590,14 @@
       "promoFort": "a melhor altura para oferecer",
       "heroTitre1": "Black Friday:",
       "heroTitre2": "oferece algo original",
-      "heroSous": "Um retrato, não mais um gadget. Primeira pré-visualização em 2 dias úteis após receção do pagamento e das fotos. Retoques ilimitados."
+      "heroSous": "Um retrato, não mais um gadget."
     },
     "noel": {
       "promo": "Natal —",
       "promoFort": "Prazo indicativo: pagamento e fotos recebidos até {date}, sem garantia de receção nessa data.",
       "heroTitre1": "A prenda de Natal",
       "heroTitre2": "que ninguém esquece",
-      "heroSous": "A tua foto como retrato único. Primeira pré-visualização em 2 dias úteis após receção do pagamento e das fotos. Retoques ilimitados."
+      "heroSous": "A tua foto como retrato único."
     },
     "phaseNumerique": "Prazo indicativo: pagamento e fotos recebidos até {date}, sem garantia de receção nessa data.",
     "bonCadeauDerniereMinute": "Tarde demais para o desenho? Oferece um vale, enviado na hora por e-mail."
@@ -759,7 +759,7 @@
     "atoutsAccent": "diferença",
     "atoutsSous": "Cada retrato parte da tua foto, e de mais nada.",
     "atout1T": "Pré-visualização rápida",
-    "atout1D": "Primeira pré-visualização em 2 dias úteis após receção do pagamento e das fotos. Para uma impressão, primeiro aprovas a pré-visualização; depois, a produção e a expedição demoram 3 a 7 dias úteis, consoante o destino.",
+    "atout1D": "Primeira pré-visualização em 2 dias úteis após receção do pagamento e das fotos.",
     "atout2T": "Retoques ilimitados",
     "atout2D": "Ajustamos até ficar bem, as vezes que forem precisas, sem custo adicional.",
     "atout3T": "Qualquer foto serve",
@@ -787,7 +787,7 @@
     "hiwStep2Titre": "Carrega uma foto",
     "hiwStep2Texte": "Carrega fotos do telemóvel ou das redes sociais — agora ou mais tarde.",
     "hiwStep3Titre": "Recebe o teu retrato",
-    "hiwStep3Texte": "Primeira pré-visualização em 2 dias úteis após receção do pagamento e das fotos. Queres na parede? Escolhe um poster, uma tela ou um retrato emoldurado.",
+    "hiwStep3Texte": "Queres na parede? Escolhe um poster, uma tela ou um retrato emoldurado.",
     "hiwChoisirDecor": "Escolhe o cenário",
     "hiwChoisirFichiers": "Escolher ficheiros",
     "hiwCommande": "Encomendado",
@@ -846,7 +846,7 @@
     "legCadre": "Moldura de madeira de qualidade",
     "legCadreAcc": "pronta a pendurar",
     "prixUnite": "por personagem",
-    "prixNote": "Uma família de 4 personagens: {prix} em ficheiro digital. Impressão opcional, envio à parte.",
+    "prixNote": "Uma família de 4 personagens: {prix} em ficheiro digital.",
     "agrandir": "Ampliar a imagem",
     "fermer": "Fechar",
     "garantieImprime": "Aprovas o teu retrato antes de o imprimirmos. Depois dos retoques ainda não te convence? Reembolsado.",

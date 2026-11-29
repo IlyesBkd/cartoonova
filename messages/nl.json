@@ -311,7 +311,7 @@
     "photoRequired": "Voeg minstens één foto toe — zonder foto kunnen we je portret niet maken.",
     "economie": "Je bespaart",
     "uploadPlusTard": "hier optioneel",
-    "uploadApresPaiement": "Geen foto bij de hand? Je kunt ze direct na betaling sturen, via een link die we je mailen.",
+    "uploadApresPaiement": "Geen foto? Stuur hem na de betaling.",
     "carteEtape": "Jouw kaart",
     "carteAide": "Laat leeg wat je wilt: wij kiezen voor je.",
     "carteOuvrir": "Tekst van de kaart schrijven",
@@ -324,14 +324,14 @@
     "cartePv": "Levenspunten (HP)",
     "optStep": "Extra's",
     "optBanner": "Banner met jouw tekst",
-    "optBannerSub": "Bijv. „Gefeliciteerd Mitchell”, in de scène getekend",
+    "optBannerSub": "Jouw tekst in het decor getekend",
     "optBannerPlaceholder": "Tekst voor de banner (max. 40 tekens)",
     "optExtraDecor": "Extra achtergrond",
-    "optExtraDecorSub": "Dezelfde personages op een tweede achtergrond: twee afbeeldingen",
+    "optExtraDecorSub": "Een tweede decor, twee afbeeldingen",
     "optExtraDecorRecap": "2e achtergrond: {decor}",
     "optExpress": "Express 24 uur",
-    "optExpressSub": "Eerste voorbeeld binnen 24 uur, ook in het weekend, na ontvangst van de betaling en foto's.",
-    "optExpressSubPrint": "Eerste voorbeeld binnen 24 uur, ook in het weekend, na ontvangst van de betaling en foto's. Voor een print keur je eerst het voorbeeld goed; daarna duren productie en verzending 3 tot 7 werkdagen, afhankelijk van de bestemming.",
+    "optExpressSub": "Eerste preview binnen 24 u, ook in het weekend",
+    "optExpressSubPrint": "Preview binnen 24 u, daarna 3 tot 7 werkdagen levering",
     "optExpressRecap": "Express 24 uur",
     "shippingLine": "incl. verzending: {montant}",
     "optSaisonTitre": "Voor de feestdagen",
@@ -351,10 +351,10 @@
     "titreChamp": "Tekst op de poster",
     "titreExemple": "Bijv. Familie Jansen · Nico & Lena · Jedi Alex",
     "optPackNoel": "🎄 Kerstpakket: wenskaart + kalender 2027",
-    "optPackNoelSub": "Je portret als wenskaart en op alle 12 maanden van 2027, pdf om te printen",
+    "optPackNoelSub": "Pdf's om te printen met je portret",
     "bgNoel": "Kerst",
     "optDecorNoel": "🎄 Kerstachtergrond",
-    "optDecorNoelSub": "Je portret in kerstsfeer: kerstboom, lichtjes, kerstmuts…",
+    "optDecorNoelSub": "Kerstboom, lichtjes, muts",
     "optOffert": "Gratis",
     "optDecorNoelRecap": "🎄 Kerstachtergrond (gratis)"
   },
@@ -554,35 +554,35 @@
       "promoFort": "Eerste voorbeeld binnen 2 werkdagen na ontvangst van de betaling en de foto's.",
       "heroTitre1": "Het verjaardagscadeau",
       "heroTitre2": "waar iedereen om lacht",
-      "heroSous": "Je foto als uniek portret. Eerste voorbeeld binnen 2 werkdagen na ontvangst van de betaling en de foto's. Onbeperkte aanpassingen."
+      "heroSous": "Je foto als uniek portret."
     },
     "saintValentin": {
       "promo": "Valentijnsdag — uniek portret, onbeperkt aanpassen,",
       "promoFort": "Indicatieve grens: betaling en foto's ontvangen vóór {date}, geen gegarandeerde aankomstdatum.",
       "heroTitre1": "Een valentijnscadeau",
       "heroTitre2": "dat je niet kunt kopen",
-      "heroSous": "Jullie mooiste foto samen, als uniek portret. Eerste voorbeeld binnen 2 werkdagen na ontvangst van de betaling en de foto's. Onbeperkte aanpassingen."
+      "heroSous": "Jullie mooiste foto samen, als uniek portret."
     },
     "feteDesMeres": {
       "promo": "Moederdag —",
       "promoFort": "Indicatieve grens: betaling en foto's ontvangen vóór {date}, geen gegarandeerde aankomstdatum.",
       "heroTitre1": "Het moederdagcadeau",
       "heroTitre2": "dat ze bewaart",
-      "heroSous": "Jullie gezinsfoto als uniek portret. Eerste voorbeeld binnen 2 werkdagen na ontvangst van de betaling en de foto's. Onbeperkte aanpassingen."
+      "heroSous": "Jullie gezinsfoto als uniek portret."
     },
     "feteDesPeres": {
       "promo": "Vaderdag —",
       "promoFort": "Indicatieve grens: betaling en foto's ontvangen vóór {date}, geen gegarandeerde aankomstdatum.",
       "heroTitre1": "Een vaderdagcadeau",
       "heroTitre2": "dat geen stropdas is",
-      "heroSous": "Zijn foto, in de wereld waar hij van houdt. Eerste voorbeeld binnen 2 werkdagen na ontvangst van de betaling en de foto's. Onbeperkte aanpassingen."
+      "heroSous": "Zijn foto, in de wereld waar hij van houdt."
     },
     "halloween": {
       "promo": "Halloween komt eraan —",
       "promoFort": "Indicatieve grens: betaling en foto's ontvangen vóór {date}, geen gegarandeerde aankomstdatum.",
       "heroTitre1": "Jouw portret,",
       "heroTitre2": "halloween-editie",
-      "heroSous": "Het hele gezin in cartoonstijl. Eerste voorbeeld binnen 2 werkdagen na ontvangst van de betaling en de foto's. Onbeperkte aanpassingen."
+      "heroSous": "Het hele gezin in cartoonstijl."
     },
     "blackFriday": {
       "promo": "Het is Black Friday —",
@@ -590,14 +590,14 @@
       "promoFort": "hét moment om te geven",
       "heroTitre1": "Black Friday:",
       "heroTitre2": "geef iets origineels",
-      "heroSous": "Een portret, geen gadget erbij. Eerste voorbeeld binnen 2 werkdagen na ontvangst van de betaling en de foto's. Onbeperkte aanpassingen."
+      "heroSous": "Een portret, geen gadget erbij."
     },
     "noel": {
       "promo": "Kerst —",
       "promoFort": "Indicatieve grens: betaling en foto's ontvangen vóór {date}, geen gegarandeerde aankomstdatum.",
       "heroTitre1": "Het kerstcadeau",
       "heroTitre2": "dat niemand vergeet",
-      "heroSous": "Je foto als uniek portret. Eerste voorbeeld binnen 2 werkdagen na ontvangst van de betaling en de foto's. Onbeperkte aanpassingen."
+      "heroSous": "Je foto als uniek portret."
     },
     "phaseNumerique": "Indicatieve grens: betaling en foto's ontvangen vóór {date}, geen gegarandeerde aankomstdatum.",
     "bonCadeauDerniereMinute": "Te laat voor de tekening? Geef een cadeaubon, meteen per e-mail verstuurd."
@@ -759,7 +759,7 @@
     "atoutsAccent": "verschil maakt",
     "atoutsSous": "Elk portret begint bij jouw foto, en niets anders.",
     "atout1T": "Snel een voorbeeld",
-    "atout1D": "Eerste voorbeeld binnen 2 werkdagen na ontvangst van de betaling en de foto's. Voor een print keur je eerst het voorbeeld goed; daarna duren productie en verzending 3 tot 7 werkdagen, afhankelijk van de bestemming.",
+    "atout1D": "Eerste voorbeeld binnen 2 werkdagen na ontvangst van de betaling en de foto's.",
     "atout2T": "Onbeperkt aanpassen",
     "atout2D": "We passen aan tot het klopt, zo vaak als nodig, zonder meerkosten.",
     "atout3T": "Elke foto werkt",
@@ -787,7 +787,7 @@
     "hiwStep2Titre": "Upload een foto",
     "hiwStep2Texte": "Upload foto's vanaf je telefoon of sociale media — nu of later — om je cartoonportret te maken.",
     "hiwStep3Titre": "Ontvang je portret",
-    "hiwStep3Texte": "Eerste voorbeeld binnen 2 werkdagen na ontvangst van de betaling en de foto's. Liever aan de muur? Kies een poster, canvas of ingelijst portret.",
+    "hiwStep3Texte": "Liever aan de muur? Kies een poster, canvas of ingelijst portret.",
     "hiwChoisirDecor": "Kies een achtergrond",
     "hiwChoisirFichiers": "Bestanden kiezen",
     "hiwCommande": "Besteld",
@@ -846,7 +846,7 @@
     "legCadre": "Houten lijst van hoge kwaliteit",
     "legCadreAcc": "klaar om op te hangen",
     "prixUnite": "per figuur",
-    "prixNote": "Een gezin van 4 figuren: {prix} als digitaal bestand. Print optioneel, verzending apart.",
+    "prixNote": "Een gezin van 4 figuren: {prix} als digitaal bestand.",
     "agrandir": "Afbeelding vergroten",
     "fermer": "Sluiten",
     "garantieImprime": "Je keurt je portret goed voordat we het drukken. Na de aanpassingen nog niet overtuigd? Geld terug.",

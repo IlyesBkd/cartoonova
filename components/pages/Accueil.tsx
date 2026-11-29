@@ -212,7 +212,8 @@ export default function Accueil({
                   {t("stylesTous", { count: STYLES_PUBLIES.length })}
                 </Link>
               </div>
-              <span className="hero__note">{textesHero?.note ?? t("heroNote")}</span>
+              {/* La note repetait le delai deja dit dans les atouts (29/11/2026). */}
+              {textesHero?.note && <span className="hero__note">{textesHero.note}</span>}
 
               <div className="atouts">
                 <div className="atout">

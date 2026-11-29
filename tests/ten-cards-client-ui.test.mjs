@@ -29,7 +29,7 @@ test('FLOW05 real server pages do not expose actionable forms in unpaid or close
 });
 
 async function bundle(){
- const stubs={'@/lib/analytics':'export const mesure=()=>{}','@/lib/uploadClient':'export const uploadImage=async()=>({url:"https://synthetic.invalid/orders/new.jpg"})'};
+ const stubs={'@/lib/analytics':'export const mesure=()=>{}','@/lib/uploadClient':'export const messageEchecPhoto=()=>null;export const uploadImage=async()=>({url:"https://synthetic.invalid/orders/new.jpg"})'};
  return (await build({absWorkingDir:root,bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',stdin:{resolveDir:root,loader:'tsx',contents:`import React from 'react';import {createRoot} from 'react-dom/client';import Depot from './app/(hors-langue)/depot/[token]/DepotClient';import Confirm from './app/(hors-langue)/confirm-poster/[token]/ConfirmClient';createRoot(document.getElementById('root')).render(<><section id="depot"><Depot token="synthetic" lang="fr" initialPhotos={['https://synthetic.invalid/orders/old.jpg']}/></section><section id="confirm"><Confirm token="synthetic" lang="fr" initialStatus={null} respondedAt={null} initialNote={null} initialPhotos={[]}/></section></>);`},plugins:[{name:'local',setup(b){b.onResolve({filter:/./},a=>Object.hasOwn(stubs,a.path)?{path:a.path,namespace:'local'}:undefined);b.onLoad({filter:/./,namespace:'local'},a=>({contents:stubs[a.path],loader:'js'}));}}]})).outputFiles[0].text;
 }
 test('FLOW07 actual Chromium displays persisted references and sends explicit removal and replacement snapshots',async()=>{

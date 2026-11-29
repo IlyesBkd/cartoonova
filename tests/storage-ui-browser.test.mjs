@@ -15,7 +15,7 @@ const legacy = 'https://fixture.public.blob.vercel-storage.com/orders/legacy.png
 test('real mobile React depot and preview render private/legacy photos and submit unchanged canonical references', async () => {
   const stubs = {
     '@/lib/analytics': 'export const mesure=()=>{}',
-    '@/lib/uploadClient': "export const uploadImage=()=>{throw Error('Real uploads forbidden in fixture')}"
+    '@/lib/uploadClient': "export const messageEchecPhoto=()=>null;export const uploadImage=()=>{throw Error('Real uploads forbidden in fixture')}"
   };
   const bundle = await build({ absWorkingDir: root, bundle: true, write: false, platform: 'browser', format: 'iife', jsx: 'automatic',
     stdin: { resolveDir: root, loader: 'tsx', contents: `import React from 'react'; import {createRoot} from 'react-dom/client';

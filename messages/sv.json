@@ -311,7 +311,7 @@
     "photoRequired": "Lägg till minst ett foto — utan det kan vi inte göra porträttet.",
     "economie": "Du sparar",
     "uploadPlusTard": "valfritt här",
-    "uploadApresPaiement": "Har du inga foton till hands? Du kan skicka dem direkt efter betalning, via en länk vi mejlar dig.",
+    "uploadApresPaiement": "Inget foto? Skicka det efter betalningen.",
     "carteEtape": "Ditt kort",
     "carteAide": "Lämna tomt det du vill: vi väljer åt dig.",
     "carteOuvrir": "Skriv kortets text",
@@ -324,14 +324,14 @@
     "cartePv": "Hälsopoäng (HP)",
     "optStep": "Tillval",
     "optBanner": "Banderoll med din text",
-    "optBannerSub": "T.ex. ”Grattis Mitchell”, tecknad in i scenen",
+    "optBannerSub": "Din text tecknad i bakgrunden",
     "optBannerPlaceholder": "Text på banderollen (max 40 tecken)",
     "optExtraDecor": "Extra bakgrund",
-    "optExtraDecorSub": "Samma figurer på en andra bakgrund: två bilder",
+    "optExtraDecorSub": "En andra bakgrund, två bilder",
     "optExtraDecorRecap": "2:a bakgrund: {decor}",
     "optExpress": "Express 24 h",
-    "optExpressSub": "Första förhandsvisning inom 24 timmar, även på helger, efter mottagen betalning och foton.",
-    "optExpressSubPrint": "Första förhandsvisning inom 24 timmar, även på helger, efter mottagen betalning och foton. För tryck godkänner du först förhandsvisningen; därefter tar tillverkning och frakt 3 till 7 arbetsdagar beroende på destination.",
+    "optExpressSub": "Första förhandsvisning inom 24 h, även helger",
+    "optExpressSubPrint": "Förhandsvisning inom 24 h, sedan 3–7 arbetsdagars leverans",
     "optExpressRecap": "Express 24 h",
     "shippingLine": "varav frakt: {montant}",
     "optSaisonTitre": "Till högtiderna",
@@ -351,10 +351,10 @@
     "titreChamp": "Text på affischen",
     "titreExemple": "T.ex. Familjen Andersson · Nico & Lena · Jedi Alex",
     "optPackNoel": "🎄 Julpaket: julkort + kalender 2027",
-    "optPackNoelSub": "Ditt porträtt som julkort och på alla 12 månader 2027, PDF att skriva ut",
+    "optPackNoelSub": "PDF att skriva ut med ditt porträtt",
     "bgNoel": "Jul",
     "optDecorNoel": "🎄 Julbakgrund",
-    "optDecorNoelSub": "Ditt porträtt i julstämning: gran, ljusslingor, tomteluva…",
+    "optDecorNoelSub": "Gran, ljus, tomteluva",
     "optOffert": "Gratis",
     "optDecorNoelRecap": "🎄 Julbakgrund (gratis)"
   },
@@ -554,35 +554,35 @@
       "promoFort": "Första förhandsvisning inom 2 arbetsdagar efter mottagen betalning och foton.",
       "heroTitre1": "Födelsedagspresenten",
       "heroTitre2": "som får alla att skratta",
-      "heroSous": "Ditt foto som ett unikt porträtt. Första förhandsvisning inom 2 arbetsdagar efter mottagen betalning och foton. Obegränsade ändringar."
+      "heroSous": "Ditt foto som ett unikt porträtt."
     },
     "saintValentin": {
       "promo": "Alla hjärtans dag — unikt porträtt, obegränsat med ändringar,",
       "promoFort": "Vägledande gräns: betalning och foton mottagna senast {date}, inget garanterat leveransdatum.",
       "heroTitre1": "En alla hjärtans dag-present",
       "heroTitre2": "som inte går att köpa",
-      "heroSous": "Ert bästa foto tillsammans, som unikt porträtt. Första förhandsvisning inom 2 arbetsdagar efter mottagen betalning och foton. Obegränsade ändringar."
+      "heroSous": "Ert bästa foto tillsammans, som unikt porträtt."
     },
     "feteDesMeres": {
       "promo": "Mors dag —",
       "promoFort": "Vägledande gräns: betalning och foton mottagna senast {date}, inget garanterat leveransdatum.",
       "heroTitre1": "Presenten till mors dag",
       "heroTitre2": "som hon sparar",
-      "heroSous": "Ert familjefoto som unikt porträtt. Första förhandsvisning inom 2 arbetsdagar efter mottagen betalning och foton. Obegränsade ändringar."
+      "heroSous": "Ert familjefoto som unikt porträtt."
     },
     "feteDesPeres": {
       "promo": "Fars dag —",
       "promoFort": "Vägledande gräns: betalning och foton mottagna senast {date}, inget garanterat leveransdatum.",
       "heroTitre1": "En fars dag-present",
       "heroTitre2": "som inte är en slips",
-      "heroSous": "Hans foto, ritat i den värld han älskar. Första förhandsvisning inom 2 arbetsdagar efter mottagen betalning och foton. Obegränsade ändringar."
+      "heroSous": "Hans foto, ritat i den värld han älskar."
     },
     "halloween": {
       "promo": "Halloween närmar sig —",
       "promoFort": "Vägledande gräns: betalning och foton mottagna senast {date}, inget garanterat leveransdatum.",
       "heroTitre1": "Ditt porträtt,",
       "heroTitre2": "halloween-utgåvan",
-      "heroSous": "Hela familjen i tecknad stil. Första förhandsvisning inom 2 arbetsdagar efter mottagen betalning och foton. Obegränsade ändringar."
+      "heroSous": "Hela familjen i tecknad stil."
     },
     "blackFriday": {
       "promo": "Det är Black Friday —",
@@ -590,14 +590,14 @@
       "promoFort": "bästa läget att ge bort",
       "heroTitre1": "Black Friday:",
       "heroTitre2": "ge något originellt",
-      "heroSous": "Ett porträtt, inte ännu en pryl. Första förhandsvisning inom 2 arbetsdagar efter mottagen betalning och foton. Obegränsade ändringar."
+      "heroSous": "Ett porträtt, inte ännu en pryl."
     },
     "noel": {
       "promo": "Jul —",
       "promoFort": "Vägledande gräns: betalning och foton mottagna senast {date}, inget garanterat leveransdatum.",
       "heroTitre1": "Julklappen",
       "heroTitre2": "ingen glömmer",
-      "heroSous": "Ditt foto som ett unikt porträtt. Första förhandsvisning inom 2 arbetsdagar efter mottagen betalning och foton. Obegränsade ändringar."
+      "heroSous": "Ditt foto som ett unikt porträtt."
     },
     "phaseNumerique": "Vägledande gräns: betalning och foton mottagna senast {date}, inget garanterat leveransdatum.",
     "bonCadeauDerniereMinute": "För sent för teckningen? Ge ett presentkort, skickas direkt via e-post."
@@ -759,7 +759,7 @@
     "atoutsAccent": "skillnaden",
     "atoutsSous": "Varje porträtt utgår från ditt foto, och inget annat.",
     "atout1T": "Snabb förhandsvisning",
-    "atout1D": "Första förhandsvisning inom 2 arbetsdagar efter mottagen betalning och foton. För tryck godkänner du först förhandsvisningen; därefter tar tillverkning och frakt 3 till 7 arbetsdagar beroende på destination.",
+    "atout1D": "Första förhandsvisning inom 2 arbetsdagar efter mottagen betalning och foton.",
     "atout2T": "Obegränsat med ändringar",
     "atout2D": "Vi justerar tills det stämmer, hur många gånger som helst, utan extra kostnad.",
     "atout3T": "Alla foton funkar",
@@ -787,7 +787,7 @@
     "hiwStep2Titre": "Ladda upp ett foto",
     "hiwStep2Texte": "Ladda upp foton från telefonen eller sociala medier — nu eller senare.",
     "hiwStep3Titre": "Få ditt porträtt",
-    "hiwStep3Texte": "Första förhandsvisning inom 2 arbetsdagar efter mottagen betalning och foton. Vill du ha den på väggen? Välj affisch, canvas eller inramat porträtt.",
+    "hiwStep3Texte": "Vill du ha den på väggen? Välj affisch, canvas eller inramat porträtt.",
     "hiwChoisirDecor": "Välj bakgrund",
     "hiwChoisirFichiers": "Välj filer",
     "hiwCommande": "Beställd",
@@ -846,7 +846,7 @@
     "legCadre": "Gedigen träram",
     "legCadreAcc": "klar att hänga upp",
     "prixUnite": "per figur",
-    "prixNote": "En familj på 4 figurer: {prix} som digital fil. Tryck som tillval, frakt tillkommer.",
+    "prixNote": "En familj på 4 figurer: {prix} som digital fil.",
     "agrandir": "Förstora bilden",
     "fermer": "Stäng",
     "garantieImprime": "Du godkänner porträttet innan vi trycker det. Fortfarande inte övertygad efter ändringarna? Pengarna tillbaka.",

@@ -311,7 +311,7 @@
     "photoRequired": "Dodaj przynajmniej jedno zdjęcie — bez niego nie stworzymy portretu.",
     "economie": "Oszczędzasz",
     "uploadPlusTard": "tutaj opcjonalnie",
-    "uploadApresPaiement": "Nie masz zdjęć pod ręką? Możesz je wysłać zaraz po płatności, przez link, który do Ciebie wyślemy.",
+    "uploadApresPaiement": "Brak zdjęcia? Wyślij je po płatności.",
     "carteEtape": "Twoja karta",
     "carteAide": "Zostaw puste, co chcesz: wybierzemy za Ciebie.",
     "carteOuvrir": "Napisz tekst karty",
@@ -324,14 +324,14 @@
     "cartePv": "Punkty życia (HP)",
     "optStep": "Dodatki",
     "optBanner": "Baner z Twoim tekstem",
-    "optBannerSub": "Np. „Wszystkiego najlepszego, Mitchell”, wrysowany w scenę",
+    "optBannerSub": "Twój tekst narysowany w tle",
     "optBannerPlaceholder": "Tekst baneru (maks. 40 znaków)",
     "optExtraDecor": "Dodatkowe tło",
-    "optExtraDecorSub": "Te same postacie na drugim tle: dwa obrazy",
+    "optExtraDecorSub": "Drugie tło, dwa obrazy",
     "optExtraDecorRecap": "2. tło: {decor}",
     "optExpress": "Ekspres 24 h",
-    "optExpressSub": "Pierwszy podgląd w ciągu 24 godzin, także w weekendy, od otrzymania płatności i zdjęć.",
-    "optExpressSubPrint": "Pierwszy podgląd w ciągu 24 godzin, także w weekendy, od otrzymania płatności i zdjęć. Przy wydruku najpierw zatwierdzasz podgląd; potem produkcja i wysyłka trwają od 3 do 7 dni roboczych, zależnie od miejsca dostawy.",
+    "optExpressSub": "Pierwszy podgląd w 24 h, także w weekend",
+    "optExpressSubPrint": "Podgląd w 24 h, potem 3–7 dni roboczych dostawy",
     "optExpressRecap": "Ekspres 24 h",
     "shippingLine": "w tym dostawa: {montant}",
     "optSaisonTitre": "Na święta",
@@ -351,10 +351,10 @@
     "titreChamp": "Tekst na plakacie",
     "titreExemple": "Np. Rodzina Nowaków · Nico i Lena · Jedi Alex",
     "optPackNoel": "🎄 Pakiet świąteczny: kartka z życzeniami + kalendarz 2027",
-    "optPackNoelSub": "Twój portret na kartce z życzeniami i na 12 miesiącach 2027, PDF do wydruku",
+    "optPackNoelSub": "PDF do wydruku z Twoim portretem",
     "bgNoel": "Boże Narodzenie",
     "optDecorNoel": "🎄 Świąteczne tło",
-    "optDecorNoelSub": "Twój portret w świątecznym klimacie: choinka, lampki, czapka…",
+    "optDecorNoelSub": "Choinka, lampki, czapka",
     "optOffert": "Gratis",
     "optDecorNoelRecap": "🎄 Świąteczne tło (gratis)"
   },
@@ -554,35 +554,35 @@
       "promoFort": "Pierwszy podgląd w ciągu 2 dni roboczych od otrzymania płatności i zdjęć.",
       "heroTitre1": "Prezent urodzinowy,",
       "heroTitre2": "który rozbawi wszystkich",
-      "heroSous": "Twoje zdjęcie jako wyjątkowy portret. Pierwszy podgląd w ciągu 2 dni roboczych od otrzymania płatności i zdjęć. Nielimitowane poprawki."
+      "heroSous": "Twoje zdjęcie jako wyjątkowy portret."
     },
     "saintValentin": {
       "promo": "Walentynki — wyjątkowy portret, nieograniczone poprawki,",
       "promoFort": "Termin orientacyjny: otrzymanie płatności i zdjęć do {date}, bez gwarancji dostawy w tej dacie.",
       "heroTitre1": "Walentynkowy prezent,",
       "heroTitre2": "którego nie kupisz",
-      "heroSous": "Wasze ulubione wspólne zdjęcie jako wyjątkowy portret. Pierwszy podgląd w ciągu 2 dni roboczych od otrzymania płatności i zdjęć. Nielimitowane poprawki."
+      "heroSous": "Wasze ulubione wspólne zdjęcie jako wyjątkowy portret."
     },
     "feteDesMeres": {
       "promo": "Dzień Matki —",
       "promoFort": "Termin orientacyjny: otrzymanie płatności i zdjęć do {date}, bez gwarancji dostawy w tej dacie.",
       "heroTitre1": "Prezent na Dzień Matki,",
       "heroTitre2": "który zostanie",
-      "heroSous": "Wasze rodzinne zdjęcie jako wyjątkowy portret. Pierwszy podgląd w ciągu 2 dni roboczych od otrzymania płatności i zdjęć. Nielimitowane poprawki."
+      "heroSous": "Wasze rodzinne zdjęcie jako wyjątkowy portret."
     },
     "feteDesPeres": {
       "promo": "Dzień Ojca —",
       "promoFort": "Termin orientacyjny: otrzymanie płatności i zdjęć do {date}, bez gwarancji dostawy w tej dacie.",
       "heroTitre1": "Prezent na Dzień Ojca,",
       "heroTitre2": "który nie jest krawatem",
-      "heroSous": "Jego zdjęcie, narysowane w świecie, który kocha. Pierwszy podgląd w ciągu 2 dni roboczych od otrzymania płatności i zdjęć. Nielimitowane poprawki."
+      "heroSous": "Jego zdjęcie, narysowane w świecie, który kocha."
     },
     "halloween": {
       "promo": "Halloween tuż-tuż —",
       "promoFort": "Termin orientacyjny: otrzymanie płatności i zdjęć do {date}, bez gwarancji dostawy w tej dacie.",
       "heroTitre1": "Twój portret,",
       "heroTitre2": "edycja Halloween",
-      "heroSous": "Cała rodzina w stylu cartoon. Pierwszy podgląd w ciągu 2 dni roboczych od otrzymania płatności i zdjęć. Nielimitowane poprawki."
+      "heroSous": "Cała rodzina w stylu cartoon."
     },
     "blackFriday": {
       "promo": "Trwa Black Friday —",
@@ -590,14 +590,14 @@
       "promoFort": "najlepszy moment na prezent",
       "heroTitre1": "Black Friday:",
       "heroTitre2": "podaruj coś oryginalnego",
-      "heroSous": "Portret zamiast kolejnego gadżetu. Pierwszy podgląd w ciągu 2 dni roboczych od otrzymania płatności i zdjęć. Nielimitowane poprawki."
+      "heroSous": "Portret zamiast kolejnego gadżetu."
     },
     "noel": {
       "promo": "Święta —",
       "promoFort": "Termin orientacyjny: otrzymanie płatności i zdjęć do {date}, bez gwarancji dostawy w tej dacie.",
       "heroTitre1": "Świąteczny prezent,",
       "heroTitre2": "którego nikt nie zapomni",
-      "heroSous": "Twoje zdjęcie jako wyjątkowy portret. Pierwszy podgląd w ciągu 2 dni roboczych od otrzymania płatności i zdjęć. Nielimitowane poprawki."
+      "heroSous": "Twoje zdjęcie jako wyjątkowy portret."
     },
     "phaseNumerique": "Termin orientacyjny: otrzymanie płatności i zdjęć do {date}, bez gwarancji dostawy w tej dacie.",
     "bonCadeauDerniereMinute": "Za późno na rysunek? Podaruj bon, wysłany od razu e-mailem."
@@ -759,7 +759,7 @@
     "atoutsAccent": "różnicę",
     "atoutsSous": "Każdy portret powstaje z Twojego zdjęcia i z niczego innego.",
     "atout1T": "Szybki podgląd",
-    "atout1D": "Pierwszy podgląd w ciągu 2 dni roboczych od otrzymania płatności i zdjęć. Przy wydruku najpierw zatwierdzasz podgląd; potem produkcja i wysyłka trwają od 3 do 7 dni roboczych, zależnie od miejsca dostawy.",
+    "atout1D": "Pierwszy podgląd w ciągu 2 dni roboczych od otrzymania płatności i zdjęć.",
     "atout2T": "Nieograniczone poprawki",
     "atout2D": "Poprawiamy, aż będzie dobrze — tyle razy, ile trzeba, bez dopłat.",
     "atout3T": "Każde zdjęcie się nada",
@@ -787,7 +787,7 @@
     "hiwStep2Titre": "Prześlij zdjęcie",
     "hiwStep2Texte": "Prześlij zdjęcia z telefonu albo z mediów społecznościowych — teraz lub później.",
     "hiwStep3Titre": "Odbierz portret",
-    "hiwStep3Texte": "Pierwszy podgląd w ciągu 2 dni roboczych od otrzymania płatności i zdjęć. Wolisz na ścianę? Wybierz plakat, płótno albo oprawiony portret.",
+    "hiwStep3Texte": "Wolisz na ścianę? Wybierz plakat, płótno albo oprawiony portret.",
     "hiwChoisirDecor": "Wybierz tło",
     "hiwChoisirFichiers": "Wybierz pliki",
     "hiwCommande": "Zamówione",
@@ -846,7 +846,7 @@
     "legCadre": "Solidna drewniana rama",
     "legCadreAcc": "gotowa do powieszenia",
     "prixUnite": "za postać",
-    "prixNote": "Rodzina 4 postaci: {prix} jako plik cyfrowy. Wydruk opcjonalnie, dostawa osobno.",
+    "prixNote": "Rodzina 4 postaci: {prix} jako plik cyfrowy.",
     "agrandir": "Powiększ zdjęcie",
     "fermer": "Zamknij",
     "garantieImprime": "Akceptujesz portret, zanim go wydrukujemy. Po poprawkach nadal nie przekonuje? Zwrot pieniędzy.",

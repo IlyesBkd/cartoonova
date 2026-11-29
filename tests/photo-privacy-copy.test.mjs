@@ -40,7 +40,7 @@ test('product and revision uploads show the same notice in real React/intl acros
     '@/components/useLien': 'export const useLien=()=>x=>x',
     '@/lib/useRetourFerme': 'export const useRetourFerme=()=>{}',
     '@/lib/analytics': 'export const mesure=()=>{}',
-    '@/lib/uploadClient': "export const uploadImage=()=>{throw Error('No real uploads')}"
+    '@/lib/uploadClient': "export const messageEchecPhoto=()=>null;export const uploadImage=()=>{throw Error('No real uploads')}"
   };
   const bundle = await build({absWorkingDir:root,bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',
     stdin:{resolveDir:root,loader:'tsx',contents:`import React from 'react'; import {createRoot} from 'react-dom/client'; import {NextIntlClientProvider} from 'next-intl';
@@ -146,7 +146,7 @@ test('support draft prompt states the real storage policy without claiming autom
 
 test('post-payment upload renders a short localised no-promotion notice and a local privacy link without consent controls', () => {
   const {default: DepotClient} = load('app/(hors-langue)/depot/[token]/DepotClient.tsx', {
-    '@/lib/uploadClient': {uploadImage: () => {throw new Error('No upload allowed in rendering test');}},
+    '@/lib/uploadClient': {messageEchecPhoto: () => null, uploadImage: () => {throw new Error('No upload allowed in rendering test');}},
     '@/lib/analytics': {mesure: () => {}},
   });
   for (const locale of Object.keys(terms)) {

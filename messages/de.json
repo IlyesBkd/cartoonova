@@ -311,7 +311,7 @@
     "photoRequired": "Füge mindestens ein Foto hinzu — ohne Vorlage können wir dein Porträt nicht erstellen.",
     "economie": "Du sparst",
     "uploadPlusTard": "hier optional",
-    "uploadApresPaiement": "Keine Fotos zur Hand? Du kannst sie direkt nach der Zahlung über einen Link schicken, den wir dir mailen.",
+    "uploadApresPaiement": "Kein Foto zur Hand? Schick es nach der Zahlung.",
     "carteEtape": "Deine Karte",
     "carteAide": "Lass frei, was du willst: Wir wählen für dich.",
     "carteOuvrir": "Kartentext schreiben",
@@ -324,14 +324,14 @@
     "cartePv": "Kraftpunkte (KP)",
     "optStep": "Extras",
     "optBanner": "Banner mit deinem Text",
-    "optBannerSub": "Z. B. „Alles Gute Mitchell“, in die Szene gezeichnet",
+    "optBannerSub": "Dein Text im Hintergrund gezeichnet",
     "optBannerPlaceholder": "Text für das Banner (max. 40 Zeichen)",
     "optExtraDecor": "Zusätzlicher Hintergrund",
-    "optExtraDecorSub": "Dieselben Figuren vor einem zweiten Hintergrund: zwei Bilder",
+    "optExtraDecorSub": "Ein 2. Hintergrund, zwei Bilder",
     "optExtraDecorRecap": "2. Hintergrund: {decor}",
     "optExpress": "Express 24 Std.",
-    "optExpressSub": "Erste Vorschau innerhalb von 24 Stunden, auch am Wochenende, nach Eingang der Zahlung und der Fotos.",
-    "optExpressSubPrint": "Erste Vorschau innerhalb von 24 Stunden, auch am Wochenende, nach Eingang der Zahlung und der Fotos. Beim Druck gibst du zuerst die Vorschau frei; danach dauern Herstellung und Versand je nach Ziel 3 bis 7 Werktage.",
+    "optExpressSub": "Erste Vorschau in 24 Std., auch am Wochenende",
+    "optExpressSubPrint": "Vorschau in 24 Std., dann 3 bis 7 Werktage Lieferung",
     "optExpressRecap": "Express 24 Std.",
     "shippingLine": "inkl. Versand: {montant}",
     "optSaisonTitre": "Für die Feiertage",
@@ -351,10 +351,10 @@
     "titreChamp": "Text auf dem Poster",
     "titreExemple": "Z. B. Familie Müller · Nico & Lena · Jedi Alex",
     "optPackNoel": "🎄 Weihnachtspaket: Grußkarte + Kalender 2027",
-    "optPackNoelSub": "Dein Porträt als Grußkarte und auf allen 12 Monaten 2027, als PDF zum Ausdrucken",
+    "optPackNoelSub": "PDFs zum Ausdrucken mit deinem Porträt",
     "bgNoel": "Weihnachten",
     "optDecorNoel": "🎄 Weihnachtshintergrund",
-    "optDecorNoelSub": "Dein Porträt in Weihnachtsstimmung: Tannenbaum, Lichterketten, Mütze…",
+    "optDecorNoelSub": "Tannenbaum, Lichter, Mütze",
     "optOffert": "Gratis",
     "optDecorNoelRecap": "🎄 Weihnachtshintergrund (gratis)"
   },
@@ -554,35 +554,35 @@
       "promoFort": "Erste Vorschau innerhalb von 2 Werktagen nach Eingang der Zahlung und der Fotos.",
       "heroTitre1": "Das Geburtstagsgeschenk",
       "heroTitre2": "über das alle lachen",
-      "heroSous": "Dein Foto als einzigartiges Porträt. Erste Vorschau innerhalb von 2 Werktagen nach Eingang der Zahlung und der Fotos. Unbegrenzte Korrekturen."
+      "heroSous": "Dein Foto als einzigartiges Porträt."
     },
     "saintValentin": {
       "promo": "Valentinstag — einzigartiges Porträt, unbegrenzte Korrekturen,",
       "promoFort": "Unverbindlicher Richtwert: Zahlung und Fotos bis zum {date}; kein garantiertes Ankunftsdatum.",
       "heroTitre1": "Ein Valentinsgeschenk,",
       "heroTitre2": "das man nicht kaufen kann",
-      "heroSous": "Euer schönstes Foto zu zweit als einzigartiges Porträt. Erste Vorschau innerhalb von 2 Werktagen nach Eingang der Zahlung und der Fotos. Unbegrenzte Korrekturen."
+      "heroSous": "Euer schönstes Foto zu zweit als einzigartiges Porträt."
     },
     "feteDesMeres": {
       "promo": "Muttertag —",
       "promoFort": "Unverbindlicher Richtwert: Zahlung und Fotos bis zum {date}; kein garantiertes Ankunftsdatum.",
       "heroTitre1": "Das Muttertagsgeschenk,",
       "heroTitre2": "das sie behält",
-      "heroSous": "Euer Familienfoto als einzigartiges Porträt. Erste Vorschau innerhalb von 2 Werktagen nach Eingang der Zahlung und der Fotos. Unbegrenzte Korrekturen."
+      "heroSous": "Euer Familienfoto als einzigartiges Porträt."
     },
     "feteDesPeres": {
       "promo": "Vatertag —",
       "promoFort": "Unverbindlicher Richtwert: Zahlung und Fotos bis zum {date}; kein garantiertes Ankunftsdatum.",
       "heroTitre1": "Ein Vatertagsgeschenk,",
       "heroTitre2": "das keine Krawatte ist",
-      "heroSous": "Sein Foto in seiner Lieblingswelt. Erste Vorschau innerhalb von 2 Werktagen nach Eingang der Zahlung und der Fotos. Unbegrenzte Korrekturen."
+      "heroSous": "Sein Foto in seiner Lieblingswelt."
     },
     "halloween": {
       "promo": "Halloween steht vor der Tür —",
       "promoFort": "Unverbindlicher Richtwert: Zahlung und Fotos bis zum {date}; kein garantiertes Ankunftsdatum.",
       "heroTitre1": "Dein Porträt,",
       "heroTitre2": "Halloween-Edition",
-      "heroSous": "Die ganze Familie im Cartoon-Stil. Erste Vorschau innerhalb von 2 Werktagen nach Eingang der Zahlung und der Fotos. Unbegrenzte Korrekturen."
+      "heroSous": "Die ganze Familie im Cartoon-Stil."
     },
     "blackFriday": {
       "promo": "Black Friday —",
@@ -590,14 +590,14 @@
       "promoFort": "der beste Moment zum Schenken",
       "heroTitre1": "Black Friday:",
       "heroTitre2": "schenk etwas Einzigartiges",
-      "heroSous": "Ein Porträt statt noch eines Geräts. Erste Vorschau innerhalb von 2 Werktagen nach Eingang der Zahlung und der Fotos. Unbegrenzte Korrekturen."
+      "heroSous": "Ein Porträt statt noch eines Geräts."
     },
     "noel": {
       "promo": "Weihnachten —",
       "promoFort": "Unverbindlicher Richtwert: Zahlung und Fotos bis zum {date}; kein garantiertes Ankunftsdatum.",
       "heroTitre1": "Das Weihnachtsgeschenk,",
       "heroTitre2": "das man nicht vergisst",
-      "heroSous": "Dein Foto als einzigartiges Porträt. Erste Vorschau innerhalb von 2 Werktagen nach Eingang der Zahlung und der Fotos. Unbegrenzte Korrekturen."
+      "heroSous": "Dein Foto als einzigartiges Porträt."
     },
     "phaseNumerique": "Unverbindlicher Richtwert: Zahlung und Fotos bis zum {date}; kein garantiertes Ankunftsdatum.",
     "bonCadeauDerniereMinute": "Zu spät für die Zeichnung? Verschenke einen Gutschein, sofort per E-Mail."
@@ -759,7 +759,7 @@
     "atoutsAccent": "Unterschied macht",
     "atoutsSous": "Jedes Porträt entsteht aus deinem Foto, aus nichts anderem.",
     "atout1T": "Schnelle Vorschau",
-    "atout1D": "Erste Vorschau innerhalb von 2 Werktagen nach Eingang der Zahlung und der Fotos. Beim Druck gibst du zuerst die Vorschau frei; danach dauern Herstellung und Versand je nach Ziel 3 bis 7 Werktage.",
+    "atout1D": "Erste Vorschau innerhalb von 2 Werktagen nach Eingang der Zahlung und der Fotos.",
     "atout2T": "Unbegrenzte Korrekturen",
     "atout2D": "Wir passen an, bis es stimmt — so oft wie nötig, ohne Aufpreis.",
     "atout3T": "Jedes Foto geht",
@@ -787,7 +787,7 @@
     "hiwStep2Titre": "Lade ein beliebiges Foto hoch",
     "hiwStep2Texte": "Lade Fotos von deinem Gerät oder aus sozialen Netzwerken hoch — jetzt oder später — um dein Cartoon-Portrait zu erstellen.",
     "hiwStep3Titre": "Erhalte dein Portrait",
-    "hiwStep3Texte": "Erste Vorschau innerhalb von 2 Werktagen nach Eingang der Zahlung und der Fotos. Lieber an der Wand? Wähle Poster, Leinwand oder gerahmtes Porträt.",
+    "hiwStep3Texte": "Lieber an der Wand? Wähle Poster, Leinwand oder gerahmtes Porträt.",
     "hiwChoisirDecor": "Hintergrund wählen",
     "hiwChoisirFichiers": "Dateien auswählen",
     "hiwCommande": "Bestellt",
@@ -846,7 +846,7 @@
     "legCadre": "Premium-Holzrahmen",
     "legCadreAcc": "aufhängefertig",
     "prixUnite": "pro Figur",
-    "prixNote": "Eine Familie mit 4 Figuren: {prix} als digitale Datei. Druck optional, Versand extra.",
+    "prixNote": "Eine Familie mit 4 Figuren: {prix} als digitale Datei.",
     "agrandir": "Bild vergrößern",
     "fermer": "Schließen",
     "garantieImprime": "Du gibst dein Porträt frei, bevor wir drucken. Nach den Korrekturen nicht überzeugt? Geld zurück.",
