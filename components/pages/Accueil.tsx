@@ -288,10 +288,6 @@ export default function Accueil({
                 <div className="hiw-step-content-wr">
                   <h3 className="hiw-step-heading">{t("hiwStep1Titre")}</h3>
                   <p className="hiw-step-description">{t("hiwStep1Texte")}</p>
-                  <Link className="hiw-step-button" href={lienPhare}>
-                    {ctaPhare}
-                    <IconesCta.Fleche />
-                  </Link>
                 </div>
               </div>
             </div>
@@ -303,10 +299,8 @@ export default function Accueil({
                     <Image src="/simpson_photos_produit/43-2.png" alt="" width={90} height={90} className="hiw-mock__photo hiw-mock__photo--1" />
                     <Image src="/simpson_photos_produit/IB2-18-1.jpg" alt="" width={90} height={90} className="hiw-mock__photo hiw-mock__photo--2" />
                   </div>
-                  <div className="hiw-mock__zone">
-                    <Icone nom="image" taille={26} />
-                    <span>{t("hiwChoisirFichiers")}</span>
-                  </div>
+                  {/* La fausse zone « Choisir des fichiers » se prenait pour un vrai
+                      bouton (29/11/2026) : les photos suffisent a illustrer l'etape. */}
                 </div>
               </div>
               <div className="hiw-step-content">
@@ -314,10 +308,6 @@ export default function Accueil({
                 <div className="hiw-step-content-wr">
                   <h3 className="hiw-step-heading">{t("hiwStep2Titre")}</h3>
                   <p className="hiw-step-description">{t("hiwStep2Texte")}</p>
-                  <Link className="hiw-step-button" href={lienPhare}>
-                    {ctaPhare}
-                    <IconesCta.Fleche />
-                  </Link>
                 </div>
               </div>
             </div>
@@ -340,9 +330,9 @@ export default function Accueil({
                       {t("hiwLivree")}
                     </div>
                   </div>
+                  {/* Plus de prix sur cette maquette : « Portrait encadre 9 € » etait faux. */}
                   <div className="hiw-mock__carte">
                     <span>{tp("poster")}</span>
-                    <strong>{formatPrix(prixDepart)}</strong>
                   </div>
                 </div>
               </div>

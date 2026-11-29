@@ -33,6 +33,8 @@ const labelClass = "champ-etiquette";
 
 /* ─── Types ───────────────────────────────────────────────────────── */
 interface OrderConfig {
+  /** Visuel du produit, montre dans le recapitulatif tant qu'aucune photo n'est envoyee. */
+  imageProduit?: string;
   format: "portrait" | "fullbody";
   people: number;
   animals: number;
@@ -536,6 +538,9 @@ function PaymentForm({
               /* Blob Vercel : hors du domaine configure pour l'optimiseur. */
               /* eslint-disable-next-line @next/next/no-img-element */
               <img src={storageDisplayUrl(orderConfig.photoUrls[0])} alt="" />
+            ) : orderConfig.imageProduit ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img src={orderConfig.imageProduit} alt="" />
             ) : (
               <Icone nom="image" taille={22} />
             )}
@@ -1212,6 +1217,9 @@ export default function CheckoutModal({
                     /* Blob Vercel : hors du domaine configure pour l'optimiseur. */
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img src={storageDisplayUrl(orderConfig.photoUrls[0])} alt="" />
+                  ) : orderConfig.imageProduit ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img src={orderConfig.imageProduit} alt="" />
                   ) : (
                     <Icone nom="image" taille={22} />
                   )}
@@ -1532,25 +1540,8 @@ export default function CheckoutModal({
                   date limite de commande, occasions — mais au moment de payer
                   rien n'était prévu pour offrir. Replié par défaut : ceux qui
                   achètent pour eux ne voient qu'une ligne de plus. */}
-              <div className="bloc">
-                <p className={labelClass} id="occasion-titre">
-                  {t("occasionLabel")}
-                </p>
-                <div className="pastilles" role="group" aria-labelledby="occasion-titre" style={{ flexWrap: "wrap" }}>
-                  {OCCASIONS.map((o) => (
-                    <button
-                      key={o}
-                      type="button"
-                      className="pastille"
-                      aria-pressed={occasion === o}
-                      onClick={() => setOccasion((v) => (v === o ? null : o))}
-                      style={{ width: "auto", paddingInline: 12 }}
-                    >
-                      {t(`occasions.${o}`)}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              {/* Les pastilles d'occasion ont ete retirees (29/11/2026) : coupees sur
+                  mobile et sans effet sur la commande. */}
 
               <div className="bloc">
                 <button
@@ -1637,34 +1628,28 @@ export default function CheckoutModal({
                   {formError}
                 </p>
               )}
-              {orderConfig.shipping > 0 && (
-                <p className="modale__port">
-                  <span>{t("shippingLine")}</span>
-                  <span>{formatPrice(orderConfig.shipping)}</span>
-                </p>
-              )}
+              {/* Pied resserre (29/11/2026) : il prenait 60 % de l'ecran d'un
+                  telephone. Total (livraison comprise), bouton, une ligne. */}
               <div className="modale__total">
-                <span>{t("totalToPay")}</span>
+                <span>
+                  {t("totalToPay")}
+                  {orderConfig.shipping > 0 && (
+                    <small className="modale__total-port">{t("shippingLine")} {formatPrice(orderConfig.shipping)}</small>
+                  )}
+                </span>
                 <b>
                   {applied && <s>{formatPrice(orderConfig.total)}</s>}
                   {formatPrice(amountDue)}
                 </b>
               </div>
-              {/* La crainte « et si ca ne ressemble pas ? » revenait juste avant
-                  les departs (FAQ ouverte, guide photo relu). La garantie
-                  repond, mais elle n'etait pas visible au moment de payer. */}
-              <p className="modale__garantie">{t("guaranteeLine")}</p>
               <button type="button" onClick={goToPayment} className="bouton bouton--primaire">
                 {t("continueToPayment")}
               </button>
-              <p className="modale__rassurance">
-                <Icone nom="cadenas" taille={13} style={{ display: "inline-block", verticalAlign: "-2px", marginRight: 6 }} />
-                {t("securePayment")} · {t("cardNeverStored")}
-              </p>
               {/* La caisse ne renvoyait nulle part vers les CGV, que le client
                   accepte pourtant en payant (CGV art. 1). Lien dans sa langue :
                   les CGV sont traduites dans les dix langues. */}
               <p className="caisse-cgv">
+                <Icone nom="cadenas" taille={12} style={{ display: "inline-block", verticalAlign: "-2px", marginRight: 5 }} />
                 {t.rich("accepterCgv", {
                   lien: (texte) => (
                     <a href={`/${locale}/cgv`} target="_blank" rel="noopener">

@@ -429,6 +429,9 @@ function supportsDeposes(slug: string, galerie: string[]): Record<PrintKey, stri
     digital: rang("01") ?? SUPPORTS_DEFAUT.digital,
     posterSimple: rang("02") ?? SUPPORTS_DEFAUT.posterSimple,
     framed: rang("03") ?? SUPPORTS_DEFAUT.framed,
+    /* La toile montrait un portrait Simpson sur toutes les fiches du
+       catalogue (Pokemon compris) : une illustration du produit la remplace. */
+    canvas: rang("04") ?? rang("05") ?? SUPPORTS_DEFAUT.canvas,
   };
 }
 

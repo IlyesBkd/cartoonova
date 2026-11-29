@@ -1486,6 +1486,7 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
             description: descriptionCommande + (noteComplete ? ` | ${noteComplete}` : ""),
             photoUrls: photos,
             style: donnees.slug,
+            imageProduit: donnees.galerie[0],
           }}
           onClose={() => setCaisseOuverte(false)}
           /* Case « ajoute le poster » de la caisse : elle change le support ici,

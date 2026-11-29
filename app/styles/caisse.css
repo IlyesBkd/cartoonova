@@ -74,3 +74,15 @@
 /* Acceptation des CGV, sous le bouton de paiement. */
 .caisse-cgv { margin: 0; font-size: 12.5px; text-align: center; color: var(--encre-doux); }
 .caisse-cgv a { color: var(--encre); text-decoration: underline; text-underline-offset: 2px; }
+
+/* Caisse plus grande et plus aeree (29/11/2026). Sur telephone, plein ecran :
+   la fenetre centree laissait une bande de formulaire entre l'en-tete et un
+   pied qui couvrait 60 % de l'ecran. */
+.modale .modale__corps { padding: 20px 20px 24px; gap: 18px; }
+.modale .modale__pied { gap: 8px; padding-top: 12px; }
+.modale__total-port { display: block; font-size: 12px; font-weight: 500; color: var(--encre-doux); text-transform: none; letter-spacing: 0; }
+.modale .caisse-cgv { font-size: 12px; }
+@media (max-width: 640px) {
+  .modale { padding: 0; align-items: stretch; }
+  .modale .modale__boite { max-width: none; max-height: none; height: 100%; border-radius: 0; }
+}

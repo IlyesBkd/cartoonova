@@ -89,6 +89,20 @@ export default function ChatWidget() {
   const dialogueId = useId();
   const demarrerRef = useRef<HTMLButtonElement>(null);
   const lanceurRef = useRef<HTMLButtonElement>(null);
+  /* Masquee pendant qu'on descend dans la page, de retour des qu'on remonte
+     (29/11/2026) : sur telephone, elle cachait les prix des options. */
+  const [masque, setMasque] = useState(false);
+  useEffect(() => {
+    let dernier = window.scrollY;
+    const surDefilement = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - dernier) < 8) return;
+      setMasque(y > dernier && y > 120);
+      dernier = y;
+    };
+    window.addEventListener("scroll", surDefilement, { passive: true });
+    return () => window.removeEventListener("scroll", surDefilement);
+  }, []);
   const champEmailRef = useRef<HTMLInputElement>(null);
   const champSaisieRef = useRef<HTMLInputElement>(null);
 
@@ -476,7 +490,7 @@ export default function ChatWidget() {
         type="button"
         ref={lanceurRef}
         onClick={() => setOuvert((o) => !o)}
-        className={`clavardage__lanceur${ouvert ? " clavardage__lanceur--ouvert" : ""}`}
+        className={`clavardage__lanceur${ouvert ? " clavardage__lanceur--ouvert" : ""}${masque && !ouvert ? " clavardage__lanceur--masque" : ""}`}
         aria-label={ouvert ? t("ariaFermer") : t("ariaOuvrir")}
         aria-expanded={ouvert}
         aria-controls={dialogueId}

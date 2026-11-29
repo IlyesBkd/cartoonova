@@ -45,11 +45,13 @@ export default function AvisPage({
   const tAlt = useTranslations("alt");
   const lien = useLien();
 
+  /* Note et compte : a partir de 3 avis seulement (29/11/2026), le seuil des
+     etoiles Google. « 5/5 — 1 avis » en grand desservait plus qu'il n'aidait. */
   return (
     <>
       <section className="entete-page">
         <div className="enveloppe">
-          {stats.nombre > 0 && (
+          {stats.nombre >= 3 && (
             <div className="hero__oeil" style={{ justifyContent: "center" }}>
               <Etoiles /> {`${stats.moyenne.toLocaleString("fr-FR")}/5`}
             </div>
@@ -63,7 +65,7 @@ export default function AvisPage({
 
       {/* Chiffres : seulement les vrais. « 85 000+ » et un « 4,9/5 » de repli
           s'affichaient ici sans aucune donnee derriere. */}
-      {stats.nombre > 0 && (
+      {stats.nombre >= 3 && (
         <section className="section preuve">
           <div className="enveloppe">
             <div className="preuve__grille">
