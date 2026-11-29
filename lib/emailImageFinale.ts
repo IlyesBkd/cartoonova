@@ -6,7 +6,7 @@ import { EXPEDITEUR, SUPPORT_EMAIL } from "./expediteur";
 import { mesureServeur } from "./analyticsServeur";
 import { MESURES } from "./evenementsMesure";
 import { infosParrainage } from "./parrainage";
-import { parrainageTextes } from "./i18n/relances";
+import { parrainageTextes, formatPrix } from "./i18n/relances";
 import { envoyerEmail } from "@/lib/envoiEmail";
 import { optionsLivraisonCadeau, validerLivraisonCadeau } from "./livraisonCadeau";
 import { downloadFinalImage, validateFinalImageUrl, FinalImageError } from "./finalImage";
@@ -14,7 +14,6 @@ import { executeDelivery, deliveryContentHash, OrderDeliveryError } from "./orde
 import { emailLayout, emailParagraph, emailButton, emailNotice, emailImage, escapeEmailHtml } from "./emailTemplate";
 import { storageEmailUrl } from "./storage";
 import { TEXTES_TIRAGE, commandeTirable, devisTirage } from "./tirage";
-import { formatMontant } from "./bonCadeau";
 import { lienEmail } from "./utmEmail";
 
 /**
@@ -105,7 +104,7 @@ export async function envoyerImageFinale(
     try {
       const devis = await devisTirage(saved);
       const tt = TEXTES_TIRAGE[lang];
-      const f = (n: number) => formatMontant(n, devis.devise, lang);
+      const f = (n: number) => formatPrix(n, devis.devise, lang);
       blocPoster = emailNotice(tt.emailTitre)
         + emailParagraph(tt.emailTexte(f(devis.poster), f(devis.port)))
         + emailButton(`${tt.emailBouton} →`, lienEmail(`${SITE_URL}/tirage/${token}`, "upsell_poster"));

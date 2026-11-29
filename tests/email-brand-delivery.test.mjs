@@ -38,6 +38,7 @@ const base = {
   '@/lib/conversionsChatgpt': { envoyerConversionChatgpt: noop },
   '@/lib/orderPhotos': { attendDesPhotos: photos => !photos.length },
   '@/lib/utmEmail': { lienEmail: (url, campaign) => url + '?utm_campaign=' + campaign },
+  '@/lib/tirage': { TEXTES_TIRAGE: {}, commandeTirable: () => false, devisTirage: async () => { throw new Error('isolated'); } },
   '@/lib/parrainage': { recompenserParrain: noop, infosParrainage: async () => ({ code: '<code&>', recompense: '<reward&>' }) },
 };
 const order = { id: 'order123456', customer_email: 'buyer@cartoonova.test', customer_name: '<img src=x onerror=alert(1)>', detected_country: null, paid_at: '2026-01-01', total_price: 120, currency: 'EUR', photo_urls: [], final_image_url: 'https://images.cartoonova.test/final.png?x=1&y=2', options: { format: 'portrait', people: 2, animals: 1, printOption: '<option&>', banner: true, extraDecor: true, express: true, carteVoeux: true, calendrier: true, shippingAmount: 5 } };
