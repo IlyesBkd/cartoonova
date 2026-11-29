@@ -6,6 +6,7 @@ import { lireOrigine } from "@/lib/origineVisite";
 import { localGiftGuide } from "@/lib/giftGuideLocal";
 import {
   loadStripe,
+  type StripeElementLocale,
   type StripeElementsOptions,
   type StripeExpressCheckoutElementConfirmEvent,
 } from "@stripe/stripe-js";
@@ -1281,7 +1282,7 @@ export default function CheckoutModal({
                 <Elements
                   key={clientSecret}
                   stripe={stripePromise}
-                  options={{ clientSecret, appearance: apparenceStripe }}
+                  options={{ clientSecret, appearance: apparenceStripe, locale: locale as StripeElementLocale }}
                 >
                   <ExpressEtape1
                     clientSecret={clientSecret}
@@ -1679,7 +1680,7 @@ export default function CheckoutModal({
               <Elements
                 key={clientSecret}
                 stripe={stripePromise}
-                options={{ clientSecret, appearance: apparenceStripe }}
+                options={{ clientSecret, appearance: apparenceStripe, locale: locale as StripeElementLocale }}
               >
                 <PaymentForm
                   onClose={() => setStep("info")}

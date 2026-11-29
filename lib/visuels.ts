@@ -422,7 +422,17 @@ export function visuelsProduit(slug: string): VisuelsProduit {
  * avant/apres et non un tirage.
  */
 function supportsDeposes(slug: string, galerie: string[]): Record<PrintKey, string> {
-  if (!AVANT_APRES_EN_TETE.has(slug)) return SUPPORTS_DEFAUT;
+  /* Gabarit court : les visuels du produit plutot que ceux de Simpson, qui
+     s'affichaient sur Batman, Harry Potter… (exploration du 29/11/2026). */
+  if (!AVANT_APRES_EN_TETE.has(slug)) {
+    if (!galerie.length) return SUPPORTS_DEFAUT;
+    return {
+      digital: galerie[0],
+      posterSimple: galerie[1] ?? galerie[0],
+      canvas: galerie[2] ?? galerie[1] ?? galerie[0],
+      framed: galerie[0],
+    };
+  }
   const rang = (nom: string) => galerie.find((src) => nomSansExtension(src) === nom);
   return {
     ...SUPPORTS_DEFAUT,

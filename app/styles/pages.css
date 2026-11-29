@@ -259,3 +259,12 @@ button.catalogue-guide { width: 100%; border: 0; cursor: pointer; font: inherit;
 .hiw-mock--decor, .hiw-mock--upload { background: transparent; box-shadow: none; }
 .hiw-mock--decor .hiw-mock__barre { display: none; }
 .hiw-mock--decor { padding-inline: 0; }
+
+/* Debordement horizontal sur mobile (CGV et confidentialite en allemand et en
+   neerlandais, un article de blog ; exploration du 29/11/2026) : l'image du
+   bloc reseaux sociaux et le pied de page s'elargissaient au-dela de l'ecran.
+   Bornes a la largeur, plus un garde-fou global (clip ne casse pas sticky). */
+.image-118 { max-width: 100%; }
+.nw-socials, .footer__conteneur { min-width: 0; max-width: 100%; }
+.nav__voile { width: 100%; max-width: 100vw; }
+html, body { overflow-x: clip; }

@@ -5,6 +5,7 @@ import { useState, useEffect, useRef, useSyncExternalStore, type ReactNode } fro
 import Image from "next/image";
 import Link from "next/link";
 import { useTranslations, useLocale } from "next-intl";
+import { traduireDecor } from "@/lib/decorsTraduits";
 import { messageEchecPhoto, uploadImage } from "@/lib/uploadClient";
 import PhotoPrivacyNotice from "@/components/PhotoPrivacyNotice";
 import dynamic from "next/dynamic";
@@ -250,7 +251,7 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
   const decorNoel = saisonNoel && (indexDecorNoel >= 0 ? decor === indexDecorNoel : decorNoelLibre);
 
   const libelleDecor = (d: Decor) => {
-    if (!d.ns) return d.cle;
+    if (!d.ns) return traduireDecor(d.cle, locale);
     if (d.ns === "dbz") return tDbz(d.cle as "bg1");
     // Décors déposés sans nom : numérotés, traduits à l'affichage.
     if (d.ns === "tj") return `${t("decorNumero")} ${d.numero ?? ""}`.trim();
