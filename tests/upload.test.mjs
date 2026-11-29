@@ -63,3 +63,37 @@ test('fabricated context cannot authorize a provider token', async () => {
   assert.equal(response.status, 403);
   assert.equal(provider.generated, before);
 });
+
+test('IP change mid-session: a refused grant retries once with a fresh context', async () => {
+  const previous = globalThis.fetch; const seen = []; let contexts = 0, grants = 0;
+  globalThis.fetch = async (url, options) => {
+    const u = String(url); seen.push(u);
+    if (u === '/api/upload/context') { contexts++; return Response.json({ context: 'c' + contexts, prefix: 'orders/00000000-0000-4000-8000-00000000000' + contexts + '/', expiresAt: Date.now() + 600000, provider: 'vps' }); }
+    if (u === '/api/upload/vps-grant') { grants++; const b = JSON.parse(options.body);
+      if (b.context === 'c1') return Response.json({ error: 'Contexte expiré ou invalide.' }, { status: 403 });
+      return Response.json({ url: 'https://stockage.invalid/put', grant: 'g', reference: 'vps://private/' + b.pathname }); }
+    if (u.startsWith('https://stockage.invalid/')) return new Response(null, { status: 200 });
+    if (u === '/api/upload/complete') return Response.json({ ok: true });
+    throw new Error('unexpected ' + u);
+  };
+  try {
+    const helper = load('lib/uploadClient.ts', { '@vercel/blob/client': { upload: async () => ({ url: 'x' }) } });
+    const file = new File(['synthetic'], 'a.jpg', { type: 'image/jpeg' });
+    const r = await helper.uploadImage(file, { purpose: 'depot', token: 'signed' });
+    assert.equal(contexts, 2); assert.equal(grants, 2);
+    assert.ok(r.url.includes('000000000002/'));
+  } finally { globalThis.fetch = previous; }
+});
+test('a real quota (429) is not retried and says so', async () => {
+  const previous = globalThis.fetch; let contexts = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url) === '/api/upload/context') { contexts++; return Response.json({ context: 'c', prefix: 'orders/p/', expiresAt: Date.now() + 600000, provider: 'vps' }); }
+    if (String(url) === '/api/upload/vps-grant') return Response.json({}, { status: 429 });
+    throw new Error('unexpected');
+  };
+  try {
+    const helper = load('lib/uploadClient.ts', { '@vercel/blob/client': { upload: async () => ({ url: 'x' }) } });
+    await assert.rejects(helper.uploadImage(new File(['s'], 'a.jpg', { type: 'image/jpeg' }), { purpose: 'depot', token: 'signed' }), /aujourd'hui/);
+    assert.equal(contexts, 1);
+  } finally { globalThis.fetch = previous; }
+});

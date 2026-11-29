@@ -45,9 +45,30 @@ export async function allegerPhoto(file: File): Promise<File> {
   return file;
 }
 
+/* Un refus du serveur, avec de quoi decider si une nouvelle tentative a un sens. */
+class EchecDepot extends Error {
+  constructor(message: string, public relancable: boolean) { super(message); }
+}
+const QUOTA = "Trop d'envois de photos aujourd'hui. Réessayez demain ou écrivez-nous.";
+
+/* Le serveur lie une session de depot a l'adresse IP. Sur iPhone (4G, relais
+   prive iCloud) l'IP change en cours de route : le depot etait alors refuse et
+   affichait a tort « quota atteint » (16/11 : une cliente bloquee 7 minutes).
+   Sur un refus de ce genre, on repart d'une session neuve, une seule fois. */
 /** Contexts stay in browser memory only; filenames never contain customer data. */
 export async function uploadImage(original: File, scope: UploadScope) {
   const file = await allegerPhoto(original);
+  try {
+    return await deposer(file, scope);
+  } catch (error) {
+    const relancable = error instanceof EchecDepot ? error.relancable : error instanceof TypeError;
+    if (!relancable) throw error;
+    contexts.delete(JSON.stringify(scope));
+    return await deposer(file, scope);
+  }
+}
+
+async function deposer(file: File, scope: UploadScope) {
   const key = JSON.stringify(scope);
   let pending = contexts.get(key);
   if (!pending || (await pending).expiresAt <= Date.now() + 120_000) {
@@ -57,7 +78,7 @@ export async function uploadImage(original: File, scope: UploadScope) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(scope),
       });
-      if (!response.ok) throw new Error("Dépôt indisponible ou quota atteint.");
+      if (!response.ok) throw new EchecDepot(response.status === 429 ? QUOTA : "Dépôt indisponible, réessayez dans un instant.", false);
       return await response.json() as Context;
     };
     if (scope.purpose === "checkout") {
@@ -86,7 +107,7 @@ export async function uploadImage(original: File, scope: UploadScope) {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ pathname, context: context.context, sha256, size: file.size, contentType: file.type }),
     });
-    if (!reserved.ok) throw new Error("Dépôt indisponible ou quota atteint.");
+    if (!reserved.ok) throw new EchecDepot(reserved.status === 429 ? QUOTA : "Dépôt indisponible, réessayez dans un instant.", reserved.status === 403 || reserved.status >= 500);
     const { url, grant, reference } = await reserved.json() as { url: string; grant: string; reference: string };
     const destination = new URL(url);
     if (destination.protocol !== "https:" || destination.username || destination.password || destination.search || destination.hash || !grant || !isPrivateStorageReference(reference) || reference !== `vps://private/${pathname}`) {
@@ -101,7 +122,7 @@ export async function uploadImage(original: File, scope: UploadScope) {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ reference, context: context.context }),
     });
-    if (!completed.ok) throw new Error("Vérification et sauvegarde du dépôt impossibles.");
+    if (!completed.ok) throw new EchecDepot("Vérification et sauvegarde du dépôt impossibles.", completed.status === 403 || completed.status >= 500);
     return { url: reference };
   }
   return upload(pathname, file, {
