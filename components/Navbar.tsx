@@ -231,6 +231,13 @@ export default function Navbar({
                 {/* Passee la date limite d'impression, la campagne continue
                     pour le numerique, qui arrive encore a temps. */}
                 {(() => {
+                  if (evenement.bonCadeau) {
+                    return (
+                      <Link href={lien("/bon-cadeau")}>
+                        {tEvt("noel.promo")} <b>{tEvt("bonCadeauDerniereMinute")}</b>
+                      </Link>
+                    );
+                  }
                   const message = evenement.offre ? (
                       <>
                         {tEvt(`${evenement.cle}.promo` as "noel.promo")}{" "}

@@ -349,7 +349,9 @@
     "titreEtape": "Tekst na twoim plakacie",
     "titreAide": "Imię lub tytuł na plakacie, jak w przykładach. Zostaw puste, a my się tym zajmiemy (zwykle z waszymi imionami).",
     "titreChamp": "Tekst na plakacie",
-    "titreExemple": "Np. Rodzina Nowaków · Nico i Lena · Jedi Alex"
+    "titreExemple": "Np. Rodzina Nowaków · Nico i Lena · Jedi Alex",
+    "optPackNoel": "🎄 Pakiet świąteczny: kartka z życzeniami + kalendarz 2027",
+    "optPackNoelSub": "Twój portret na kartce z życzeniami i na 12 miesiącach 2027, PDF do wydruku"
   },
   "checkout": {
     "orderConfirmed": "Zamówienie potwierdzone",
@@ -523,7 +525,11 @@
     "shippingLine": "Dostawa",
     "emailSuggestion": "Czy chodziło Ci o <lien>{email}</lien>?",
     "adresseSuggestions": "Sugerowane adresy",
-    "accepterCgv": "Składając zamówienie, akceptujesz nasz <lien>regulamin sprzedaży</lien>."
+    "accepterCgv": "Składając zamówienie, akceptujesz nasz <lien>regulamin sprzedaży</lien>.",
+    "addPackNoel": "Dodaj pakiet świąteczny: +{prix}",
+    "addPackNoelSub": "Kartka z życzeniami + kalendarz 2027 z Twoim portretem, PDF do wydruku.",
+    "addCanvas": "Albo płótno gotowe na prezent: +{prix}",
+    "addCanvasSub": "Twój portret na płótnie na blejtramie, gotowy do powieszenia lub pod choinkę."
   },
   "giftPage": {
     "section": "Pomysły na prezent",
@@ -588,7 +594,8 @@
       "heroTitre2": "którego nikt nie zapomni",
       "heroSous": "Twoje zdjęcie jako wyjątkowy portret. Pierwszy podgląd w ciągu 2 dni roboczych od otrzymania płatności i zdjęć. Nielimitowane poprawki."
     },
-    "phaseNumerique": "Termin orientacyjny: otrzymanie płatności i zdjęć do {date}, bez gwarancji dostawy w tej dacie."
+    "phaseNumerique": "Termin orientacyjny: otrzymanie płatności i zdjęć do {date}, bez gwarancji dostawy w tej dacie.",
+    "bonCadeauDerniereMinute": "Za późno na rysunek? Podaruj bon, wysłany od razu e-mailem."
   },
   "gift": {
     "generic": "Pierwszy podgląd w ciągu {digitalDays} dni roboczych od otrzymania płatności i zdjęć. Szacowana dostawa wydruku w {daysMin}–{days} dni roboczych przy szybkim zatwierdzeniu; transport jest osobnym etapem.",

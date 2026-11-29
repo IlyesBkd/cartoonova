@@ -349,7 +349,9 @@
     "titreEtape": "Texten på din affisch",
     "titreAide": "Namnet eller titeln på affischen, som i exemplen. Lämna tomt så fixar vi det (oftast med era förnamn).",
     "titreChamp": "Text på affischen",
-    "titreExemple": "T.ex. Familjen Andersson · Nico & Lena · Jedi Alex"
+    "titreExemple": "T.ex. Familjen Andersson · Nico & Lena · Jedi Alex",
+    "optPackNoel": "🎄 Julpaket: julkort + kalender 2027",
+    "optPackNoelSub": "Ditt porträtt som julkort och på alla 12 månader 2027, PDF att skriva ut"
   },
   "checkout": {
     "orderConfirmed": "Beställning bekräftad",
@@ -523,7 +525,11 @@
     "shippingLine": "Frakt",
     "emailSuggestion": "Menade du <lien>{email}</lien>?",
     "adresseSuggestions": "Föreslagna adresser",
-    "accepterCgv": "Genom att beställa godkänner du våra <lien>allmänna försäljningsvillkor</lien>."
+    "accepterCgv": "Genom att beställa godkänner du våra <lien>allmänna försäljningsvillkor</lien>.",
+    "addPackNoel": "Lägg till julpaketet: +{prix}",
+    "addPackNoelSub": "Julkort + kalender 2027 med ditt porträtt, PDF att skriva ut.",
+    "addCanvas": "Eller canvastavlan, redo att ge bort: +{prix}",
+    "addCanvasSub": "Ditt porträtt på spänd canvas, redo att hänga upp eller lägga under granen."
   },
   "giftPage": {
     "section": "Presenttips",
@@ -588,7 +594,8 @@
       "heroTitre2": "ingen glömmer",
       "heroSous": "Ditt foto som ett unikt porträtt. Första förhandsvisning inom 2 arbetsdagar efter mottagen betalning och foton. Obegränsade ändringar."
     },
-    "phaseNumerique": "Vägledande gräns: betalning och foton mottagna senast {date}, inget garanterat leveransdatum."
+    "phaseNumerique": "Vägledande gräns: betalning och foton mottagna senast {date}, inget garanterat leveransdatum.",
+    "bonCadeauDerniereMinute": "För sent för teckningen? Ge ett presentkort, skickas direkt via e-post."
   },
   "gift": {
     "generic": "Första förhandsvisning inom {digitalDays} arbetsdagar efter mottagen betalning och foton. Tryckt leverans beräknad till {daysMin}–{days} arbetsdagar vid snabbt godkännande; transport är ett separat steg.",

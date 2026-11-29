@@ -349,7 +349,9 @@
     "titreEtape": "El texto de tu cartel",
     "titreAide": "El nombre o título escrito en el cartel, como en los ejemplos. Déjalo en blanco y nos encargamos nosotros (normalmente con vuestros nombres).",
     "titreChamp": "Texto en el cartel",
-    "titreExemple": "Ej.: Familia Martín · Nico y Lena · Jedi Alex"
+    "titreExemple": "Ej.: Familia Martín · Nico y Lena · Jedi Alex",
+    "optPackNoel": "🎄 Pack Navidad: tarjeta de felicitación + calendario 2027",
+    "optPackNoelSub": "Tu retrato en una tarjeta de felicitación y en los 12 meses de 2027, PDF para imprimir"
   },
   "checkout": {
     "orderConfirmed": "Pedido confirmado",
@@ -523,7 +525,11 @@
     "shippingLine": "Envío",
     "emailSuggestion": "¿Quisiste decir <lien>{email}</lien>?",
     "adresseSuggestions": "Direcciones sugeridas",
-    "accepterCgv": "Al hacer tu pedido, aceptas nuestras <lien>condiciones generales de venta</lien>."
+    "accepterCgv": "Al hacer tu pedido, aceptas nuestras <lien>condiciones generales de venta</lien>.",
+    "addPackNoel": "Añade el pack Navidad: +{prix}",
+    "addPackNoelSub": "Tarjeta de felicitación + calendario 2027 con tu retrato, PDF para imprimir.",
+    "addCanvas": "O el lienzo listo para regalar: +{prix}",
+    "addCanvasSub": "Tu retrato en lienzo con bastidor, listo para colgar o para poner bajo el árbol."
   },
   "giftPage": {
     "section": "Ideas de regalo",
@@ -588,7 +594,8 @@
       "heroTitre2": "que no se olvida",
       "heroSous": "Tu foto convertida en un retrato único. Primera vista previa en 2 días hábiles tras recibir el pago y las fotos. Retoques ilimitados."
     },
-    "phaseNumerique": "Fecha orientativa: pago y fotos recibidos antes del {date}, sin garantía de recepción en esa fecha."
+    "phaseNumerique": "Fecha orientativa: pago y fotos recibidos antes del {date}, sin garantía de recepción en esa fecha.",
+    "bonCadeauDerniereMinute": "¿Demasiado tarde para el dibujo? Regala un bono, enviado al instante por e-mail."
   },
   "gift": {
     "generic": "Primera vista previa en {digitalDays} días hábiles tras recibir el pago y las fotos. Recepción impresa estimada en {daysMin} a {days} días hábiles con validación rápida; el transporte es independiente.",

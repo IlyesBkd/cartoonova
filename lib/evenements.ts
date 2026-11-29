@@ -376,6 +376,16 @@ export interface EvenementAffiche {
   phase: "impression" | "numerique" | null;
   /** Code promo du moment, seulement pendant sa validite (Black Friday). */
   offre?: { code: string; remise: number; fin: string };
+  /** Du 18 au 24 decembre : le dessin n'a plus toujours le temps d'etre fait,
+      le bandeau pousse le bon cadeau (envoye tout de suite par e-mail). */
+  bonCadeau?: boolean;
+}
+
+/** Du 18 au 24 decembre inclus, a l'heure de Paris. */
+export function derniereMinuteNoel(date: Date = new Date()): boolean {
+  const [mois, jour] = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Paris", month: "numeric", day: "numeric" })
+    .format(date).split("/").map(Number);
+  return mois === 12 && jour >= 18 && jour <= 24;
 }
 
 /**
@@ -390,6 +400,9 @@ export function evenementAffiche(
   locale: Locale,
   maintenant: Date = new Date()
 ): EvenementAffiche {
+  /* Derniere minute : apres la date limite du numerique, la campagne de Noel
+     se taisait jusqu'au 25 ; c'est pourtant la semaine du bon cadeau. */
+  if (derniereMinuteNoel(maintenant)) return { cle: "noel", dateLimite: "", phase: null, bonCadeau: true };
   const actif = evenementActif(locale, maintenant);
   if (!actif) return { cle: "anniversaire", dateLimite: "", phase: null };
   const limite = actif.phase === "numerique" ? actif.commanderAvantNumerique : actif.commanderAvant;

@@ -629,21 +629,30 @@ export default function CheckoutModal({
   onClose,
   orderConfig,
   supplementPoster,
+  supplementToile,
   onChangerSupport,
+  packNoel,
 }: {
   open: boolean;
   onClose: () => void;
   orderConfig: OrderConfig;
   /** Prix du poster simple dans la devise courante, pour la case de la caisse. */
   supplementPoster?: number;
+  /** Prix de la toile, proposee a cote du poster pour Noel (« prete a offrir »). */
+  supplementToile?: number;
   /** Change le support sur la fiche ; la caisse suit par `orderConfig`. */
   onChangerSupport?: (support: PrintKey) => void;
+  /** Pack Noel (carte de voeux + calendrier), en saison seulement. */
+  packNoel?: { supplement: number; actif: boolean; basculer: (on: boolean) => void };
 }) {
   const t = useTranslations("checkout");
   /* La case « ajoute le poster » ne s'affiche qu'a qui a choisi le numerique.
      Une fois cochee, la commande devient un poster : on retient qu'elle l'est
      devenue ICI, pour laisser la case visible et decochable. */
-  const [posterAjoute, setPosterAjoute] = useState(false);
+  const [posterAjoute, setPosterAjoute] = useState<null | "posterSimple" | "canvas">(null);
+  /* Meme logique pour le Pack Noel : la case reste visible une fois cochee,
+     avec le prix qu'elle affichait au moment du clic. */
+  const [packAjoute, setPackAjoute] = useState<number | null>(null);
   const [step, setStep] = useState<"info" | "payment" | "success">("info");
   const [clientSecret, setClientSecret] = useState("");
   /* Montant pour lequel `clientSecret` vaut, en etat et non plus seulement en
@@ -762,7 +771,8 @@ export default function CheckoutModal({
       setMessageCadeau("");
       setEmailDestinataire("");
       setDateRemise("");
-      setPosterAjoute(false);
+      setPosterAjoute(null);
+      setPackAjoute(null);
     }
   }
 
@@ -1280,24 +1290,53 @@ export default function CheckoutModal({
                   Cochee, elle change le support sur la fiche ; le total, les
                   champs d'adresse et le paiement suivent d'eux-memes. */}
               {onChangerSupport && supplementPoster !== undefined && (isDigital || posterAjoute) && (
+                <>
+                  {([
+                    ["posterSimple", supplementPoster, "addPoster", "addPosterSub"],
+                    /* La toile, « prete a offrir » : meme mecanique que le poster. */
+                    ...(supplementToile !== undefined ? [["canvas", supplementToile, "addCanvas", "addCanvasSub"] as const] : []),
+                  ] as const).map(([cle, supplement, titre, sous]) => (
+                    <label className="ajout-poster" key={cle}>
+                      <input
+                        type="checkbox"
+                        checked={posterAjoute === cle}
+                        onChange={(e) => {
+                          const ajoute = e.target.checked;
+                          setPosterAjoute(ajoute ? cle : null);
+                          onChangerSupport(ajoute ? cle : "digital");
+                          mesure(MESURES.posterAjouteCaisse, {
+                            ajoute,
+                            support: cle,
+                            style: orderConfig.style,
+                            value: supplement,
+                          });
+                        }}
+                      />
+                      <span>
+                        <b>{t(titre, { prix: formatPrice(supplement) })}</b>
+                        <small>{t(sous)}</small>
+                      </span>
+                    </label>
+                  ))}
+                </>
+              )}
+
+              {packNoel && (!packNoel.actif || packAjoute !== null) && (
                 <label className="ajout-poster">
                   <input
                     type="checkbox"
-                    checked={posterAjoute}
+                    checked={packNoel.actif}
                     onChange={(e) => {
                       const ajoute = e.target.checked;
-                      setPosterAjoute(ajoute);
-                      onChangerSupport(ajoute ? "posterSimple" : "digital");
-                      mesure(MESURES.posterAjouteCaisse, {
-                        ajoute,
-                        style: orderConfig.style,
-                        value: supplementPoster,
-                      });
+                      const prix = packAjoute ?? packNoel.supplement;
+                      setPackAjoute(prix);
+                      packNoel.basculer(ajoute);
+                      mesure(MESURES.packNoelAjouteCaisse, { ajoute, style: orderConfig.style, value: prix });
                     }}
                   />
                   <span>
-                    <b>{t("addPoster", { prix: formatPrice(supplementPoster) })}</b>
-                    <small>{t("addPosterSub")}</small>
+                    <b>{t("addPackNoel", { prix: formatPrice(packAjoute ?? packNoel.supplement) })}</b>
+                    <small>{t("addPackNoelSub")}</small>
                   </span>
                 </label>
               )}

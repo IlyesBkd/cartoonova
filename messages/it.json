@@ -349,7 +349,9 @@
     "titreEtape": "Il testo del tuo poster",
     "titreAide": "Il nome o il titolo scritto sul poster, come negli esempi. Lascia vuoto e ci pensiamo noi (di solito con i vostri nomi).",
     "titreChamp": "Testo sul poster",
-    "titreExemple": "Es.: Famiglia Rossi · Nico & Lena · Jedi Alex"
+    "titreExemple": "Es.: Famiglia Rossi · Nico & Lena · Jedi Alex",
+    "optPackNoel": "🎄 Pacchetto Natale: biglietto di auguri + calendario 2027",
+    "optPackNoelSub": "Il tuo ritratto su un biglietto di auguri e su tutti i 12 mesi del 2027, PDF da stampare"
   },
   "checkout": {
     "orderConfirmed": "Ordine confermato",
@@ -523,7 +525,11 @@
     "shippingLine": "Spedizione",
     "emailSuggestion": "Intendevi <lien>{email}</lien>?",
     "adresseSuggestions": "Indirizzi suggeriti",
-    "accepterCgv": "Ordinando, accetti le nostre <lien>condizioni generali di vendita</lien>."
+    "accepterCgv": "Ordinando, accetti le nostre <lien>condizioni generali di vendita</lien>.",
+    "addPackNoel": "Aggiungi il pacchetto Natale: +{prix}",
+    "addPackNoelSub": "Biglietto di auguri + calendario 2027 con il tuo ritratto, PDF da stampare.",
+    "addCanvas": "Oppure la tela pronta da regalare: +{prix}",
+    "addCanvasSub": "Il tuo ritratto su tela con telaio, pronta da appendere o da mettere sotto l'albero."
   },
   "giftPage": {
     "section": "Idee regalo",
@@ -588,7 +594,8 @@
       "heroTitre2": "che non si dimentica",
       "heroSous": "La tua foto trasformata in un ritratto unico. Prima anteprima entro 2 giorni lavorativi dalla ricezione del pagamento e delle foto. Ritocchi illimitati."
     },
-    "phaseNumerique": "Termine indicativo: pagamento e foto ricevuti entro {date}, senza garanzia di arrivo in quella data."
+    "phaseNumerique": "Termine indicativo: pagamento e foto ricevuti entro {date}, senza garanzia di arrivo in quella data.",
+    "bonCadeauDerniereMinute": "Troppo tardi per il disegno? Regala un buono, inviato subito via e-mail."
   },
   "gift": {
     "generic": "Prima anteprima entro {digitalDays} giorni lavorativi dalla ricezione del pagamento e delle foto. Stampa in arrivo indicativamente in {daysMin}–{days} giorni lavorativi con approvazione rapida; il trasporto è separato.",

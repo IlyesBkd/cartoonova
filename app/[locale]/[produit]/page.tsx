@@ -19,7 +19,7 @@ import { MINIMUM_BALISAGE_AVIS } from "@/lib/reviewsDb";
 import { contenuFicheEnCache, prixEnCache, statistiquesAvisEnCache } from "@/lib/lecturesCache";
 import type { Prices } from "@/lib/types";
 import FicheProduit, { type DonneesFiche } from "./FicheProduit";
-import { OG_LOCALE, alternatesPour, couper, titreSeo } from "@/lib/seo";
+import { OG_LOCALE, alternatesPour, couper, titreGoogleProduit } from "@/lib/seo";
 
 /* Route produit unique. Les six univers historiques gardent leur slug
    (/simpson, /dbz, /disney, /ghibli, /onepiece, /rickandmorty) : les
@@ -48,7 +48,7 @@ export async function generateMetadata({
   const slugs = slugsProduit(p);
 
   return {
-    title: titreSeo(titre),
+    title: titreGoogleProduit(titre, locale),
     description,
     // Chaque langue a son propre slug : les alternances se lisent dans la
     // table, elles ne se deduisent pas du chemin courant.
