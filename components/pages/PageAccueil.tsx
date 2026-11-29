@@ -98,9 +98,9 @@ export default async function PageAccueil({
   /** Hero propre a la route. Null = celui de l'accueil. */
   textesHero?: TextesHero | null;
 }) {
-  // Meme photo que la banniere finale (cta-fond.webp) : famille + resultat
-  // cartoon sur le telephone, recadree en carre pour le format du hero.
-  const photoHero = "/toonjaune/hero-famille-cartoon.webp";
+  // Premiere photo de la fiche Simpson, detouree (29/11/2026) : l'ancienne
+  // (famille + telephone) avait un detourage abime, bords manges et taches.
+  const photoHero = "/framed-detoure.webp";
 
   let prixDepart = DEFAULT_PRICE_SET.base;
   try {
