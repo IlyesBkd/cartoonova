@@ -9,7 +9,7 @@ import { clientActionCopy } from "@/lib/i18n/clientActions";
 import { depotBouton } from "@/lib/i18n/fiche";
 import { MAX_PHOTOS } from "@/lib/orderPhotos";
 import { mesure } from "@/lib/analytics";
-import { MESURES } from "@/lib/evenementsMesure";
+import { MESURES, type NomEvenement } from "@/lib/evenementsMesure";
 
 function VignetteLocale({ file, termine }: { file: File; termine: (visible: boolean) => void }) {
   const [illisible, setIllisible] = useState(false);
@@ -61,7 +61,10 @@ export default function DepotClient({ token, orderId, lang, initialPhotos = [] }
   const [termine, setTermine] = useState(false);
   const ouvertureMesuree = useRef(false);
   const enCours = useRef(false);
-  const proprietes = () => ({ order_id: orderId, locale: lang, stage: "post_payment" });
+  const mesurerDepot = useCallback((nom: NomEvenement, proprietes?: Record<string, unknown>) => {
+    // Le client peut quitter ce lien dès la confirmation de l'enregistrement.
+    mesure(nom, { order_id: orderId, locale: lang, stage: "post_payment", ...proprietes }, { send_instantly: true });
+  }, [lang, orderId]);
 
   /* L'ouverture de la page compte autant que l'envoi : sans elle, on sait
      combien de clients deposent leurs photos, jamais combien ont ouvert le
@@ -70,18 +73,17 @@ export default function DepotClient({ token, orderId, lang, initialPhotos = [] }
   useEffect(() => {
     if (ouvertureMesuree.current) return;
     ouvertureMesuree.current = true;
-    mesure(MESURES.depotOuvert, { order_id: orderId, locale: lang, stage: "post_payment" });
-  }, [lang, orderId]);
+    mesurerDepot(MESURES.depotOuvert);
+  }, [mesurerDepot]);
 
   /* Un tableau plutot que la FileList : celle-ci est vivante, et la remise a
      zero du champ (voir plus bas) la viderait pendant l'envoi. */
   const envoyer = async (fichiers: File[]) => {
     if (!fichiers.length || enCours.current) return;
-    const contexte = proprietes();
     const file_count = fichiers.length;
-    mesure(MESURES.envoiPhotoDemarre, { ...contexte, file_count });
+    mesurerDepot(MESURES.envoiPhotoDemarre, { file_count });
     if (photos.length + file_count + (replacement ? 0 : existingPhotos.length) > MAX_PHOTOS) {
-      mesure(MESURES.envoiPhotoEchoue, { ...contexte, file_count, step: "selection", reason: "quota" });
+      mesurerDepot(MESURES.envoiPhotoEchoue, { file_count, step: "selection", reason: "quota" });
       setErreur(copy.quota);
       return;
     }
@@ -99,19 +101,19 @@ export default function DepotClient({ token, orderId, lang, initialPhotos = [] }
       }
     } catch (erreur) {
       setErreur(messageEchecPhoto(erreur, fichierEnCours, lang) ?? t.error);
-      mesure(MESURES.envoiPhotoEchoue, { ...contexte, file_count, step: "upload", reason: codeEchecPhoto(erreur) });
+      mesurerDepot(MESURES.envoiPhotoEchoue, { file_count, step: "upload", reason: codeEchecPhoto(erreur) });
     } finally {
       if (lot.length) {
-        mesure(MESURES.photoEnvoyee, { ...contexte, file_count: lot.length, duration_ms: Date.now() - debut });
+        mesurerDepot(MESURES.photoEnvoyee, { file_count: lot.length, duration_ms: Date.now() - debut });
         let terminees = 0;
         let visibles = 0;
         const vignetteTerminee = (visible: boolean) => {
           terminees++;
           if (visible) visibles++;
           if (terminees !== lot.length) return;
-          if (visibles) mesure(MESURES.apercusPhotosPrets, { ...contexte, file_count: visibles });
+          if (visibles) mesurerDepot(MESURES.apercusPhotosPrets, { file_count: visibles });
           if (visibles !== terminees) {
-            mesure(MESURES.envoiPhotoEchoue, { ...contexte, file_count: terminees - visibles, step: "preview", reason: "decode" });
+            mesurerDepot(MESURES.envoiPhotoEchoue, { file_count: terminees - visibles, step: "preview", reason: "decode" });
           }
         };
         setPhotos((p) => [...p, ...lot.map(photo => ({ ...photo, vignetteTerminee }))]);
@@ -127,7 +129,7 @@ export default function DepotClient({ token, orderId, lang, initialPhotos = [] }
     enCours.current = true;
     setEnregistrement(true);
     setErreur("");
-    const contexte = { ...proprietes(), file_count: selection.length, step: "save", operation };
+    const contexte = { file_count: selection.length, step: "save", operation };
     try {
       const r = await fetch("/api/orders/photos", {
         method: "POST",
@@ -137,7 +139,7 @@ export default function DepotClient({ token, orderId, lang, initialPhotos = [] }
       const data = await r.json().catch(() => null);
       if (!r.ok) {
         setErreur(data?.error ?? t.error);
-        mesure(MESURES.envoiPhotoEchoue, { ...contexte, reason: "http", http_status: r.status });
+        mesurerDepot(MESURES.envoiPhotoEchoue, { ...contexte, reason: "http", http_status: r.status });
         return;
       }
       if (operation === "remove") {
@@ -147,7 +149,7 @@ export default function DepotClient({ token, orderId, lang, initialPhotos = [] }
       setTermine(true);
     } catch {
       setErreur(t.error);
-      mesure(MESURES.envoiPhotoEchoue, { ...contexte, reason: "network" });
+      mesurerDepot(MESURES.envoiPhotoEchoue, { ...contexte, reason: "network" });
     } finally {
       enCours.current = false;
       setEnregistrement(false);

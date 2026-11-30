@@ -273,8 +273,8 @@ function client(): Promise<PostHog | null> {
  * evenement jumeau qui n'apparait dans aucun entonnoir et que personne ne
  * remarque avant des semaines.
  */
-export function mesure(nom: NomEvenement, proprietes?: Record<string, unknown>): void {
-  void client().then((posthog) => posthog?.capture(nom, proprietesMesure(proprietes)));
+export function mesure(nom: NomEvenement, proprietes?: Record<string, unknown>, options?: { send_instantly?: boolean }): void {
+  void client().then((posthog) => posthog?.capture(nom, proprietesMesure(proprietes), options));
 }
 
 function mesureCaisseAutorisee(): boolean {

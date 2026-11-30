@@ -64,7 +64,7 @@ export async function POST(req: NextRequest) {
 
     const result = await enregistrerPhotosCommande(orderId, photos, operation, expectedPhotos);
     const apres = result.order;
-    if (!result.changed || operation === "remove") {
+    if (!result.changed || !photos.length || operation === "remove") {
       return NextResponse.json({ ok: true, photos: apres.photo_urls.length, photoUrls: apres.photo_urls });
     }
 
