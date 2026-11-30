@@ -79,6 +79,8 @@ export async function POST(req: NextRequest) {
       detectedCountry,
       gift,
       origine,
+      checkoutId,
+      checkoutSessionId,
     } = await req.json();
 
     if (!paymentIntentId || !email) {
@@ -197,7 +199,15 @@ export async function POST(req: NextRequest) {
       cadeau && (cadeau.message || cadeau.recipientEmail || cadeau.deliverAfter)
     );
 
+    const checkoutIdMesure = typeof checkoutId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(checkoutId)
+      ? checkoutId
+      : undefined;
+    const sessionMesure = checkoutIdMesure && typeof checkoutSessionId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(checkoutSessionId)
+      ? checkoutSessionId
+      : undefined;
     const options = JSON.stringify({
+      checkoutId: checkoutIdMesure,
+      checkoutSessionId: sessionMesure,
       format: config.format,
       people: config.people,
       animals: config.animals,
@@ -309,7 +319,10 @@ export async function POST(req: NextRequest) {
         occasion: estOccasion(occasion) ? occasion : null,
         promo_code: promoCode || null,
         detected_country: detectedCountry || null,
-        photo_count: photos.length,
+        file_count: photos.length,
+        checkout_id: checkoutIdMesure,
+        $session_id: sessionMesure,
+        locale: langue,
       },
     });
 

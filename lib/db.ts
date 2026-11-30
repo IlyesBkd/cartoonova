@@ -198,6 +198,8 @@ export interface GiftOptions {
 }
 
 export interface OrderOptions {
+  checkoutId?: string;
+  checkoutSessionId?: string;
   format: string;
   people: number;
   animals: number;

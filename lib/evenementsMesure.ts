@@ -69,6 +69,7 @@ export const MESURES = {
   photoEnvoyee: "photo_uploaded",
   /** Depot echoue. */
   envoiPhotoEchoue: "photo_upload_failed",
+  apercusPhotosPrets: "photo_previews_ready",
   /**
    * Page de depot ouverte. `photosDeposees` disait combien de clients
    * envoyaient leurs photos, jamais combien avaient ouvert la page — donc
@@ -80,10 +81,7 @@ export const MESURES = {
       Mesure serveur : c'est elle qui dira quelle part des clients revient
       deposer, et au bout de combien de temps — donc si la relance a J+1 est
       trop tot, trop tard, ou inutile.
-      DOUBLE COMPTE VOULU : aussi emis par la page de depot cote navigateur
-      (`source: "page_depot"`). Pour compter les depots, filtrer sur
-      `$lib = posthog-node` (serveur, toujours present) ; la version
-      navigateur ne sert qu'a relier le depot a la session. */
+      Seul le serveur l'émet après enregistrement. */
   photosDeposees: "photos_submitted",
   /** Clic sur le bouton d'achat. `emplacement` distingue le bouton principal
       de la barre collante : les 5 000 px de sections qui suivent la fiche
@@ -118,12 +116,10 @@ export const MESURES = {
   promoRefuse: "promo_code_rejected",
   /** Paiement lance — carte ou portefeuille. */
   paiementLance: "payment_initiated",
-  /** Paiement refuse par Stripe.
-      DOUBLE COMPTE VOULU : emis par la caisse (navigateur, avec `method`) et
-      par le webhook Stripe (serveur, avec le code de refus de la banque). Le
-      second voit aussi les refus apres redirection 3-D Secure ; pour un
-      total, filtrer sur `$lib = posthog-node`. */
+  /** Refus confirmé par le webhook Stripe. */
   paiementEchoue: "payment_error",
+  /** Retour d'erreur dans la caisse, avec l'étape et un code sans texte libre. */
+  erreurCaisse: "checkout_payment_error",
   /** Fermeture de la caisse sans avoir paye, avec l'etape atteinte. C'est le
       seul evenement qui distingue « parti a l'etape adresse » de « parti
       devant le formulaire de carte » — deux problemes sans rapport. */

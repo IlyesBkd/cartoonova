@@ -86,7 +86,7 @@ export default async function DepotPage({
             </div>
           )}
 
-          <DepotClient token={token} lang={lang} initialPhotos={order.photo_urls ?? []} />
+          <DepotClient key={order.id} token={token} orderId={order.id} lang={lang} initialPhotos={order.photo_urls ?? []} />
         </div>
       </div>
     </div>

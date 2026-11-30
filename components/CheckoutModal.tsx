@@ -13,7 +13,7 @@ import {
 import { Elements, PaymentElement, ExpressCheckoutElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { useCurrency } from "@/components/CurrencyProvider";
 import { useLocale, useTranslations } from "next-intl";
-import { mesure, identifier, filmerCaisse } from "@/lib/analytics";
+import { contexteCaisse, mesure, filmerCaisse } from "@/lib/analytics";
 import { MESURES } from "@/lib/evenementsMesure";
 import { enCentimes, mesurerPixelChatgpt } from "@/lib/pixelChatgpt";
 import { COUNTRIES, getCallingCode } from "@/lib/countries";
@@ -34,6 +34,7 @@ const labelClass = "champ-etiquette";
 
 /* ─── Types ───────────────────────────────────────────────────────── */
 interface OrderConfig {
+  checkoutId?: string;
   /** Visuel du produit, montre dans le recapitulatif tant qu'aucune photo n'est envoyee. */
   imageProduit?: string;
   format: "portrait" | "fullbody";
@@ -69,6 +70,17 @@ const PAYS_HORS_STRIPE = new Set(["CU", "VI", "MP", "AS"]);
 /** Message lisible d'une erreur attrapee, quelle que soit sa forme. */
 function messageErreur(err: unknown): string {
   return err instanceof Error && err.message ? err.message : "Une erreur technique est survenue.";
+}
+
+function mesurerErreurCaisse(config: OrderConfig, step: "prepare" | "validate" | "create_order" | "confirm", code: string, method?: string, status?: number) {
+  mesure(MESURES.erreurCaisse, {
+    checkout_id: config.checkoutId,
+    style: config.style,
+    step,
+    method,
+    code: /^[a-z0-9_]{1,80}$/.test(code) ? code : "unknown",
+    http_status: status,
+  });
 }
 
 /** Langue de la page en cours. La page de succes vit hors de [locale] :
@@ -144,6 +156,7 @@ async function insererCommandeEnAttente(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       paymentIntentId,
+      ...contexteCaisse(orderConfig.checkoutId),
       origine: lireOrigine(),
       email: formData.email,
       firstName: formData.firstName,
@@ -286,6 +299,7 @@ function ExpressEtape1({
     }
     setError("");
     mesure(MESURES.paiementLance, {
+      checkout_id: orderConfig.checkoutId,
       method: "express_etape1",
       wallet: event.expressPaymentType,
       value: orderConfig.total,
@@ -297,6 +311,7 @@ function ExpressEtape1({
       // Ne devrait pas arriver avec `emailRequired` : sans e-mail, la commande
       // ne pourrait ni etre confirmee ni livree.
       event.paymentFailed({ reason: "fail" });
+      mesurerErreurCaisse(orderConfig, "validate", "invalid_email", "express_etape1");
       setError(t("errorValidEmail"));
       return;
     }
@@ -323,13 +338,12 @@ function ExpressEtape1({
       occasion,
     };
 
-    // Meme identifiant que la mesure serveur : recolle la session a l'achat.
-    identifier(email, { locale: langueCourante(), derniere_commande_style: orderConfig.style });
-
+    let etape: "create_order" | "confirm" = "create_order";
     try {
       // Avant la confirmation : la redirection fait perdre le contexte JS.
       await insererCommandeEnAttente(clientSecret, formData, orderConfig);
 
+      etape = "confirm";
       const { error: stripeError } = await stripe.confirmPayment({
         elements,
         clientSecret,
@@ -338,11 +352,7 @@ function ExpressEtape1({
 
       // Arriver ici veut dire que la redirection n'a pas eu lieu.
       if (stripeError) {
-        mesure(MESURES.paiementEchoue, {
-          method: "express_etape1",
-          error: stripeError.message,
-          style: orderConfig.style,
-        });
+        mesurerErreurCaisse(orderConfig, "confirm", stripeError.code ?? stripeError.type, "express_etape1");
         setError(stripeError.message || t("errorTechnical"));
       } else {
         window.location.href = `/success?payment_intent=${idPaymentIntent(clientSecret)}&lang=${langueCourante()}`;
@@ -350,6 +360,7 @@ function ExpressEtape1({
     } catch (err) {
       // Ferme la feuille du portefeuille : sinon elle tourne jusqu'au delai.
       event.paymentFailed({ reason: "fail" });
+      mesurerErreurCaisse(orderConfig, etape, "request_failed", "express_etape1");
       setError(messageErreur(err));
     }
   };
@@ -439,21 +450,25 @@ function PaymentForm({
 
     setLoading(true);
     setError("");
-    mesure(MESURES.paiementLance, { method: "card", value: orderConfig.total, style: orderConfig.style });
+    mesure(MESURES.paiementLance, { checkout_id: orderConfig.checkoutId, method: "card", value: orderConfig.total, style: orderConfig.style });
 
+    let etape: "validate" | "create_order" | "confirm" = "validate";
     try {
       // 1. Validate elements
       const { error: submitError } = await elements.submit();
       if (submitError) {
         console.error("[CARD] validation refusee :", submitError.type, submitError.code ?? "");
+        mesurerErreurCaisse(orderConfig, "validate", submitError.code ?? submitError.type, "card");
         setError(submitError.message || "Erreur de validation.");
         return;
       }
 
       // 2. Insert PENDING order
+      etape = "create_order";
       await insertPendingOrder();
 
       // 3. Confirm payment
+      etape = "confirm";
       const successUrl = `${window.location.origin}/success?lang=${langueCourante()}`;
 
       const { error: stripeError, paymentIntent } = await stripe.confirmPayment({
@@ -464,7 +479,7 @@ function PaymentForm({
 
       if (stripeError) {
         console.error("[CARD] paiement refuse :", stripeError.type, stripeError.code ?? "");
-        mesure(MESURES.paiementEchoue, { method: "card", error: stripeError.message, style: orderConfig.style });
+        mesurerErreurCaisse(orderConfig, "confirm", stripeError.code ?? stripeError.type, "card");
         setError(stripeError.message || "Erreur de paiement.");
       } else if (paymentIntent) {
         // Payment succeeded inline — manually redirect
@@ -474,6 +489,7 @@ function PaymentForm({
       // Ni erreur ni PaymentIntent : Stripe a deja redirige vers la page de succes.
     } catch (err) {
       console.error("[CARD] erreur inattendue :", err instanceof Error ? err.name : "inconnue");
+      mesurerErreurCaisse(orderConfig, etape, "request_failed", "card");
       setError(messageErreur(err));
     } finally {
       setLoading(false);
@@ -489,14 +505,16 @@ function PaymentForm({
 
     setLoading(true);
     setError("");
-    mesure(MESURES.paiementLance, { method: "express", value: orderConfig.total, style: orderConfig.style });
+    mesure(MESURES.paiementLance, { checkout_id: orderConfig.checkoutId, method: "express", value: orderConfig.total, style: orderConfig.style });
 
+    let etape: "create_order" | "confirm" = "create_order";
     try {
       // 1. Do NOT call elements.submit() — the wallet already submitted
       // 2. Insert PENDING order BEFORE confirming (redirect will lose JS context)
       await insertPendingOrder();
 
       // 3. Confirm — no redirect option = defaults to "always"
+      etape = "confirm";
       const successUrl = `${window.location.origin}/success?lang=${langueCourante()}`;
 
       const { error: stripeError } = await stripe.confirmPayment({
@@ -507,7 +525,7 @@ function PaymentForm({
       // If we reach here, there was an error (redirect didn't happen)
       if (stripeError) {
         console.error("[EXPRESS] paiement refuse :", stripeError.type, stripeError.code ?? "");
-        mesure(MESURES.paiementEchoue, { method: "express", error: stripeError.message, style: orderConfig.style });
+        mesurerErreurCaisse(orderConfig, "confirm", stripeError.code ?? stripeError.type, "express");
         setError(stripeError.message || "Erreur de paiement.");
       } else {
         // Fallback: shouldn't happen but just in case
@@ -516,6 +534,7 @@ function PaymentForm({
       }
     } catch (err) {
       console.error("[EXPRESS] erreur inattendue :", err instanceof Error ? err.name : "inconnue");
+      mesurerErreurCaisse(orderConfig, etape, "request_failed", "express");
       setError(messageErreur(err));
     } finally {
       setLoading(false);
@@ -577,10 +596,10 @@ function PaymentForm({
           </div>
           <PaymentElement
             onReady={() =>
-              mesure(MESURES.formulairePaiementPret, { context: "portrait", load_ms: Date.now() - monteLe })
+              mesure(MESURES.formulairePaiementPret, { checkout_id: orderConfig.checkoutId, context: "portrait", load_ms: Date.now() - monteLe })
             }
             onLoadError={(e) =>
-              mesure(MESURES.formulairePaiementErreur, { context: "portrait", type: e.error?.type ?? null })
+              mesure(MESURES.formulairePaiementErreur, { checkout_id: orderConfig.checkoutId, context: "portrait", type: e.error?.type ?? null })
             }
             options={{
               /* Le formulaire de carte s'ouvre d'emblee. En accordeon replie,
@@ -796,6 +815,7 @@ export default function CheckoutModal({
     const config = configCourante.current;
     filmerCaisse();
     mesure(MESURES.caisseOuverte, {
+      checkout_id: config.checkoutId,
       style: config.style,
       value: config.total,
       format: config.format,
@@ -832,6 +852,7 @@ export default function CheckoutModal({
   const fermer = useCallback(() => {
     if (etapeCourante.current !== "success") {
       mesure(MESURES.caisseAbandonnee, {
+        checkout_id: orderConfig.checkoutId,
         step: etapeCourante.current,
         style: orderConfig.style,
         value: orderConfig.total,
@@ -839,7 +860,7 @@ export default function CheckoutModal({
       });
     }
     onClose();
-  }, [onClose, orderConfig.style, orderConfig.total, orderConfig.printOption]);
+  }, [onClose, orderConfig.checkoutId, orderConfig.style, orderConfig.total, orderConfig.printOption]);
 
   /* Retour du telephone = fermer la caisse, quelle que soit l'etape : il
      ramenait a la page precedente et faisait perdre toute la configuration. */
@@ -938,11 +959,12 @@ export default function CheckoutModal({
         lang: locale,
       }),
     })
-      .then((r) => r.json())
-      .then((data) => {
+      .then(async (r) => ({ data: await r.json().catch(() => null), status: r.status, ok: r.ok }))
+      .then(({ data, status, ok }) => {
         if (numero !== numeroRequete.current) return false;
-        if (!data.clientSecret) {
+        if (!ok || !data?.clientSecret) {
           signaturePreparee.current = "";
+          mesurerErreurCaisse(orderConfig, "prepare", ok ? "missing_intent" : "http", undefined, status);
           return false;
         }
         /* On retient le code que le serveur a REELLEMENT accorde, pas celui
@@ -972,7 +994,10 @@ export default function CheckoutModal({
         return true;
       })
       .catch(() => {
-        if (numero === numeroRequete.current) signaturePreparee.current = "";
+        if (numero === numeroRequete.current) {
+          signaturePreparee.current = "";
+          mesurerErreurCaisse(orderConfig, "prepare", "request_failed");
+        }
         return false;
       });
   };
@@ -1083,20 +1108,8 @@ export default function CheckoutModal({
       return;
     }
 
-    /* Premier moment ou le visiteur cesse d'etre anonyme.
-       Sans cet appel, `person_profiles: "identified_only"` ne cree jamais de
-       profil : la session qui achete et celle qui avait regarde la fiche la
-       veille restent deux inconnus, et l'entonnoir « vue produit → achat » ne
-       se ferme jamais au-dela d'une seule visite. L'adresse sert d'identifiant
-       — c'est la meme cle que celle employee par la mesure serveur, ce qui
-       recolle les deux moities du parcours. */
-    identifier(email, {
-      locale: typeof document !== "undefined" ? document.documentElement.lang : undefined,
-      currency,
-      derniere_commande_style: orderConfig.style,
-    });
-
     mesure(MESURES.coordonneesValidees, {
+      checkout_id: orderConfig.checkoutId,
       style: orderConfig.style,
       value: orderConfig.total,
       is_digital: isDigital,

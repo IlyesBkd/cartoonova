@@ -174,6 +174,9 @@ async function mesurerAchat(order: DbOrder, source: "webhook" | "page_succes"): 
     proprietes: {
       order_id: order.id,
       transaction_id: order.payment_intent_id,
+      checkout_id: opts.checkoutId,
+      $session_id: opts.checkoutSessionId,
+      locale: langueCommande(order),
       value: montant,
       currency: order.currency,
       /* Somme sur une base unique : neuf devises circulent, et les additionner

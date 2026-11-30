@@ -99,7 +99,7 @@ export function useProductTracking(config: ProductConfig) {
 
   const trackPhotoUploadStarted = useCallback(
     (photoCount: number) => {
-      mesure(MESURES.envoiPhotoDemarre, { ...base(), photo_count: photoCount });
+      mesure(MESURES.envoiPhotoDemarre, { ...base(), file_count: photoCount, stage: "product" });
     },
     [base]
   );
@@ -108,7 +108,8 @@ export function useProductTracking(config: ProductConfig) {
     (photoCount: number = 1, dureeMs?: number) => {
       mesure(MESURES.photoEnvoyee, {
         ...base(),
-        photo_count: photoCount,
+        file_count: photoCount,
+        stage: "product",
         duration_ms: dureeMs ?? null,
       });
     },
@@ -117,7 +118,7 @@ export function useProductTracking(config: ProductConfig) {
 
   const trackPhotoUploadFailed = useCallback(
     (raison: string) => {
-      mesure(MESURES.envoiPhotoEchoue, { ...base(), reason: raison });
+      mesure(MESURES.envoiPhotoEchoue, { ...base(), reason: raison, stage: "product", step: "upload" });
     },
     [base]
   );
@@ -125,18 +126,19 @@ export function useProductTracking(config: ProductConfig) {
   /** Clic sur le bouton d'achat. La barre collante est un ajout recent : sans
       cette distinction, rien ne dit si elle sert. */
   const trackBuyClicked = useCallback(
-    (emplacement: "principal" | "barre_collante", value: number, currency: string) => {
-      mesure(MESURES.achatClique, { ...base(), placement: emplacement, value, currency });
+    (emplacement: "principal" | "barre_collante", value: number, currency: string, checkoutId?: string) => {
+      mesure(MESURES.achatClique, { ...base(), placement: emplacement, value, currency, checkout_id: checkoutId });
     },
     [base]
   );
 
   const trackCheckoutStarted = useCallback(
-    (value: number, currency: string, selectedOptions: SelectedOptions) => {
+    (value: number, currency: string, selectedOptions: SelectedOptions, checkoutId?: string) => {
       mesure(MESURES.caisseDemarree, {
         ...base(),
         value,
         currency,
+        checkout_id: checkoutId,
         ...aplatirOptions(selectedOptions),
       });
     },

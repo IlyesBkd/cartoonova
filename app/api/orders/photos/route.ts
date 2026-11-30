@@ -7,6 +7,7 @@ import { validatePhotoOwnership } from "@/lib/photoOwnership";
 import { parsePhotoUrls, photosInvalides } from "@/lib/orderPhotos";
 import { mesureServeur } from "@/lib/analyticsServeur";
 import { MESURES } from "@/lib/evenementsMesure";
+import { langueCommande } from "@/lib/email-i18n";
 import { alerteDiscord, COULEUR_SOLEIL } from "@/lib/discord";
 import { signalerPanne } from "@/lib/alerteServeur";
 
@@ -63,7 +64,9 @@ export async function POST(req: NextRequest) {
 
     const result = await enregistrerPhotosCommande(orderId, photos, operation, expectedPhotos);
     const apres = result.order;
-    if (!result.changed) return NextResponse.json({ ok: true, photos: apres.photo_urls.length, photoUrls: apres.photo_urls });
+    if (!result.changed || operation === "remove") {
+      return NextResponse.json({ ok: true, photos: apres.photo_urls.length, photoUrls: apres.photo_urls });
+    }
 
     /* Le premier depot est ce qui debloque l'illustrateur : il merite une
        notification, au meme titre qu'une commande. Les depots suivants — le
@@ -86,7 +89,11 @@ export async function POST(req: NextRequest) {
       identifiant: apres.customer_email,
       proprietes: {
         order_id: orderId,
-        photo_count: photos.length,
+        file_count: photos.length,
+        total_files: apres.photo_urls.length,
+        locale: langueCommande(apres),
+        stage: "post_payment",
+        operation,
         premier_depot: premierDepot,
         /* Combien de temps le client a mis a revenir. C'est ce chiffre qui
            dira si la relance a J+1 est trop tot, trop tard, ou inutile. */

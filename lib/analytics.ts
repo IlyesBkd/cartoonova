@@ -277,6 +277,27 @@ export function mesure(nom: NomEvenement, proprietes?: Record<string, unknown>):
   void client().then((posthog) => posthog?.capture(nom, proprietesMesure(proprietes)));
 }
 
+function mesureCaisseAutorisee(): boolean {
+  return typeof window !== "undefined" &&
+    lireChoixMesure() === "granted" &&
+    !traficInterne() &&
+    navigator.doNotTrack !== "1" &&
+    navigator.doNotTrack !== "yes";
+}
+
+export function creerIdentifiantCaisse(): string | undefined {
+  if (mesureCaisseAutorisee()) return globalThis.crypto?.randomUUID?.();
+}
+
+export function contexteCaisse(checkoutId?: string): { checkoutId?: string; checkoutSessionId?: string } {
+  if (!checkoutId || !mesureCaisseAutorisee()) return {};
+  try {
+    return { checkoutId, checkoutSessionId: sdkActif?.get_session_id() || undefined };
+  } catch {
+    return { checkoutId };
+  }
+}
+
 /**
  * Proprietes jointes a tous les evenements suivants — langue, devise, pays.
  *

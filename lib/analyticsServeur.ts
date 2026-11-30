@@ -88,7 +88,9 @@ export async function mesureServeur(
   {
     identifiant,
     proprietes,
-  }: { identifiant: string; proprietes?: Record<string, unknown> }
+    uuid,
+    timestamp,
+  }: { identifiant: string; proprietes?: Record<string, unknown>; uuid?: string; timestamp?: Date }
 ): Promise<void> {
   if (estAdresseDeTest(identifiant)) return;
   const posthog = obtenirClient();
@@ -99,6 +101,8 @@ export async function mesureServeur(
       distinctId: identiteMesure(identifiant),
       event: nom,
       properties: proprietesMesure(proprietes),
+      uuid,
+      timestamp,
       /* Sans cela PostHog resout l'IP de l'appelant — celle du datacentre
          Vercel — et chaque commande semblerait venir de Francfort. Le pays
          reel du client est deja porte par `detected_country`. */

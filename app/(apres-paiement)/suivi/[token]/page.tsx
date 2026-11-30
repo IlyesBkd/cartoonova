@@ -94,6 +94,7 @@ export default async function SuiviPage({
     identifiant: order.customer_email,
     proprietes: {
       order_id: order.id,
+      locale: lang,
       etape: courante,
       status: order.status,
       detected_country: order.detected_country ?? null,

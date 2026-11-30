@@ -1,4 +1,5 @@
 import { diagnosticJournal } from "@/lib/confidentialiteMesure";
+import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { getOrderByPaymentId, forcerStatutCommande } from "@/lib/db";
@@ -9,6 +10,7 @@ import { MESURES } from "@/lib/evenementsMesure";
 import { toEUR } from "@/lib/currency";
 import { alerteDiscord, COULEUR_ALERTE, COULEUR_ATTENTION } from "@/lib/discord";
 import { signalerPanne } from "@/lib/alerteServeur";
+import { langueCommande } from "@/lib/email-i18n";
 
 /**
  * Webhook Stripe.
@@ -73,7 +75,7 @@ export async function POST(req: NextRequest) {
         return await surPaiementReussi(evenement.data.object);
 
       case "payment_intent.payment_failed":
-        return await surPaiementEchoue(evenement.data.object);
+        return await surPaiementEchoue(evenement.data.object, evenement.id, evenement.created);
 
       case "charge.refunded":
         return await surRemboursement(evenement.data.object);
@@ -149,17 +151,22 @@ async function surPaiementReussi(pi: Stripe.PaymentIntent): Promise<NextResponse
 
 /* ═══ paiement echoue ═════════════════════════════════════════════════ */
 
-async function surPaiementEchoue(pi: Stripe.PaymentIntent): Promise<NextResponse> {
+async function surPaiementEchoue(pi: Stripe.PaymentIntent, eventId: string, created: number): Promise<NextResponse> {
   const order = await getOrderByPaymentId(pi.id);
 
-  /* Mesure cote serveur du refus bancaire. Le navigateur en emettait deja un,
-     mais seulement quand il etait encore la pour le faire — et un refus
-     survenu apres une redirection lui echappait entierement. */
+  // Stripe peut rejouer la même livraison, même un autre jour.
+  const hash = createHash("sha256").update(eventId).digest("hex");
+  const uuid = `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
   await mesureServeur(MESURES.paiementEchoue, {
     identifiant: order?.customer_email ?? pi.receipt_email ?? pi.id,
+    uuid,
+    timestamp: new Date(created * 1000),
     proprietes: {
       transaction_id: pi.id,
       order_id: order?.id ?? null,
+      checkout_id: order?.options.checkoutId,
+      $session_id: order?.options.checkoutSessionId,
+      locale: order ? langueCommande(order) : undefined,
       value: pi.amount / 100,
       currency: pi.currency.toUpperCase(),
       /* Le code de refus de la banque : `insufficient_funds`,

@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useTranslations, useLocale } from "next-intl";
 import { traduireDecor } from "@/lib/decorsTraduits";
 import { codeEchecPhoto, messageEchecPhoto, PHOTO_ACCEPT, PHOTO_MAX_MIB, uploadImage } from "@/lib/uploadClient";
+import { creerIdentifiantCaisse } from "@/lib/analytics";
 import PhotoPrivacyNotice from "@/components/PhotoPrivacyNotice";
 import dynamic from "next/dynamic";
 
@@ -228,6 +229,7 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
   const texteAvecPrix = (texte: string) => montantEditorial ? actualiserPrixEditorial(texte, montantEditorial) : texte;
   const messagesPrix = PRICE_MESSAGES[locale] ?? PRICE_MESSAGES.en;
   const [caisseOuverte, setCaisseOuverte] = useState(false);
+  const [checkoutId, setCheckoutId] = useState<string>();
   // Un composant dynamique ferme charge encore ses dependances s'il est monte.
   // Apres la premiere ouverture, conserver le montage preserve le brouillon.
   const [caisseDemandee, setCaisseDemandee] = useState(false);
@@ -390,7 +392,7 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
             code === "format" ? "photoInvalidFormat" : code === "quota" ? "photoQuota" : "photoConnection",
           ));
           setEchecsPhoto(echecs => [...echecs, { fichier, erreur: message, relancable: !conseil && code === "network" }]);
-          trackPhotoUploadFailed(erreur instanceof Error ? erreur.message : "inconnue");
+          trackPhotoUploadFailed(code);
         }
       }
       if (reussis) trackPhotoUploaded(reussis, Date.now() - debut);
@@ -470,8 +472,10 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
      client atteignait le formulaire de carte bancaire. On l'arrete ici, en le
      ramenant a l'etape d'envoi plutot qu'en lui opposant un simple refus. */
   const ouvrirCaisse = (emplacement: "principal" | "barre_collante" = "principal") => {
-    if (!prix || !devisePrete || depotActif.current) return;
-    trackBuyClicked(emplacement, total, currency);
+    if (!prix || !devisePrete || depotActif.current || caisseOuverte) return;
+    const id = creerIdentifiantCaisse();
+    setCheckoutId(id);
+    trackBuyClicked(emplacement, total, currency, id);
 
     /* La caisse s'ouvre desormais sans photo. Le refus qui se trouvait ici
        arretait sept visiteurs sur dix : sur trente jours, dix personnes
@@ -490,7 +494,7 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
       animals: animaux,
       background: aDesDecors ? donnees.decors[decor].cle : "default",
       printOption: supportChoisi?.libelle ?? "digital",
-    });
+    }, id);
     setCaisseDemandee(true);
     setCaisseOuverte(true);
   };
@@ -1555,6 +1559,7 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
         <CheckoutModal
           open={caisseOuverte}
           orderConfig={{
+            checkoutId,
             format: cadrage,
             people: personnes,
             animals: animaux,

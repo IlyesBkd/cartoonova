@@ -2,7 +2,7 @@
 import { storageDisplayUrl } from "@/lib/storageDisplay";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { messageEchecPhoto, uploadImage } from "@/lib/uploadClient";
+import { codeEchecPhoto, messageEchecPhoto, uploadImage } from "@/lib/uploadClient";
 import PhotoPrivacyNotice from "@/components/PhotoPrivacyNotice";
 import { depotPhotosPage, type Lang } from "@/lib/email-i18n";
 import { clientActionCopy } from "@/lib/i18n/clientActions";
@@ -11,8 +11,9 @@ import { MAX_PHOTOS } from "@/lib/orderPhotos";
 import { mesure } from "@/lib/analytics";
 import { MESURES } from "@/lib/evenementsMesure";
 
-function VignetteLocale({ file }: { file: File }) {
+function VignetteLocale({ file, termine }: { file: File; termine: (visible: boolean) => void }) {
   const [illisible, setIllisible] = useState(false);
+  const mesureFaite = useRef(false);
   const attacher = useCallback((image: HTMLImageElement | null) => {
     if (!image) return;
     const url = URL.createObjectURL(file);
@@ -23,7 +24,16 @@ function VignetteLocale({ file }: { file: File }) {
 
   if (illisible) return <span className={`${style} grid place-items-center overflow-hidden break-all p-1 text-xs`}>{file.name}</span>;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img ref={attacher} alt="" className={`${style} object-cover`} onError={() => setIllisible(true)} />;
+  return <img ref={attacher} alt="" className={`${style} object-cover`} onLoad={() => {
+    if (mesureFaite.current) return;
+    mesureFaite.current = true;
+    termine(true);
+  }} onError={() => {
+    setIllisible(true);
+    if (mesureFaite.current) return;
+    mesureFaite.current = true;
+    termine(false);
+  }} />;
 }
 
 /**
@@ -35,7 +45,7 @@ function VignetteLocale({ file }: { file: File }) {
  * suit : la liste d'URL est confiee a `/api/orders/photos`, qui la rattache a
  * la commande grace au jeton signe du lien.
  */
-export default function DepotClient({ token, lang, initialPhotos = [] }: { token: string; lang: Lang; initialPhotos?: string[] }) {
+export default function DepotClient({ token, orderId, lang, initialPhotos = [] }: { token: string; orderId: string; lang: Lang; initialPhotos?: string[] }) {
   const t = depotPhotosPage[lang];
   const tb = depotBouton[lang];
   const copy = clientActionCopy[lang];
@@ -43,47 +53,81 @@ export default function DepotClient({ token, lang, initialPhotos = [] }: { token
   const [replacement, setReplacement] = useState(false);
   const champFichier = useRef<HTMLInputElement>(null);
 
-  const [photos, setPhotos] = useState<{ url: string; file: File }[]>([]);
+  const [photos, setPhotos] = useState<{ url: string; file: File; vignetteTerminee: (visible: boolean) => void }[]>([]);
   const [envoiEnCours, setEnvoiEnCours] = useState(false);
   const [enregistrement, setEnregistrement] = useState(false);
   const [survol, setSurvol] = useState(false);
   const [erreur, setErreur] = useState("");
   const [termine, setTermine] = useState(false);
+  const ouvertureMesuree = useRef(false);
+  const enCours = useRef(false);
+  const proprietes = () => ({ order_id: orderId, locale: lang, stage: "post_payment" });
 
   /* L'ouverture de la page compte autant que l'envoi : sans elle, on sait
      combien de clients deposent leurs photos, jamais combien ont ouvert le
      lien sans aller au bout. C'est cette difference qui dira si le probleme
      est l'e-mail ou la page. */
   useEffect(() => {
-    mesure(MESURES.depotOuvert, { langue: lang });
-  }, [lang]);
+    if (ouvertureMesuree.current) return;
+    ouvertureMesuree.current = true;
+    mesure(MESURES.depotOuvert, { order_id: orderId, locale: lang, stage: "post_payment" });
+  }, [lang, orderId]);
 
   /* Un tableau plutot que la FileList : celle-ci est vivante, et la remise a
      zero du champ (voir plus bas) la viderait pendant l'envoi. */
   const envoyer = async (fichiers: File[]) => {
-    if (!fichiers.length || envoiEnCours || enregistrement) return;
-    if (photos.length + fichiers.length + (replacement ? 0 : existingPhotos.length) > MAX_PHOTOS) return setErreur(copy.quota);
+    if (!fichiers.length || enCours.current) return;
+    const contexte = proprietes();
+    const file_count = fichiers.length;
+    mesure(MESURES.envoiPhotoDemarre, { ...contexte, file_count });
+    if (photos.length + file_count + (replacement ? 0 : existingPhotos.length) > MAX_PHOTOS) {
+      mesure(MESURES.envoiPhotoEchoue, { ...contexte, file_count, step: "selection", reason: "quota" });
+      setErreur(copy.quota);
+      return;
+    }
+    enCours.current = true;
     setEnvoiEnCours(true);
     setErreur("");
+    const debut = Date.now();
+    const lot: { url: string; file: File }[] = [];
     let fichierEnCours: File | undefined;
     try {
       for (const fichier of fichiers) {
         fichierEnCours = fichier;
         const { url, file } = await uploadImage(fichier, { purpose: "depot", token });
-        setPhotos((p) => [...p, { url, file }]);
+        lot.push({ url, file });
       }
     } catch (erreur) {
       setErreur(messageEchecPhoto(erreur, fichierEnCours, lang) ?? t.error);
+      mesure(MESURES.envoiPhotoEchoue, { ...contexte, file_count, step: "upload", reason: codeEchecPhoto(erreur) });
     } finally {
+      if (lot.length) {
+        mesure(MESURES.photoEnvoyee, { ...contexte, file_count: lot.length, duration_ms: Date.now() - debut });
+        let terminees = 0;
+        let visibles = 0;
+        const vignetteTerminee = (visible: boolean) => {
+          terminees++;
+          if (visible) visibles++;
+          if (terminees !== lot.length) return;
+          if (visibles) mesure(MESURES.apercusPhotosPrets, { ...contexte, file_count: visibles });
+          if (visibles !== terminees) {
+            mesure(MESURES.envoiPhotoEchoue, { ...contexte, file_count: terminees - visibles, step: "preview", reason: "decode" });
+          }
+        };
+        setPhotos((p) => [...p, ...lot.map(photo => ({ ...photo, vignetteTerminee }))]);
+      }
+      enCours.current = false;
       setEnvoiEnCours(false);
     }
   };
 
   const valider = async (operation: "add" | "remove" | "replace" = replacement ? "replace" : "add", selection = photos.map(({ url }) => url)) => {
-    if (!selection.length || enregistrement || envoiEnCours) return;
+    if (!selection.length || enCours.current) return;
     if (operation === "replace" && !window.confirm(copy.confirm)) return;
+    enCours.current = true;
     setEnregistrement(true);
     setErreur("");
+    const contexte = { ...proprietes(), file_count: selection.length, step: "save", operation };
     try {
       const r = await fetch("/api/orders/photos", {
         method: "POST",
@@ -93,20 +137,19 @@ export default function DepotClient({ token, lang, initialPhotos = [] }: { token
       const data = await r.json().catch(() => null);
       if (!r.ok) {
         setErreur(data?.error ?? t.error);
+        mesure(MESURES.envoiPhotoEchoue, { ...contexte, reason: "http", http_status: r.status });
         return;
       }
       if (operation === "remove") {
         setExistingPhotos(data.photoUrls);
         return;
       }
-      /* La mesure part du navigateur ET du serveur : celle-ci dit que le
-         client a vu l'ecran de confirmation, celle du serveur que la commande
-         est reellement debloquee. Les deux ne racontent pas la meme chose. */
-      mesure(MESURES.photosDeposees, { photo_count: photos.length, source: "page_depot" });
       setTermine(true);
     } catch {
       setErreur(t.error);
+      mesure(MESURES.envoiPhotoEchoue, { ...contexte, reason: "network" });
     } finally {
+      enCours.current = false;
       setEnregistrement(false);
     }
   };
@@ -192,7 +235,7 @@ export default function DepotClient({ token, lang, initialPhotos = [] }: { token
 
       {photos.length > 0 && (
         <div className="grid grid-cols-4 gap-2">
-          {photos.map(({ url, file }) => <VignetteLocale key={url} file={file} />)}
+          {photos.map(({ url, file, vignetteTerminee }) => <VignetteLocale key={url} file={file} termine={vignetteTerminee} />)}
         </div>
       )}
 
