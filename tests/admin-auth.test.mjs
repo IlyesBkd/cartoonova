@@ -25,7 +25,7 @@ before(async()=>{
 });
 beforeEach(async()=>{await db`TRUNCATE admin_sessions, admin_login_buckets`;});
 const route=()=>load('app/api/admin/auth/route.ts',{'@/lib/adminAuth':auth()});
-const login=()=>route().POST(new Request('https://admin.invalid/api/admin/auth',{method:'POST',headers:{origin:'https://admin.invalid','content-type':'application/json'},body:JSON.stringify({password:process.env.ADMIN_PASSWORD})}));
+const login=(password=process.env.ADMIN_PASSWORD)=>route().POST(new Request('https://admin.invalid/api/admin/auth',{method:'POST',headers:{origin:'https://admin.invalid','content-type':'application/json'},body:JSON.stringify({password})}));
 after(async()=>{if(db)await db.end({timeout:2});if(started)pg('pg_ctl',['-D',path.join(runtime,'pg'),'-m','fast','-w','stop']);});
 test('password header alone no longer grants access to protected routes',async()=>{
  assert.equal((await auth().refuserSiPasAdmin(req('GET',{'x-admin-password':process.env.ADMIN_PASSWORD})))?.status,401);
@@ -115,9 +115,36 @@ test('production cookies are Secure; using the admin extends the session (12 h i
  }finally{delete process.env.NODE_ENV;}
 });
 test('expired login window permits retries without instance-local resets',async()=>{
- for(let i=0;i<5;i++)await login();assert.equal((await login()).status,429);
+ for(let i=0;i<5;i++)assert.equal((await login('wrong')).status,401);
+ assert.equal((await login()).status,429);
  await db`UPDATE admin_login_buckets SET expires_at=now()-interval '1 second'`;
  assert.equal((await login()).status,204);
+});
+test('parallel successful logins neither consume nor clear the failed-password budget',async()=>{
+ for(let i=0;i<4;i++)assert.equal((await login('wrong')).status,401);
+ const results=await Promise.all(Array.from({length:10},()=>login()));
+ assert.ok(results.every(response=>response.status===204));
+ const buckets=await db`SELECT attempts FROM admin_login_buckets ORDER BY bucket_key`;
+ assert.deepEqual(buckets.map(row=>row.attempts),[4,4]);
+ assert.equal((await login('wrong')).status,401);
+ assert.equal((await login()).status,429);
+});
+test('a concurrent mixture of successful logins and failed guesses cannot race the limit',async()=>{
+ for(let i=0;i<4;i++)assert.equal((await login('wrong')).status,401);
+ const results=await Promise.all(Array.from({length:16},(_,i)=>login(i%2?'wrong':process.env.ADMIN_PASSWORD)));
+ assert.equal(results.filter((r,i)=>i%2 && r.status===401).length,1);
+ assert.ok(results.every((r,i)=>i%2 ? [401,429].includes(r.status) : [204,429].includes(r.status)));
+ assert.equal((await db`SELECT count(*)::int AS n FROM admin_sessions`)[0].n,results.filter(r=>r.status===204).length);
+ assert.equal((await login()).status,429);
+});
+test('a blocked login reports the time left in the longer blocking window without extending it',async()=>{
+ await db`INSERT INTO admin_login_buckets(bucket_key,attempts,expires_at) VALUES
+   ('global',100,now()+interval '60 seconds'),('shared',5,now()+interval '120 seconds')`;
+ const blocked=await login();
+ assert.equal(blocked.status,429);
+ const wait=Number(blocked.headers.get('retry-after'));
+ assert.ok(wait>100 && wait<=120);
+ assert.equal((await db`SELECT count(*)::int AS n FROM admin_sessions`)[0].n,0);
 });
 test('logout revokes the server record so a copied cookie cannot be replayed',async()=>{
  const response=await login();const cookie=response.headers.get('set-cookie').split(';')[0];

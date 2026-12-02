@@ -80,30 +80,32 @@ export async function loginAdmin(req: Request): Promise<NextResponse> {
   // Never trust arbitrary X-Forwarded-For. Invalid/missing trusted ingress
   // deliberately shares one budget, as does every non-Vercel deployment.
   const clientKey = ingressIP && isIP(ingressIP) ? `ip:${hash(ingressIP)}` : "shared";
-  try {
-    const allowed = await withFreshDatabaseClient(db => db.begin(async tx => {
-      // Fixed key order serializes concurrent instances; count every login,
-      // including successes, so parallel guesses cannot race a reset.
-      for (const [key, limit] of [["global", 100], [clientKey, 5]] as const) {
-        const [row] = await tx`INSERT INTO admin_login_buckets (bucket_key, attempts, expires_at)
-          VALUES (${key}, 1, now() + interval '15 minutes')
-          ON CONFLICT (bucket_key) DO UPDATE SET
-            attempts = CASE WHEN admin_login_buckets.expires_at <= now() THEN 1 ELSE LEAST(admin_login_buckets.attempts + 1, ${limit + 1}) END,
-            expires_at = CASE WHEN admin_login_buckets.expires_at <= now() THEN now() + interval '15 minutes' ELSE admin_login_buckets.expires_at END
-          RETURNING attempts`;
-        if (row.attempts > limit) return false;
-      }
-      return true;
-    }));
-    if (!allowed) return NextResponse.json({ error: "Trop de tentatives. Réessayez plus tard." }, { status: 429, headers: { "Retry-After": "900", "Cache-Control": "no-store" } });
-  } catch { return unavailable(); }
   let supplied: unknown;
-  try { supplied = (await req.json()).password; } catch { return denied(); }
-  if (typeof supplied !== "string" || !timingSafeEqual(Buffer.from(hash(supplied), "hex"), Buffer.from(hash(password), "hex"))) return denied();
+  try { supplied = (await req.json())?.password; } catch { /* Malformed credentials consume a failed attempt. */ }
   try {
-    const value = randomBytes(32).toString("hex");
-    await withFreshDatabaseClient(db => db`INSERT INTO admin_sessions (token_hash, credential_hash, expires_at)
-      VALUES (${hash(value)}, ${createHmac("sha256", password).update(value).digest("hex")}, now() + make_interval(hours => ${IDLE_HOURS}))`);
-    return sessionCookie(new NextResponse(null, { status: 204 }), value);
+    return await withFreshDatabaseClient(db => db.begin(async tx => {
+      // Serialize the budget check and its outcome across all app instances, including the first failed login.
+      await tx`SELECT pg_advisory_xact_lock(hashtext('cartoonova.admin_login_buckets'))`;
+      const [window] = await tx`SELECT ceil(extract(epoch FROM max(expires_at) - statement_timestamp()))::int AS retry_after
+        FROM admin_login_buckets WHERE expires_at > statement_timestamp() AND
+        ((bucket_key = 'global' AND attempts >= 100) OR (bucket_key = ${clientKey} AND attempts >= 5))`;
+      if (window.retry_after) {
+        return NextResponse.json({ error: "Trop de tentatives. Réessayez plus tard." }, {
+          status: 429, headers: { "Retry-After": String(window.retry_after), "Cache-Control": "no-store" },
+        });
+      }
+      if (typeof supplied !== "string" || !timingSafeEqual(Buffer.from(hash(supplied), "hex"), Buffer.from(hash(password), "hex"))) {
+        await tx`INSERT INTO admin_login_buckets (bucket_key, attempts, expires_at)
+          VALUES ('global', 1, statement_timestamp() + interval '15 minutes'), (${clientKey}, 1, statement_timestamp() + interval '15 minutes')
+          ON CONFLICT (bucket_key) DO UPDATE SET
+            attempts = CASE WHEN admin_login_buckets.expires_at <= statement_timestamp() THEN 1 ELSE admin_login_buckets.attempts + 1 END,
+            expires_at = CASE WHEN admin_login_buckets.expires_at <= statement_timestamp() THEN EXCLUDED.expires_at ELSE admin_login_buckets.expires_at END`;
+        return denied();
+      }
+      const value = randomBytes(32).toString("hex");
+      await tx`INSERT INTO admin_sessions (token_hash, credential_hash, expires_at)
+        VALUES (${hash(value)}, ${createHmac("sha256", password).update(value).digest("hex")}, now() + make_interval(hours => ${IDLE_HOURS}))`;
+      return sessionCookie(new NextResponse(null, { status: 204 }), value);
+    }));
   } catch { return unavailable(); }
 }
