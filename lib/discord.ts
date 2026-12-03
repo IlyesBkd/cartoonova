@@ -1,19 +1,5 @@
 import { diagnosticErreur, texteMesure } from "@/lib/confidentialiteMesure";
 
-/**
- * Notifications Discord.
- *
- * Le meme bloc `fetch` vers `DISCORD_WEBHOOK_URL` etait recopie a quatre
- * endroits. Il est regroupe ici pour les appelants qui en ont besoin
- * maintenant — la finalisation de commande et le webhook Stripe. Les trois
- * copies restantes (bulle d'aide, confirmation de poster, synchronisation
- * IMAP) fonctionnent et n'ont pas ete touchees : les migrer aurait melange
- * deux sujets dans le meme changement.
- *
- * Aucun appel ne doit jamais faire echouer ce qu'il accompagne : une commande
- * payee ne se perd pas parce que Discord ne repond pas.
- */
-
 export interface ChampDiscord {
   name: string;
   value: string;
@@ -35,29 +21,87 @@ export const COULEUR_ALERTE = 15158332;
 /** Orange, pour ce qui merite un oeil sans etre urgent. */
 export const COULEUR_ATTENTION = 16750848;
 
-export async function alerteDiscord(message: MessageDiscord): Promise<void> {
-  try {
-    const url = process.env.DISCORD_WEBHOOK_URL;
-    if (!url) return;
+// Ne jamais transmettre de texte libre (titre dynamique, champ ou pied de page).
+const titresTelegram = new Set([
+  ...["", "⚡ EXPRESS 24H — "].flatMap(prefix => [
+    prefix + "🎉 NOUVELLE COMMANDE REÇUE !", prefix + "🎉 NOUVELLE COMMANDE — ❓ LE CLIENT POSE UNE QUESTION",
+  ]),
+  "📸 PHOTOS REÇUES — la commande peut partir en dessin", "📋 À FAIRE SUR LES COMMANDES",
+  "⏳ COMMANDE BLOQUÉE — photos jamais envoyées", "🚨 PAIEMENT SANS COMMANDE",
+  "↩️ Remboursement partiel", "↩️ Remboursement", "⚠️ CONTESTATION BANCAIRE — À TRAITER",
+  "📭 E-mail refusé : le client ne l'a pas reçu", "🚫 E-mail signalé comme spam", "⏳ E-mail retardé",
+  "Veille des taches — tout tourne",
+  "✅ Client a confirmé son portrait !", "✏️ Client demande une modification",
+  "🔄 Client a modifié sa réponse : portrait confirmé", "🔄 Client a modifié sa réponse : modification demandée",
+  "⭐ Avis a traiter", "⭐ Avis en attente de moderation", "⚠️ Vigie Cartoonova", "✅ Vigie Cartoonova — hebdo",
+]);
 
-    await fetch(url, {
+function titreTelegram(titre: string): string {
+  if (titresTelegram.has(titre)) return titre;
+  if (titre.startsWith("⚠️ Panne :")) return "⚠️ Panne serveur";
+  if (titre.startsWith("⏰ ")) return "⏰ Retouches sans réponse";
+  if (titre.startsWith("Veille des taches —")) return "Veille des tâches : anomalie";
+  return "Notification Cartoonova";
+}
+
+async function notifierTelegram(titre: string, reference?: string): Promise<void> {
+  const token = process.env.CARTOONOVA_NOTIFY_TELEGRAM_TOKEN;
+  const chat = process.env.CARTOONOVA_NOTIFY_TELEGRAM_CHAT_ID;
+  if (!token || chat !== "5303154438") return;
+  try {
+    const libelle = titreTelegram(titre);
+    const ref = reference?.match(/^#?([a-f0-9]{8})$/i)?.[1];
+    const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: "POST",
+      redirect: "error",
+      signal: AbortSignal.timeout(2000),
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        embeds: [
-          {
-            title: texteMesure(message.titre),
-            color: message.couleur,
-            fields: message.champs
-              .filter(champ => !/email|e-mail|photo|token|jeton|secret|adresse/i.test(champ.name))
-              .map(champ => ({ ...champ, name: texteMesure(champ.name), value: texteMesure(champ.value) })),
-            footer: { text: texteMesure(message.piedDePage ?? "Cartoonova") },
-            timestamp: new Date().toISOString(),
-          },
-        ],
-      }),
+      body: JSON.stringify({ chat_id: chat, text: ref ? `${libelle} · #${ref}` : libelle }),
     });
+    if (!response.ok) console.warn("[telegram] notification refusée", response.status);
+  } catch {
+    // L'erreur réseau peut contenir l'URL avec le jeton du bot.
+    console.warn("[telegram] notification impossible");
+  }
+}
+
+interface EmbedDiscord {
+  title: string;
+  color: number;
+  description?: string;
+  fields?: ChampDiscord[];
+  footer?: { text: string };
+}
+
+/** Les trois routes historiques fournissent leur embed Discord déjà formaté. */
+type Notification = MessageDiscord | { embed: EmbedDiscord; reference?: string };
+
+export async function alerteDiscord(message: Notification): Promise<void> {
+  try {
+    const embed = "embed" in message ? message.embed : {
+      title: texteMesure(message.titre),
+      color: message.couleur,
+      fields: message.champs
+        .filter(champ => !/email|e-mail|photo|token|jeton|secret|adresse/i.test(champ.name))
+        .map(champ => ({ ...champ, name: texteMesure(champ.name), value: texteMesure(champ.value) })),
+      footer: { text: texteMesure(message.piedDePage ?? "Cartoonova") },
+    };
+    const ref = "embed" in message ? message.reference : message.champs.find(c =>
+      ["📦 Numéro", "📦 Commande", "Commande"].includes(c.name))?.value;
+    const titre = "embed" in message ? message.embed.title : message.titre;
+    const [, discord] = await Promise.allSettled([notifierTelegram(titre, ref), envoyerDiscord(embed)]);
+    if (discord.status === "rejected") throw discord.reason;
   } catch (erreur) {
     console.error("[discord] notification impossible:", diagnosticErreur(erreur));
   }
+}
+
+async function envoyerDiscord(embed: EmbedDiscord): Promise<void> {
+  const url = process.env.DISCORD_WEBHOOK_URL;
+  if (!url) return;
+  await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ embeds: [{ ...embed, timestamp: new Date().toISOString() }] }),
+  });
 }

@@ -35,10 +35,12 @@ function assertPrivateFree(value) {
 }
 
 test('confirm-poster Discord notification sends only operational status/counts, not customer content', async () => {
-  const { api, wire, logs } = routeModule('app/api/orders/confirm-poster/route.ts', {}, 'exports.notify = sendDiscordNotification;');
+  const transport = routeModule('lib/discord.ts');
+  const { wire, logs } = transport;
+  const { api, logs: routeLogs } = routeModule('app/api/orders/confirm-poster/route.ts', { '@/lib/discord': transport.api }, 'exports.notify = sendDiscordNotification;');
   await api.notify({ id: 'synthetic-order', customer_email: privateValues[0], status: 'changes_requested', note: raw, photos: ['https://blob.invalid/CAPABILITY_private_123'], support: 'Poster', rang: 2 });
   assert.equal(wire.length, 1);
-  assertPrivateFree({ wire, logs });
+  assertPrivateFree({ wire, logs, routeLogs });
   assert.match(JSON.stringify(wire), /synthet/);
   saveCapture('confirm-poster-safe-discord', { wire, logs });
 });

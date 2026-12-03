@@ -72,6 +72,7 @@ for (const lang of copy.LANGS) for (const route of routes) test(`${route}/${lang
     '@/lib/orderPhotos': { parsePhotoUrls: () => [], photosInvalides: () => false },
     '@/lib/supportCommande': { libelleSupportCourt: () => 'Poster' },
     '@/lib/retouches': { nombreRetouches: async () => 1 },
+    '@/lib/discord': { alerteDiscord: async () => {} },
     '@/lib/alerteServeur': { signalerPanne: async () => assert.fail('Unexpected server error') },
   };
   // Block all accidental network access, even if a future dependency bypasses the loader.

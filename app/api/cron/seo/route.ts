@@ -1,3 +1,4 @@
+import { alerteDiscord } from "@/lib/discord";
 import { NextRequest, NextResponse } from "next/server";
 import { SITE_URL } from "@/lib/site";
 import { locales } from "@/i18n/config";
@@ -176,24 +177,8 @@ async function verifierBlog(): Promise<Verification> {
 /* ─── Rapport ───────────────────────────────────────────────────────────── */
 
 async function previenirDiscord(titre: string, lignes: string[], alerte: boolean): Promise<void> {
-  const url = process.env.DISCORD_WEBHOOK_URL;
-  if (!url) return;
-
-  await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      embeds: [
-        {
-          title: titre,
-          description: lignes.join("\n"),
-          color: alerte ? 0xdc2626 : 0x16a34a,
-          timestamp: new Date().toISOString(),
-        },
-      ],
-    }),
-  }).catch(() => {
-    /* Une alerte non delivree ne doit pas faire echouer l'entretien lui-meme. */
+  await alerteDiscord({
+    embed: { title: titre, description: lignes.join("\n"), color: alerte ? 0xdc2626 : 0x16a34a },
   });
 }
 

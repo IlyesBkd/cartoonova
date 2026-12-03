@@ -1,3 +1,4 @@
+import { alerteDiscord } from "@/lib/discord";
 import { emailLayout, emailParagraph, emailButton, emailNotice } from "@/lib/emailTemplate";
 import { ClientActionError } from "@/lib/clientActionError";
 import { MAX_RETOUCHE_NOTE, validRetoucheNote } from "@/lib/retouchePolicy";
@@ -82,9 +83,6 @@ async function sendDiscordNotification(order: {
   modified?: boolean;
 }) {
   try {
-    const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
-    if (!webhookUrl) return;
-
     const isConfirmed = order.status === "confirmed";
     const fields: { name: string; value: string; inline: boolean }[] = [
       { name: "📦 Numéro", value: order.id.slice(0, 8), inline: true },
@@ -101,26 +99,20 @@ async function sendDiscordNotification(order: {
       }
     }
 
-    await fetch(webhookUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        embeds: [
-          {
-            title: isConfirmed
-              ? order.modified
-                ? "🔄 Client a modifié sa réponse : portrait confirmé"
-                : "✅ Client a confirmé son portrait !"
-              : order.modified
-                ? "🔄 Client a modifié sa réponse : modification demandée"
-                : "✏️ Client demande une modification",
-            color: isConfirmed ? 5763719 : 15844367,
-            fields,
-            footer: { text: "Cartoonova • Validation avant impression" },
-            timestamp: new Date().toISOString(),
-          },
-        ],
-      }),
+    await alerteDiscord({
+      reference: order.id.slice(0, 8),
+      embed: {
+        title: isConfirmed
+          ? order.modified
+            ? "🔄 Client a modifié sa réponse : portrait confirmé"
+            : "✅ Client a confirmé son portrait !"
+          : order.modified
+            ? "🔄 Client a modifié sa réponse : modification demandée"
+            : "✏️ Client demande une modification",
+        color: isConfirmed ? 5763719 : 15844367,
+        fields,
+        footer: { text: "Cartoonova • Validation avant impression" },
+      },
     });
   } catch (error) {
     console.error("[CONFIRM-POSTER] Erreur notification Discord:", diagnosticJournal(error));

@@ -1,3 +1,4 @@
+import { alerteDiscord } from "@/lib/discord";
 import { getOrderById } from "@/lib/db";
 import { canReviewOrder } from "@/lib/clientOrderPolicy";
 import { ClientActionError } from "@/lib/clientActionError";
@@ -59,24 +60,10 @@ const AUTEUR_MAX = 60;
 /** En dessous, l'avis merite qu'on previenne avant que le client ne s'en aille. */
 const NOTE_ALERTE = 3;
 
-async function alerterDiscord(titre: string, lignes: string[], rouge: boolean): Promise<void> {
-  const url = process.env.DISCORD_WEBHOOK_URL;
-  if (!url) return;
-  await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      embeds: [
-        {
-          title: titre,
-          description: lignes.join("\n"),
-          color: rouge ? 0xdc2626 : 0x16a34a,
-          timestamp: new Date().toISOString(),
-        },
-      ],
-    }),
-  }).catch(() => {
-    /* Une alerte perdue ne doit pas faire echouer le depot de l'avis. */
+async function alerterDiscord(titre: string, lignes: string[], rouge: boolean, orderId?: string | null): Promise<void> {
+  await alerteDiscord({
+    embed: { title: titre, description: lignes.join("\n"), color: rouge ? 0xdc2626 : 0x16a34a },
+    reference: orderId?.slice(0, 8),
   });
 }
 
@@ -150,7 +137,7 @@ export async function POST(req: NextRequest) {
           texte.slice(0, 400),
           orderId ? `Commande : ${orderId}` : "",
         ].filter(Boolean),
-        true
+        true, orderId
       );
     } else if (resultat.statut === "en_attente") {
       await alerterDiscord("⭐ Avis en attente de moderation", [`${note}/5 — ${auteur}`], false);
