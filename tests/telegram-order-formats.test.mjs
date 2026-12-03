@@ -6,7 +6,8 @@ const commande = { options: {style:'simpson', people:2, animals:1, printKey:'can
 const format = (event, translate) => texteCommandeTelegram({commande,...event}, 'deadbeef', translate);
 test('paid essentials: original amount, IP and first touch, no private fields or last click',async()=>{
   const text = await format({type:'paiement'});
-  assert.match(text,/Express/i);assert.match(text,/72,39\s+CAD/);assert.match(text,/Simpson · 2 personnes · 1 animal · Toile 30×40 cm/);assert.match(text,/France · Google$/);assert.doesNotMatch(text,/seo|private|meta/i);
+  assert.match(text,/Express/i);assert.match(text,/72,39\s+CAD/);assert.match(text,/Simpson · 2 personnes · 1 animal · Toile 30×40 cm/);assert.match(text,/🇫🇷 France · 🔎 Google$/);
+  for (const [referent, expected] of [['google.com','🔎 Google'],['chatgpt.com','🤖 ChatGPT']]) assert.equal((await format({type:'paiement',commande:{...commande,detected_country:'BE',origine:{referent}}})).split('\n').at(-1),`🇧🇪 Belgique · ${expected}`);assert.doesNotMatch(text,/seo|private|meta/i);
   const minimal = await format({type:'paiement', commande:{...commande,options:{people:1,printKey:'digital'},origine:null,detected_country:null}});
   assert.doesNotMatch(minimal,/Express|animal|30×40|Direct/i);assert.match(minimal,/Pays inconnu · Source inconnue$/);
 });

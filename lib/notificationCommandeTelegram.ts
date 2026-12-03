@@ -78,8 +78,11 @@ export async function texteCommandeTelegram(e: EvenementCommande, ref: string, t
     const source = canalUtm ?? (premier?.utm_source && referent === "Direct" ? null : referent);
     const medium = premier?.utm_medium?.toLowerCase();
     const precision = canalUtm && /^(cpc|ppc|paid|paid_search|paid_social)$/.test(medium ?? "") ? " (publicité)" : "";
-    const origine = source ? source + precision : "Source inconnue";
-    return `🎉 Nouvelle commande · #${ref}${opts?.express === true ? " · ⚡ Express 24 h" : ""}\n💰 ${prix}\n${[style, personnes, animaux, support].filter(Boolean).join(" · ")}\n${ip ?? "Pays inconnu"} · ${origine}`;
+    const codePays = o.detected_country ?? "";
+    const paysAffiche = ip && ip !== codePays ? `${String.fromCodePoint(...Array.from(codePays, c => 0x1f1e6 + c.charCodeAt(0) - 65))} ${ip}` : "Pays inconnu";
+    const icones: Record<string, string> = {Google:"🔎", Bing:"🔎", ChatGPT:"🤖", OpenAI:"🤖", Instagram:"📷", Facebook:"📱", Meta:"📱", Pinterest:"📌", Newsletter:"✉️", Direct:"➡️"};
+    const origine = source ? `${icones[source] ?? "🔗"} ${source}${precision}` : "Source inconnue";
+    return `🎉 Nouvelle commande · #${ref}${opts?.express === true ? " · ⚡ Express 24 h" : ""}\n💰 ${prix}\n${[style, personnes, animaux, support].filter(Boolean).join(" · ")}\n${paysAffiche} · ${origine}`;
   }
   if (e.avant || e.maintenant === "changes_requested") {
     const note = o.poster_confirmation_note?.trim();
