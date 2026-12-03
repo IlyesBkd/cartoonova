@@ -1,10 +1,8 @@
-import {test as nodeTest} from 'node:test';
-import {serverSkip,serverOnly} from './helpers/server-only.mjs';
-const skip=serverSkip();
-const test=serverOnly(nodeTest,skip);
+import './support-detail-runtime-hook.mjs';
+import test from 'node:test';
 import assert from 'node:assert/strict';
-const {state,runOnce,generateDraft}=skip?{}:await import('../ops/support-context-v1/worker.mjs');
-const {fixture,transport}=skip?{}:await import('./telegram-test-helpers.mjs');
+const {state,runOnce,generateDraft}=await import('../ops/support-context-v1/worker.mjs');
+const {fixture,transport}=await import('./telegram-test-helpers.mjs');
 const reply=JSON.stringify({language:'it',messageFR:'Où est ma commande ?',draftClient:'Buongiorno,\nIl team Cartoonova',draftFR:'Bonjour,\nL’équipe Cartoonova'});
 test('email: baseline/history preserved, complete original before inference; durable edit same id',async()=>{
  const f=await fixture();const db=state(f.dir+'/email.sqlite');try{
@@ -17,7 +15,7 @@ test('email: baseline/history preserved, complete original before inference; dur
    assert.equal(db.prepare("SELECT status FROM items WHERE source_id=2").get().status,'sent');assert.equal(input.bodyText,'Dove è il mio ordine?');return reply;
   }});
   assert.equal(r.sent,1);assert.equal(inputs,1);assert.equal(r.enrichment.edited,1);assert.equal(t.calls[1].message_id,101);assert.equal(t.calls[1].method,'editMessageText');
-  assert.match(t.calls[0].text,/Canal : email/);assert.match(t.calls[0].text,/Objet : Subject/);assert.match(t.calls[1].text,/Buongiorno/);assert.match(t.calls[1].text,/Où est ma commande/);
+  assert.match(t.calls[0].text,/Email reçu/);assert.match(t.calls[0].text,/Objet : traduction à vérifier/);assert.doesNotMatch(t.calls[1].text,/Buongiorno/);assert.match(t.calls[1].text,/Où est ma commande/);
   assert.equal((await runOnce(f.db,db,{send:t.send,infer:()=>assert.fail()})).attempted,0);
   assert.equal(db.prepare("SELECT status FROM items WHERE source_id=1").get().status,'baseline');
  }finally{db.progressive.close();db.close();await f.close();}

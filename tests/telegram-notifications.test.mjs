@@ -21,10 +21,10 @@ const { alerteDiscord } = load('lib/discord.ts');
 const event = { titre: '🎉 NOUVELLE COMMANDE REÇUE !', couleur: 1, champs: [
   {name: '📦 Numéro', value: 'deadbeef'}, {name:'Consigne', value:'Private Customer Name'},
 ] };
-function mirror(text) {
+function mirror(text, commande = false) {
   const deliveries = calls.filter(c => c.url === telegram);
   assert.equal(deliveries.length, 1);
-  assert.deepEqual(deliveries[0].body, {chat_id: chat, text});
+  assert.deepEqual(deliveries[0].body, {chat_id: chat, text, ...(commande ? {link_preview_options:{is_disabled:true}} : {})});
   assert.equal(deliveries[0].options.method, 'POST');
 }
 
@@ -38,7 +38,7 @@ const post = body => new Request('https://site.invalid/', {method:'POST', body:J
 
 test('poster response mirrors the reference, even with Discord disabled', async () => {
   delete process.env.DISCORD_WEBHOOK_URL;
-  const order = { id, options:{}, poster_confirmation_responded_at:null };
+  const order = { id, options:{style:'simpson', printKey:'canvas'}, poster_confirmation_responded_at:'2026-07-15T07:05:00Z' };
   const route = load('app/api/orders/confirm-poster/route.ts', {
     '@/lib/db': { getOrderByConfirmationToken: async () => order, recordPosterConfirmationResponse: async () => ({order, changed:true}) },
     '@/lib/clientOrderPolicy': { canRespondToPreview: () => true }, '@/lib/alerteServeur': {signalerPanne:async()=>{}},
@@ -46,7 +46,7 @@ test('poster response mirrors the reference, even with Discord disabled', async 
   });
   const result = await route.POST(post({token:'private-preview-token', action:'confirm'}));
   assert.equal((await result.json()).changed, true);
-  mirror('✅ Client a confirmé son portrait ! · #deadbeef');
+  mirror('✅ Portrait validé · #deadbeef\n👤 Le client a confirmé son visuel à 09 h 05.\n🖼️ Simpson · Toile 30×40 cm', true);
   assert.equal(calls.length, 1);
 });
 
@@ -148,4 +148,29 @@ test('provider rejection leaves a successful review response and a content-free 
   assert.equal((await result.json()).ok, true);
   assert.equal(calls[0].body.embeds[0].title, '⭐ Avis en attente de moderation');
   assert.deepEqual(warnings.mock.calls.map(c => c.arguments), [['[telegram] notification refusée', 403]]);
+});
+// Exercise the actual translation + both transports; all destinations are intercepted.
+test('modified response translates only the note after commit; routing stays private and never replies to the client', async()=>{
+  process.env.OPENAI_API_KEY='fixture-only';
+  const before = { id, options:{style:'simpson', printKey:'canvas'}, poster_confirmation_status:'confirmed', poster_confirmation_responded_at:'2026-12-01T08:00:00Z' };
+  const order = {...before, poster_confirmation_status:'changes_requested', poster_confirmation_responded_at:'2026-12-01T09:00:00Z',poster_confirmation_note:'Keep the dog.',fournisseur_ref:'12345678'};
+  const route = load('app/api/orders/confirm-poster/route.ts', {
+    '@/lib/db': {getOrderByConfirmationToken:async()=>before,recordPosterConfirmationResponse:async()=>({order,changed:true})},
+    '@/lib/clientOrderPolicy':{canRespondToPreview:()=>true}, '@/lib/retouches':{nombreRetouches:async()=>2}, '@/lib/alerteServeur':{}, '@/lib/envoiEmail':{}, '@/lib/photoOwnership':{}, '@/lib/storage':{},
+  });
+  const capture = globalThis.fetch;
+  const inputs=[];
+  globalThis.fetch=async(url, options)=>{
+    if(url===discord || url===telegram) return capture(url,options);
+    assert.equal(url,'https://api.openai.com/v1/chat/completions');
+    inputs.push(JSON.parse(options.body).messages.at(-1));
+    return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({fr:'Garder le chien.'})}}]});
+  };
+  const act=()=>route.POST(post({token:'private-preview-token',action:'changes',note:'Keep the dog.',previousRespondedAt:before.poster_confirmation_responded_at}));
+  process.env.CARTOONOVA_NOTIFY_TELEGRAM_CHAT_ID='-12345';
+  assert.equal((await act()).status,200);assert.deepEqual(inputs,[]);assert.deepEqual(calls.map(c=>c.url),[discord]);
+  process.env.CARTOONOVA_NOTIFY_TELEGRAM_CHAT_ID=chat;calls.length=0;
+  assert.equal((await act()).status,200);assert.deepEqual(inputs,[{role:'user',content:'Keep the dog.'}]);
+  mirror('🔄 Réponse modifiée · #deadbeef\nPortrait validé → Retouche demandée\nDemande du client : Garder le chien.\n⚠️ Commande déjà passée chez l’imprimeur.',true);
+  assert.doesNotMatch(JSON.stringify(calls.find(c=>c.url===discord).body),/Keep the dog|Garder le chien|private-preview-token/);
 });

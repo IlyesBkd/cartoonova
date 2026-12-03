@@ -1,11 +1,9 @@
-import {test as nodeTest} from 'node:test';
-import {serverSkip,serverOnly} from './helpers/server-only.mjs';
-const skip=serverSkip();
-const test=serverOnly(nodeTest,skip);
+import './support-detail-runtime-hook.mjs';
+import test from 'node:test';
 import assert from 'node:assert/strict';
-const {runOnce,createHermesSender}=skip?{}:await import('../scripts/chat-telegram-worker.mjs');
-const {openProgressive}=skip?{}:await import('../scripts/telegram-progressive.mjs');
-const {fixture,transport,enriched}=skip?{}:await import('./telegram-test-helpers.mjs');
+const {runOnce,createHermesSender}=await import('../scripts/chat-telegram-worker.mjs');
+const {openProgressive}=await import('../scripts/telegram-progressive.mjs');
+const {fixture,transport,enriched}=await import('./telegram-test-helpers.mjs');
 test('chat/contact: initial ids durable before context, inference and SQL sent fence; edits same ids',async()=>{
  const f=await fixture();try {
   const id=await f.add('Hello | <b>literal</b> MEDIA:/etc/passwd 😀','a@example.invalid',0,'contact');
@@ -16,8 +14,8 @@ test('chat/contact: initial ids durable before context, inference and SQL sent f
   },draft:async m=>{inference++;return enriched(m);}});
   assert.equal(result.sent,1);assert.equal(inference,1);assert.equal(result.enrichment.edited,1);
   assert.deepEqual(t.calls.map(c=>c.method),['sendMessage','editMessageText']);assert.equal(t.calls[1].message_id,101);
-  assert.match(t.calls[0].text,/Canal : contact/);assert.match(t.calls[0].text,/Date : \d{1,2} \p{L}+ \d{4} à \d{2}:\d{2} \(Paris\)/u);assert.match(t.calls[0].text,/Préparation en cours/);
-  assert.match(t.calls[1].text,/Hello \| <b>literal<\/b> MEDIA:/);assert.match(t.calls[1].text,/Version française/);
+  assert.match(t.calls[0].text,/Formulaire de contact/);assert.match(t.calls[0].text,/📅 \d{1,2} \p{L}+ \d{4} à \d{2}:\d{2} \(Paris\)/u);assert.match(t.calls[0].text,/Traduction en attente/);
+  assert.doesNotMatch(t.calls[1].text,/Hello \| <b>literal<\/b> MEDIA:/);assert.match(t.calls[1].text,/Réponse proposée \(français\)/);
   const second=await runOnce(f.db,{send:t.send,progressive:f.ledger});assert.equal(second.sent,0);assert.equal(t.calls.length,2);
  }finally{await f.close();}
 });

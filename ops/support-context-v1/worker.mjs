@@ -2,7 +2,7 @@
 import postgres from 'postgres';
 import {DatabaseSync} from 'node:sqlite';
 import {pathToFileURL} from 'node:url';
-import {openProgressive,notificationParts,telegramSender} from '/home/hermes/projects/cartoonova/scripts/telegram-progressive.mjs';
+import {openProgressive,notificationParts,privateSupportSender} from '/home/hermes/projects/cartoonova/scripts/telegram-progressive.mjs';
 import {parseBilingual} from '/home/hermes/projects/cartoonova/scripts/telegram-bilingual.mjs';
 import {runInference} from './inference.mjs';
 import {loadContext,formatContextSummary,formatOrderBrief,inferenceContext,safeText} from './context.mjs';
@@ -20,7 +20,7 @@ export async function customerStatus(sql,email) {
 }
 
 export const formatNotification=notificationParts;
-export const createSender=telegramSender;
+export const createSender=privateSupportSender;
 
 // Scan the entire snapshot, not a sliding time window: late inserts are eligible.
 export async function scan(sql, limit=500) {
@@ -28,7 +28,8 @@ export async function scan(sql, limit=500) {
   return sql.begin('isolation level repeatable read read only', async tx => {
     const rows=[]; let last=0;
     for (;;) {
-      const page=await tx`SELECT id,message_id,from_email,subject,body_text,received_at FROM support_messages
+      const page=await tx`SELECT id,message_id,from_email,subject,body_text,received_at,
+        to_jsonb(m)->'attachment_count' AS "attachmentCount" FROM support_messages m
         WHERE id > ${last} AND message_id NOT LIKE 'chat-%' AND message_id NOT LIKE 'contact-%'
         ORDER BY id ASC LIMIT ${limit}`;
       rows.push(...page);
@@ -74,7 +75,7 @@ export async function runOnce(sql,db,{send,limit=500,draft=generateDraft,draftTi
     if(!claim.changes)continue;
     attempted++;
     try {
-      await db.progressive.initial(`email:${row.message_id}`,{id:row.id,email:String(row.from_email||''),subject:String(row.subject||'(sans objet)'),body:String(row.body_text||''),receivedAt:row.received_at,channel:'email',sourceRow:row,preparing:true},send);
+      await db.progressive.initial(`email:${row.message_id}`,{id:row.id,email:String(row.from_email||''),supportFormat:2,attachmentCount:row.attachmentCount,subject:String(row.subject||''),body:String(row.body_text||''),receivedAt:row.received_at,channel:'email',sourceRow:row,preparing:true},send);
       db.prepare("UPDATE items SET status='sent' WHERE message_id=? AND status='processing'").run(row.message_id);sent++;
     }catch{uncertain++;}
   }
@@ -85,7 +86,7 @@ export async function runOnce(sql,db,{send,limit=500,draft=generateDraft,draftTi
       return await Promise.race([(async()=>{
         const context=await loadContext(sql,message.sourceRow,{signal:controller.signal,supplierEvidence});
         const proposal=await draft(sql,message.sourceRow,{signal:controller.signal,context,infer});
-        return {...message,...(proposal&&typeof proposal==='object'?proposal:{}),draft:proposal?.draft??null,orderSummary:formatOrderBrief(context),customerContext:inferenceContext(context),preparing:false};
+        return {...message,...(proposal&&typeof proposal==='object'?proposal:{}),draft:proposal?.draft??null,supportReference:context.supportReference,orderSummary:formatOrderBrief(context),customerContext:inferenceContext(context),preparing:false};
       })(),new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('Enrichment timeout'));},draftTimeoutMs);})]);
     }finally{clearTimeout(timer);}
   }});

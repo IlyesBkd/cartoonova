@@ -81,6 +81,7 @@ async function sendDiscordNotification(order: {
   rang?: number;
   support?: string;
   modified?: boolean;
+  commandeTelegram?: import("@/lib/notificationCommandeTelegram").EvenementCommande;
 }) {
   try {
     const isConfirmed = order.status === "confirmed";
@@ -101,6 +102,7 @@ async function sendDiscordNotification(order: {
 
     await alerteDiscord({
       reference: order.id.slice(0, 8),
+      commandeTelegram: order.commandeTelegram,
       embed: {
         title: isConfirmed
           ? order.modified
@@ -211,6 +213,14 @@ export async function POST(req: NextRequest) {
         typeof order.options === "string" ? JSON.parse(order.options) : order.options
       ),
       modified: Boolean(previousRespondedAt),
+      commandeTelegram: {
+        type: "reponse", commande: order, maintenant: status,
+        // The database accepted this version under its row lock. Only label its
+        // previous state if our pre-read is demonstrably the same version.
+        avant: !previousRespondedAt ? null : orderBefore.poster_confirmation_responded_at &&
+          new Date(orderBefore.poster_confirmation_responded_at).getTime() === Date.parse(previousRespondedAt)
+          ? orderBefore.poster_confirmation_status ?? "inconnue" : "inconnue",
+      },
     });
 
     return NextResponse.json({

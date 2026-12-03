@@ -48,6 +48,8 @@ export async function loadCustomerContext(sql,row,{signal,getHistory,loadSupplie
    const labels=new Map(own.slice(0,8).map((o,i)=>[o.id,`commande-${i+1}`]));
    c.orders=own.slice(0,8).map(o=>projectOrder(o,labels.get(o.id)));
    c.selectedOrder=c.linkage==='verified'?labels.get(explicit??own[0]?.id)??null:null;
+   // Operator-only short reference; inferenceContext deliberately excludes it.
+   if(c.selectedOrder)c.supportReference=(explicit??own[0].id).slice(0,8);
    if(loadSupplier&&c.selectedOrder){try{c.supplier=await loadSupplier(own.find(o=>labels.get(o.id)===c.selectedOrder),c.messageAt);}catch{}}
    if(own.length>8)c.limitations.push('Commandes limitées à 8 : lien explicite puis achats les plus récents ; d’autres commandes existent.');
    if(c.linkage==='ambiguous')c.limitations.push('Plusieurs commandes de la même adresse exacte ; aucune sélectionnée ni attribuée au nouveau message.');

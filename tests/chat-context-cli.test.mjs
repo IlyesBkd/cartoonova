@@ -1,8 +1,5 @@
 // Fresh-process CLI harness. Every provider and PostgreSQL call is intercepted.
-import {test as nodeTest} from 'node:test';
-import {serverSkip,serverOnly} from './helpers/server-only.mjs';
-const skip=serverSkip();
-const test=serverOnly(nodeTest,skip);
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -59,18 +56,18 @@ globalThis.fetch=async(url,options)=>{
 `);
   const env={PATH:process.env.PATH,HOME:process.env.HOME,TMPDIR:process.env.TMPDIR,FIXTURE:fixture,
    CARTOONOVA_TRANSLATION_DB:cache,CHAT_NOTIFY_TRANSLATION_STATE:ledger,CHAT_NOTIFY_DATABASE_URL:'fixture://no-network',
-   CHAT_NOTIFY_TELEGRAM_TOKEN:'fake',CHAT_NOTIFY_TELEGRAM_CHAT_ID:'123',CHAT_NOTIFY_TELEGRAM_CONFIRMED_CHAT_ID:'123'};
+   CHAT_NOTIFY_TELEGRAM_TOKEN:'fake',CHAT_NOTIFY_TELEGRAM_CHAT_ID:'5303154438',CHAT_NOTIFY_TELEGRAM_CONFIRMED_CHAT_ID:'5303154438'};
   const tick=(expectedStatus=0)=>{
-   const r=spawnSync(process.execPath,['--experimental-loader',loader,'--import',preload,script,'--send'],{env,encoding:'utf8',timeout:15000});
+   const r=spawnSync(process.execPath,['--experimental-loader',loader,'--import',new URL('./support-detail-runtime-hook.mjs',import.meta.url).href,'--import',preload,script,'--send'],{env,encoding:'utf8',timeout:15000});
    assert.equal(r.status,expectedStatus,r.stderr);return JSON.parse(r.stdout);
   };
   env.TELEGRAM_RECEIVE_ONLY='1';
   assert.equal(tick().sent,1);
   let s=JSON.parse(readFileSync(fixture));assert.equal(s.attempts,1);assert.equal(s.payloads.length,1);
-  assert.match(s.payloads[0].text,/Préparation en cours/);assert.match(s.payloads[0].text,/Hello \| source complete/);
+  assert.match(s.payloads[0].text,/Traduction en attente/);assert.doesNotMatch(s.payloads[0].text,/Hello \| source complete/);
   env.TELEGRAM_RECEIVE_ONLY='0';
   assert.equal(tick().enrichment.edited,1);
-  s=JSON.parse(readFileSync(fixture));assert.equal(s.payloads.length,2);assert.equal(s.payloads[1].message_id,101);assert.match(s.payloads[1].text,/Brouillon synthétique/);
+  s=JSON.parse(readFileSync(fixture));assert.equal(s.payloads.length,2);assert.equal(s.payloads[1].message_id,101);assert.match(s.payloads[1].text,/Version française/);
   assert.equal(tick().enrichment.edited,0);
   s=JSON.parse(readFileSync(fixture));assert.equal(s.payloads.length,2);assert.equal(s.attempts,1);
  }finally{rmSync(dir,{recursive:true,force:true});}

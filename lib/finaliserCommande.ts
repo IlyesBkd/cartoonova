@@ -90,6 +90,7 @@ async function notifierEquipe(order: DbOrder): Promise<void> {
   const consigne = lireConsigne(opts.description);
 
   await alerteDiscord({
+    commandeTelegram: { type: "paiement", commande: order },
     /* La question passe dans le titre, pas dans un champ : c'est la seule
        partie du message qu'on lit sans deplier, et une question sans reponse
        est ce qui coute le plus cher a ce stade. */

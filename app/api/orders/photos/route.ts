@@ -74,6 +74,7 @@ export async function POST(req: NextRequest) {
     const premierDepot = result.firstDeposit;
     if (premierDepot) {
       await alerteDiscord({
+        commandeTelegram: { type: "photos", commande: apres, nombre: apres.photo_urls.length },
         titre: "📸 PHOTOS REÇUES — la commande peut partir en dessin",
         couleur: COULEUR_SOLEIL,
         champs: [

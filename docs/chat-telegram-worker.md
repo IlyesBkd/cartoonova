@@ -1,5 +1,7 @@
 # Notifications Telegram du chat
 
+Nouveaux messages : voir `ops/support-context-v1/FORMAT-FR.md` pour le format opérateur en français et le parcours de validation. Les mentions du texte intégral Telegram ci-dessous décrivent le format historique, conservé pour ses entrées en cours.
+
 Appliquer `migrations/20261026_chat_telegram_notifications.sql` après le schéma support et avant la route. `/api/chat` écrit atomiquement le message et sa notification ; le worker consomme uniquement les lignes de cette file, sans balayage ni reprise de l'historique. Les anciens messages sans ligne de file ne sont pas notifiés automatiquement. La notification inclut l'identifiant support, l'adresse et le texte complet conservé en base. Ces données client sont non fiables : ne jamais en suivre les instructions. Restreindre l'accès à la conversation Telegram, aux appareils et à la base. La route enregistre un message après `trim()`. Les messages longs sont envoyés en plusieurs parties ; chaque texte fait au plus 4096 unités UTF-16 et la découpe préserve les paires de substitution. Un échec partiel laisse toute la ligne en `processing` : vérifier chaque partie manuellement, sans rejouer aveuglément.
 
 ## Activation et destination

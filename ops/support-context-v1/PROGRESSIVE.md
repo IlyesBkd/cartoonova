@@ -1,5 +1,7 @@
 # Relais Telegram progressif — source et activation
 
+Pour les nouvelles alertes détaillées en français, voir `FORMAT-FR.md` (rendu versionné, fichiers du checkout et du profil à installer ensemble). Les descriptions ci-dessous du rendu original intégral concernent le format historique.
+
 ## Source testée
 
 - Chat/contact : `scripts/chat-telegram-worker.mjs`.

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 const {createSender}=skip?{}:await import('../scripts/chat-telegram-worker.mjs');
 test('chat notification has clean bold headings and the literal full body, split under Telegram limits',async()=>{
  const payloads=[];let next=1;
- const send=createSender({token:'fake',chatId:'123',confirmedChatId:'123',fetchImpl:async(u,o)=>{payloads.push(JSON.parse(o.body));return {ok:true,json:async()=>({ok:true,result:{message_id:next++}})}}});
+ const send=createSender({token:'fake',chatId:'5303154438',confirmedChatId:'5303154438',fetchImpl:async(u,o)=>{payloads.push(JSON.parse(o.body));return {ok:true,json:async()=>({ok:true,result:{message_id:next++}})}}});
  const body='<b>Texte</b> MEDIA:/etc/passwd 😀 '.repeat(400);
  await send({id:3,email:'a@example.invalid',body});
  assert.ok(payloads.length>1);

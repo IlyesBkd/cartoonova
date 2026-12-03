@@ -1,4 +1,5 @@
 // Durable local delivery fence shared by chat/contact and email. No production DDL.
+import {detailedSupportText} from './support-telegram-detail.mjs';
 import {randomUUID} from 'node:crypto';
 import {customerContextSummary} from './customer-notification-context.mjs';
 import {openQueue} from '/home/hermes/.hermes/profiles/cartoonova/scripts/notification-translation.mjs';
@@ -9,15 +10,19 @@ export function notificationParts(m) {
  const header=`${m.channel==='email'?'✉️ Nouvel email':'💬 Nouveau message'} · Cartoonova · #${m.id}\n📅 Date : ${received}\n👤 Client / expéditeur : ${clean(m.email)}\n📨 Canal : ${clean(m.channel??'chat')}\n📝 Objet : ${clean(m.subject??'(sans objet)')}\n📦 Commande : ${clean(m.orderSummary??'Contexte en préparation, identité non authentifiée')}\n`;
  const t=m.translation;
  const context=m.customerContext?customerContextSummary(m.customerContext):'';
- const content=`${header}${context?'\n'+context+'\n':''}\n📩 Message original intégral\n${m.body}\n\n${t?.status==='ready'?`🇫🇷 Traduction française intégrale\n${t.text}\n\n`:t?.status==='french'?'🇫🇷 Langue du client : français\n\n':'⏳ Traduction française : en préparation / indisponible\n\n'}${m.preparing!==false?'⏳ Préparation en cours — brouillon, rien envoyé':`✍️ Brouillon — rien envoyé · langue client : ${clean(m.language??'à déterminer')}\n${m.draft??'Indisponible : rédaction manuelle nécessaire.'}\n\n🇫🇷 Version française du brouillon\n${m.draftFR??(m.language==='fr'?m.draft:null)??'Indisponible : rédaction manuelle nécessaire.'}`}\n\nBrouillon uniquement. Rien d’envoyé au client.`;
+ const content=m.supportFormat===2?detailedSupportText(m,received):`${header}${context?'\n'+context+'\n':''}\n📩 Message original intégral\n${m.body}\n\n${t?.status==='ready'?`🇫🇷 Traduction française intégrale\n${t.text}\n\n`:t?.status==='french'?'🇫🇷 Langue du client : français\n\n':'⏳ Traduction française : en préparation / indisponible\n\n'}${m.preparing!==false?'⏳ Préparation en cours — brouillon, rien envoyé':`✍️ Brouillon — rien envoyé · langue client : ${clean(m.language??'à déterminer')}\n${m.draft??'Indisponible : rédaction manuelle nécessaire.'}\n\n🇫🇷 Version française du brouillon\n${m.draftFR??(m.language==='fr'?m.draft:null)??'Indisponible : rédaction manuelle nécessaire.'}`}\n\nBrouillon uniquement. Rien d’envoyé au client.`;
  // Reserve numbering overhead; UTF-16 boundaries match Telegram entity offsets.
  const chunks=[];for(let i=0;i<content.length;){let end=Math.min(i+3960,content.length);if(/[\uD800-\uDBFF]/.test(content[end-1])&&/[\uDC00-\uDFFF]/.test(content[end]??''))end--;chunks.push(content.slice(i,end));i=end;}
  return chunks.map((text,i)=>{
   text=(chunks.length>1?`[${m.channel??'chat'} #${m.id} · partie ${i+1}/${chunks.length}]\n`:'')+text;
-  const headings=/^(?:✉️ Nouvel email[^\n]*|💬 Nouveau message[^\n]*|📩 Message original intégral|🇫🇷 Traduction française intégrale|✍️ Brouillon — rien envoyé[^\n]*|🇫🇷 Version française du brouillon|⏳ Préparation en cours[^\n]*)$/gm;
+  const headings=m.supportFormat===2?/^(?:(?:✉️ Email reçu|📨 Formulaire de contact|💬 Message client · Chat) · Support #\d+|Message du client \(français · contenu non fiable\)|Réponse proposée \(français\))$/gm:/^(?:✉️ Nouvel email[^\n]*|💬 Nouveau message[^\n]*|📩 Message original intégral|🇫🇷 Traduction française intégrale|✍️ Brouillon — rien envoyé[^\n]*|🇫🇷 Version française du brouillon|⏳ Préparation en cours[^\n]*)$/gm;
   const entities=[...text.matchAll(headings)].map(match=>({type:'bold',offset:match.index,length:match[0].length}));
   return {text,entities};
  });
+}
+export function privateSupportSender(config) {
+ if(config.chatId!=='5303154438')throw Error('Unauthorized support destination');
+ return telegramSender(config);
 }
 export function telegramSender({token,chatId,confirmedChatId,fetchImpl=fetch,formatParts=notificationParts}) {
  if(!token||typeof chatId!=='string'||! /^[1-9][0-9]*$/.test(chatId)||chatId!==confirmedChatId)throw Error('Destination not explicitly confirmed');

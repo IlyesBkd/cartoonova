@@ -1,5 +1,7 @@
 import { diagnosticErreur, texteMesure } from "@/lib/confidentialiteMesure";
 
+import { texteCommandeTelegram, type EvenementCommande } from "./notificationCommandeTelegram";
+
 export interface ChampDiscord {
   name: string;
   value: string;
@@ -21,7 +23,7 @@ export const COULEUR_ALERTE = 15158332;
 /** Orange, pour ce qui merite un oeil sans etre urgent. */
 export const COULEUR_ATTENTION = 16750848;
 
-// Ne jamais transmettre de texte libre (titre dynamique, champ ou pied de page).
+// Les alertes génériques ne reprennent jamais les champs ou titres libres de Discord.
 const titresTelegram = new Set([
   ...["", "⚡ EXPRESS 24H — "].flatMap(prefix => [
     prefix + "🎉 NOUVELLE COMMANDE REÇUE !", prefix + "🎉 NOUVELLE COMMANDE — ❓ LE CLIENT POSE UNE QUESTION",
@@ -44,19 +46,20 @@ function titreTelegram(titre: string): string {
   return "Notification Cartoonova";
 }
 
-async function notifierTelegram(titre: string, reference?: string): Promise<void> {
+async function notifierTelegram(titre: string, reference?: string, commande?: EvenementCommande): Promise<void> {
   const token = process.env.CARTOONOVA_NOTIFY_TELEGRAM_TOKEN;
   const chat = process.env.CARTOONOVA_NOTIFY_TELEGRAM_CHAT_ID;
   if (!token || chat !== "5303154438") return;
   try {
     const libelle = titreTelegram(titre);
     const ref = reference?.match(/^#?([a-f0-9]{8})$/i)?.[1];
+    const text = ref && commande ? await texteCommandeTelegram(commande, ref) : ref ? `${libelle} · #${ref}` : libelle;
     const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: "POST",
       redirect: "error",
       signal: AbortSignal.timeout(2000),
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: chat, text: ref ? `${libelle} · #${ref}` : libelle }),
+      body: JSON.stringify({ chat_id: chat, text, ...(commande ? { link_preview_options: { is_disabled: true } } : {}) }),
     });
     if (!response.ok) console.warn("[telegram] notification refusée", response.status);
   } catch {
@@ -74,7 +77,7 @@ interface EmbedDiscord {
 }
 
 /** Les trois routes historiques fournissent leur embed Discord déjà formaté. */
-type Notification = MessageDiscord | { embed: EmbedDiscord; reference?: string };
+type Notification = (MessageDiscord | { embed: EmbedDiscord; reference?: string }) & { commandeTelegram?: EvenementCommande };
 
 export async function alerteDiscord(message: Notification): Promise<void> {
   try {
@@ -89,7 +92,7 @@ export async function alerteDiscord(message: Notification): Promise<void> {
     const ref = "embed" in message ? message.reference : message.champs.find(c =>
       ["📦 Numéro", "📦 Commande", "Commande"].includes(c.name))?.value;
     const titre = "embed" in message ? message.embed.title : message.titre;
-    const [, discord] = await Promise.allSettled([notifierTelegram(titre, ref), envoyerDiscord(embed)]);
+    const [, discord] = await Promise.allSettled([notifierTelegram(titre, ref, message.commandeTelegram), envoyerDiscord(embed)]);
     if (discord.status === "rejected") throw discord.reason;
   } catch (erreur) {
     console.error("[discord] notification impossible:", diagnosticErreur(erreur));

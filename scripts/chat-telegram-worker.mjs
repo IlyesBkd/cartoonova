@@ -2,7 +2,7 @@ import postgres from 'postgres';
 import {randomUUID} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {loadOrderContext,unavailableContext,orderBrief,translateMessage} from './chat-notification-context.mjs';
-import {openProgressive,notificationParts,telegramSender} from './telegram-progressive.mjs';
+import {openProgressive,notificationParts,privateSupportSender} from './telegram-progressive.mjs';
 import {bilingualDraft} from './telegram-bilingual.mjs';
 import {loadContext as loadCustomerContext,inferenceContext,formatOrderBrief} from '../ops/support-context-v1/context.mjs';
 
@@ -11,7 +11,9 @@ export async function runOnce(sql,{dryRun=false,send,limit=50,draft,draftTimeout
   if(!dryRun&&!progressive)throw Error('Missing durable progressive ledger');
   const enrichMessage=async message=>{
     // The same bounded structured context feeds the notification and inference.
-    message.customerContext=inferenceContext(await loadCustomer(sql,{id:message.id,conflictingOrders:message.conflictingOrders}));
+    const context=await loadCustomer(sql,{id:message.id,conflictingOrders:message.conflictingOrders});
+    message.supportReference=context.supportReference;
+    message.customerContext=inferenceContext(context);
     message.history=message.customerContext.history?.map(h=>`${h.role==='support'?'Cartoonova':'Client'} : ${h.text}`).join('\n')??'';
     message.orderContext=unavailableContext();
     try{message.orderContext=await loadContext(sql,message)||unavailableContext();}catch{}
@@ -80,6 +82,7 @@ export async function runOnce(sql,{dryRun=false,send,limit=50,draft,draftTimeout
       message.orderId=orderIds.length===1?orderIds[0]:undefined;
       if(messages.length>1)message.body=messages.map((m,i)=>`Message ${i+1} (chat #${m.id}) :\n${m.body}`).join('\n\n');
       message.preparing=true;
+      if(settleSeconds===0)message.supportFormat=2;
       await progressive.initial(`chat:${message.id}`,message,send);
     } catch { failed++; continue; }
     const done=await sql`UPDATE chat_telegram_notifications SET status='sent',sent_at=now(),
@@ -98,7 +101,7 @@ export async function runOnce(sql,{dryRun=false,send,limit=50,draft,draftTimeout
 
 export const formatNotificationParts=notificationParts;
 export function formatNotification(message){return notificationParts(message).map(p=>p.text);}
-export const createSender=telegramSender;
+export const createSender=privateSupportSender;
 
 // Hermes send interprets MEDIA: directives in text. Never pass untrusted data to it.
 export function createHermesSender() {
@@ -108,7 +111,7 @@ export function createHermesSender() {
 // Keep the new message complete; reject rather than silently clip oversized input.
 export function draftInput(message) {
   if(typeof message.body!=='string'||message.body.length>100000)throw Error('Full chat exceeds draft capacity');
-  return {subject:'Message du chat Cartoonova',bodyText:message.body,...(message.customerContext?{context:message.customerContext}:{})};
+  return {subject:message.subject?.slice(0,200)??'Message du chat Cartoonova',bodyText:message.body,...(message.customerContext?{context:message.customerContext}:{})};
 }
 
 export async function loadHistory(db,m) {
