@@ -24,7 +24,8 @@ export const COULEUR_ALERTE = 15158332;
 export const COULEUR_ATTENTION = 16750848;
 
 // Les alertes génériques ne reprennent jamais les champs ou titres libres de Discord.
-const titresTelegram = new Set([
+const sujetsTelegram = { commandes: 28206, reglages: 28210, general: 28204 } as const;
+const titresCommandes = new Set([
   ...["", "⚡ EXPRESS 24H — "].flatMap(prefix => [
     prefix + "🎉 NOUVELLE COMMANDE REÇUE !", prefix + "🎉 NOUVELLE COMMANDE — ❓ LE CLIENT POSE UNE QUESTION",
   ]),
@@ -32,18 +33,23 @@ const titresTelegram = new Set([
   "⏳ COMMANDE BLOQUÉE — photos jamais envoyées", "🚨 PAIEMENT SANS COMMANDE",
   "↩️ Remboursement partiel", "↩️ Remboursement", "⚠️ CONTESTATION BANCAIRE — À TRAITER",
   "📭 E-mail refusé : le client ne l'a pas reçu", "🚫 E-mail signalé comme spam", "⏳ E-mail retardé",
-  "Veille des taches — tout tourne",
+  "🎁 BON CADEAU VENDU", "🎁 BON OFFERT",
   "✅ Client a confirmé son portrait !", "✏️ Client demande une modification",
   "🔄 Client a modifié sa réponse : portrait confirmé", "🔄 Client a modifié sa réponse : modification demandée",
-  "⭐ Avis a traiter", "⭐ Avis en attente de moderation", "⚠️ Vigie Cartoonova", "✅ Vigie Cartoonova — hebdo",
+  "⭐ Avis a traiter", "⭐ Avis en attente de moderation",
 ]);
 
-function titreTelegram(titre: string): string {
-  if (titresTelegram.has(titre)) return titre;
-  if (titre.startsWith("⚠️ Panne :")) return "⚠️ Panne serveur";
-  if (titre.startsWith("⏰ ")) return "⏰ Retouches sans réponse";
-  if (titre.startsWith("Veille des taches —")) return "Veille des tâches : anomalie";
-  return "Notification Cartoonova";
+const titresReglages = new Set(["⚠️ Vigie Cartoonova", "✅ Vigie Cartoonova — hebdo", "Veille des taches — tout tourne"]);
+
+function classerTelegram(titre: string) {
+  if (titresCommandes.has(titre)) return { libelle: titre, sujet: sujetsTelegram.commandes };
+  if (titresReglages.has(titre)) return { libelle: titre, sujet: sujetsTelegram.reglages };
+  if (titre.startsWith("⚠️ Panne : ")) return { libelle: "⚠️ Panne serveur", sujet: sujetsTelegram.reglages };
+  if (/^⏰ \d+ RETOUCHE\(S\) SANS RÉPONSE DEPUIS PLUS DE \d+ H$/.test(titre))
+    return { libelle: "⏰ Retouches sans réponse", sujet: sujetsTelegram.commandes };
+  if (/^Veille des taches — \d+ tache\(s\) en defaut$/.test(titre))
+    return { libelle: "Veille des tâches : anomalie", sujet: sujetsTelegram.reglages };
+  return { libelle: "Notification Cartoonova", sujet: sujetsTelegram.general };
 }
 
 async function notifierTelegram(titre: string, reference?: string, commande?: EvenementCommande): Promise<void> {
@@ -51,16 +57,15 @@ async function notifierTelegram(titre: string, reference?: string, commande?: Ev
   const chat = process.env.CARTOONOVA_NOTIFY_TELEGRAM_CHAT_ID;
   if (!token || chat !== "5303154438") return;
   try {
-    const libelle = titreTelegram(titre);
+    const { libelle, sujet } = classerTelegram(titre);
     const ref = reference?.match(/^#?([a-f0-9]{8})$/i)?.[1];
     const text = ref && commande ? await texteCommandeTelegram(commande, ref) : ref ? `${libelle} · #${ref}` : libelle;
-    const commandesSupport = commande?.type === "paiement" || (commande?.type === "reponse" && commande.maintenant === "confirmed");
     const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: "POST",
       redirect: "error",
       signal: AbortSignal.timeout(2000),
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: chat, text, ...(commandesSupport ? { message_thread_id: 28206 } : {}), ...(commande ? { link_preview_options: { is_disabled: true } } : {}) }),
+      body: JSON.stringify({ chat_id: chat, text, message_thread_id: commande ? sujetsTelegram.commandes : sujet, ...(commande ? { link_preview_options: { is_disabled: true } } : {}) }),
     });
     if (!response.ok) console.warn("[telegram] notification refusée", response.status);
   } catch {

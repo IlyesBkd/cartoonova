@@ -21,10 +21,10 @@ const { alerteDiscord } = load('lib/discord.ts');
 const event = { titre: '🎉 NOUVELLE COMMANDE REÇUE !', couleur: 1, champs: [
   {name: '📦 Numéro', value: 'deadbeef'}, {name:'Consigne', value:'Private Customer Name'},
 ] };
-function mirror(text, commande = false, topic = null) {
+function mirror(text, commande = false, topic = 28206) {
   const deliveries = calls.filter(c => c.url === telegram);
   assert.equal(deliveries.length, 1);
-  assert.deepEqual(deliveries[0].body, {chat_id: chat, text, ...(topic ? {message_thread_id:topic} : {}), ...(commande ? {link_preview_options:{is_disabled:true}} : {})});
+  assert.deepEqual(deliveries[0].body, {chat_id: chat, text, message_thread_id:topic, ...(commande ? {link_preview_options:{is_disabled:true}} : {})});
   assert.equal(deliveries[0].options.method, 'POST');
 }
 
@@ -79,19 +79,27 @@ test('SEO anomaly mirrors only its title, not downstream error details', async (
   const result = await route.GET(new Request('https://site.invalid/', {headers:{authorization:'Bearer fixture'}}));
   assert.equal(result.status, 200);
   assert.match(calls.find(c=>c.url===discord).body.embeds[0].description, /private diagnostic/);
-  mirror('⚠️ Vigie Cartoonova');
+  mirror('⚠️ Vigie Cartoonova', false, 28210);
 });
 test('known dynamic events get safe labels; unknown text and malformed references stay private', async () => {
-  for (const [titre, expected] of [
-    ['⚠️ Panne : private customer name', '⚠️ Panne serveur'],
-    ['⏰ 3 RETOUCHE(S) SANS RÉPONSE DEPUIS PLUS DE 24 H', '⏰ Retouches sans réponse'],
-    ['⚡ EXPRESS 24H — 🎉 NOUVELLE COMMANDE REÇUE !', '⚡ EXPRESS 24H — 🎉 NOUVELLE COMMANDE REÇUE !'],
-    ['📸 PHOTOS REÇUES — la commande peut partir en dessin', '📸 PHOTOS REÇUES — la commande peut partir en dessin'],
-    ['Unknown private event', 'Notification Cartoonova'],
+  for (const [titre, topic, expected = titre] of [
+    ['⚠️ Panne : private customer name', 28210, '⚠️ Panne serveur'],
+    ['Veille des taches — 2 tache(s) en defaut', 28210, 'Veille des tâches : anomalie'],
+    ['Veille des taches — tout tourne', 28210], ['✅ Vigie Cartoonova — hebdo', 28210],
+    ['⏰ 3 RETOUCHE(S) SANS RÉPONSE DEPUIS PLUS DE 24 H', 28206, '⏰ Retouches sans réponse'],
+    ['⚡ EXPRESS 24H — 🎉 NOUVELLE COMMANDE REÇUE !', 28206],
+    ['📸 PHOTOS REÇUES — la commande peut partir en dessin', 28206],
+    ['⏳ COMMANDE BLOQUÉE — photos jamais envoyées', 28206], ['📋 À FAIRE SUR LES COMMANDES', 28206],
+    ['🎁 BON CADEAU VENDU', 28206], ['🎁 BON OFFERT', 28206], ['⭐ Avis en attente de moderation', 28206],
+    ['↩️ Remboursement', 28206], ['↩️ Remboursement partiel', 28206], ['🚨 PAIEMENT SANS COMMANDE', 28206],
+    ['⚠️ CONTESTATION BANCAIRE — À TRAITER', 28206], ["📭 E-mail refusé : le client ne l'a pas reçu", 28206],
+    ['🚫 E-mail signalé comme spam', 28206], ['⏳ E-mail retardé', 28206],
+    ['✏️ Client demande une modification', 28206], ['🔄 Client a modifié sa réponse : portrait confirmé', 28206],
+    ['⏰ private reminder', 28204, 'Notification Cartoonova'], ['Unknown private event', 28204, 'Notification Cartoonova'],
   ]) {
     calls.length = 0;
     await alerteDiscord({...event, titre, champs:[{name:'Commande',value:'Private Name'}]});
-    mirror(expected);
+    mirror(expected, false, topic);
   }
 });
 
