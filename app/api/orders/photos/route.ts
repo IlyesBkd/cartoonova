@@ -1,3 +1,4 @@
+import { wakeAtelier } from "@/lib/atelierWake";
 import { NextRequest, NextResponse } from "next/server";
 import { enregistrerPhotosCommande, getOrderById } from "@/lib/db";
 import { ClientActionError } from "@/lib/clientActionError";
@@ -67,6 +68,8 @@ export async function POST(req: NextRequest) {
     if (!result.changed || !photos.length || operation === "remove") {
       return NextResponse.json({ ok: true, photos: apres.photo_urls.length, photoUrls: apres.photo_urls });
     }
+
+    if (result.addedPhotos) wakeAtelier("photos", orderId);
 
     /* Le premier depot est ce qui debloque l'illustrateur : il merite une
        notification, au meme titre qu'une commande. Les depots suivants — le

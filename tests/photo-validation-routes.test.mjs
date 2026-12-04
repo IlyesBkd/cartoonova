@@ -22,6 +22,7 @@ process.env.NEWSLETTER_SECRET='synthetic-photo-validation-secret';
 process.env.VERCEL='1';
 let db, started, database, photosRoute, posterRoute, signed, policy;
 let effects=0;
+const wakes=[];
 const noEffect=async()=>{effects++;};
 const request=body=>new Request('http://localhost/api/orders/photos',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
 before(async()=>{
@@ -44,7 +45,7 @@ before(async()=>{
  policy=load('lib/uploadPolicy.ts',{'@/lib/db':database});
  // Both route and ownership helper use the same real SQL against disposable PG.
  const ownership=()=>load('lib/photoOwnership.ts',{'@/lib/db':database});
- const deps={'@/lib/db':database,'@/lib/analyticsServeur':{mesureServeur:noEffect},'@/lib/discord':{alerteDiscord:noEffect,COULEUR_SOLEIL:0},'@/lib/alerteServeur':{signalerPanne:async()=>{}}};
+ const deps={'@/lib/atelierWake':{wakeAtelier:(...args)=>wakes.push(args)},'@/lib/db':database,'@/lib/analyticsServeur':{mesureServeur:noEffect},'@/lib/discord':{alerteDiscord:noEffect,COULEUR_SOLEIL:0},'@/lib/alerteServeur':{signalerPanne:async()=>{}}};
  // Lazy loading allows the RED test to exercise the old route before the helper exists.
  Object.defineProperty(deps,'@/lib/photoOwnership',{get:ownership});
  photosRoute=load('app/api/orders/photos/route.ts',deps);
@@ -217,6 +218,16 @@ for (const purpose of ['depot','poster']) {
   assert.deepEqual(await db`SELECT * FROM retouches ORDER BY id`,history);assert.equal(effects,prior);
  });
 }
+test('atelier wakes only for committed additions, including subsequent deposits and replacements',async()=>{
+ await db`UPDATE orders SET photo_urls='[]'::jsonb WHERE id=${id}`;
+ wakes.length=0;
+ const a=await reserved('depot'), b=await reserved('depot'), c=await reserved('depot');
+ const send=async(operation,photoUrls,expectedPhotos,status=200)=>assert.equal((await photosRoute.POST(request({token:signed,operation,photoUrls,expectedPhotos}))).status,status);
+ await send('add',[a]); await send('add',[a]); await send('add',[b]);
+ await send('replace',[b,a],[a,b]); await send('replace',[b],[b,a]);
+ await send('replace',[c],[a],409); await send('replace',[c],[b]); await send('remove',[c],[c]);
+ assert.deepEqual(wakes,[['photos',id],['photos',id],['photos',id]]);
+});
 test('order authentication precedes parsing or any legacy exception',async()=>{
  for(const photos of [['https://'],[origin+'/orders/1792890000000-famille+amis.jpg']]) {
   assert.equal((await photosRoute.POST(request({token:'forged',photoUrls:photos}))).status,403);

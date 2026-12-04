@@ -421,7 +421,7 @@ export async function enregistrerPhotosCommande(
   photoUrls: string[],
   operation: "add" | "remove" | "replace" = "add",
   expectedPhotos?: string[]
-): Promise<{ order: DbOrder; changed: boolean; firstDeposit: boolean }> {
+): Promise<{ order: DbOrder; changed: boolean; firstDeposit: boolean; addedPhotos: boolean }> {
   return getClientSql().begin(async tx => {
     const [row] = await tx`SELECT * FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
     if (!row) throw new ClientActionError(404, "Commande introuvable.");
@@ -438,10 +438,10 @@ export async function enregistrerPhotosCommande(
       throw new ClientActionError(409, "Les photos ont changé. Rechargez la page avant de les retirer ou remplacer.");
     }
     if (next.length > MAX_PHOTOS) throw new ClientActionError(400, `Maximum ${MAX_PHOTOS} photos.`);
-    if (JSON.stringify(previous) === JSON.stringify(next)) return { order, changed: false, firstDeposit: false };
+    if (JSON.stringify(previous) === JSON.stringify(next)) return { order, changed: false, firstDeposit: false, addedPhotos: false };
     const [updated] = await tx`UPDATE orders SET photo_urls = ${JSON.stringify(next)}::text::jsonb
       WHERE id = ${orderId}::uuid RETURNING *`;
-    return { order: updated as unknown as DbOrder, changed: true, firstDeposit: previous.length === 0 };
+    return { order: updated as unknown as DbOrder, changed: true, firstDeposit: previous.length === 0, addedPhotos: next.some(url => !previous.includes(url)) };
   });
 }
 
