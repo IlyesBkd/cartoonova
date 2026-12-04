@@ -91,6 +91,7 @@ async function notifierEquipe(order: DbOrder): Promise<void> {
   const consigne = lireConsigne(opts.description);
 
   await alerteDiscord({
+    committedTelegramKey: `paid:${order.id}`,
     commandeTelegram: { type: "paiement", commande: order },
     /* La question passe dans le titre, pas dans un champ : c'est la seule
        partie du message qu'on lit sans deplier, et une question sans reponse
@@ -236,7 +237,7 @@ export async function finaliserCommande(
      (lib/syntheticOrder.ts, statuts recopies ici pour garder ce module sans
      dependance supplementaire). */
   if (order.status === "SYNTHETIC_PENDING" || order.status === "SYNTHETIC_PAID") return false;
-  const gagnant = await payerAvecConfirmation(order.id, confirmationPayload(order));
+  const gagnant = await payerAvecConfirmation(order.id, confirmationPayload(order), order);
   if (!gagnant) {
     await drainerEmails(`order:${order.id}`, 1);
     return false;

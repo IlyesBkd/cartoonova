@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
         return await surPaiementEchoue(evenement.data.object, evenement.id, evenement.created);
 
       case "charge.refunded":
-        return await surRemboursement(evenement.data.object);
+        return await surRemboursement(evenement.data.object,evenement.id);
 
       case "charge.dispute.created":
         return await surContestation(evenement.data.object);
@@ -122,6 +122,7 @@ async function surPaiementReussi(pi: Stripe.PaymentIntent): Promise<NextResponse
     console.error("[stripe/webhook] paiement réussi sans commande en base:", pi.id);
 
     await alerteDiscord({
+      eventKey:`missing-order:${pi.id}`,
       titre: "🚨 PAIEMENT SANS COMMANDE",
       couleur: COULEUR_ALERTE,
       champs: [
@@ -184,7 +185,7 @@ async function surPaiementEchoue(pi: Stripe.PaymentIntent, eventId: string, crea
 
 /* ═══ remboursement ═══════════════════════════════════════════════════ */
 
-async function surRemboursement(charge: Stripe.Charge): Promise<NextResponse> {
+async function surRemboursement(charge: Stripe.Charge,eventId:string): Promise<NextResponse> {
   const piId = idPaiement(charge.payment_intent);
   const order = piId ? await getOrderByPaymentId(piId) : null;
 
@@ -226,6 +227,7 @@ async function surRemboursement(charge: Stripe.Charge): Promise<NextResponse> {
   }
 
   await alerteDiscord({
+    eventKey:`refund:${eventId}`,
     titre: partiel ? "↩️ Remboursement partiel" : "↩️ Remboursement",
     couleur: COULEUR_ATTENTION,
     champs: [
@@ -266,6 +268,7 @@ async function surContestation(litige: Stripe.Dispute): Promise<NextResponse> {
      perd par defaut si personne ne reagit. C'est la seule alerte de ce fichier
      qui demande une action humaine dans la journee. */
   await alerteDiscord({
+    eventKey:`dispute:${litige.id}`,
     titre: "⚠️ CONTESTATION BANCAIRE — À TRAITER",
     couleur: COULEUR_ALERTE,
     champs: [

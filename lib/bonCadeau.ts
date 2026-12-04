@@ -1,7 +1,8 @@
 import { diagnosticJournal } from "@/lib/confidentialiteMesure";
 import { randomInt } from "crypto";
 import type Stripe from "stripe";
-import { sql } from "./db";
+import type { ISql } from "postgres";
+import { sql,withFreshDatabaseClient } from "./db";
 import { type Currency } from "./currency";
 import { deviseValide } from "./bonCadeauMontants";
 export { deviseValide, montantsBon } from "./bonCadeauMontants";
@@ -103,7 +104,7 @@ export async function finaliserBonCadeau(pi: Stripe.PaymentIntent): Promise<BonC
     if (!email) throw new Error("Bon cadeau : adresse manquante");
     const code = nouveauCode();
     const candidate: BonCadeau = { code, montant, devise, solde: montant, expireLe: expire.toISOString(), prenom, message, lang };
-    const rows = await insererBonAvecEmail(pi.id, email, candidate);
+    const rows = await insererBonAvecEmail(pi.id, email, candidate, "🎁 BON CADEAU VENDU");
     if (rows[0]) {
       cree = { code: String(rows[0].code) };
       break;
@@ -124,6 +125,7 @@ export async function finaliserBonCadeau(pi: Stripe.PaymentIntent): Promise<BonC
   await Promise.all([
     drainerEmails(`gift:${pi.id}`, 1),
     alerteDiscord({
+      committedTelegramKey:`gift:${pi.id}`,
       titre: "🎁 BON CADEAU VENDU",
       couleur: COULEUR_SOLEIL,
       champs: [
@@ -178,7 +180,7 @@ export async function creerBonOffert(input: {
   let code: string | null = null;
   for (let essai = 0; essai < 5 && !code; essai++) {
     const candidate: BonCadeau = { code: nouveauCode(), montant, devise: input.devise, solde: montant, expireLe: expire.toISOString(), prenom: null, message: null, lang: input.lang };
-    const rows = await insererBonAvecEmail(input.cle, email, candidate, input.textes?.(formatMontant(montant, input.devise, input.lang)));
+    const rows = await insererBonAvecEmail(input.cle, email, candidate, "🎁 BON OFFERT", input.textes?.(formatMontant(montant, input.devise, input.lang)));
     if (rows[0]) {
       code = String(rows[0].code);
       break;
@@ -206,6 +208,7 @@ export async function creerBonOffert(input: {
   await Promise.all([
     drainerEmails(`gift:${input.cle}`, 1),
     alerteDiscord({
+      committedTelegramKey:`gift:${input.cle}`,
       titre: "🎁 BON OFFERT",
       couleur: COULEUR_SOLEIL,
       champs: [
@@ -222,8 +225,9 @@ export async function creerBonOffert(input: {
 }
 
 /** La creation du code et la copie immuable du mail sont inseparables. */
-async function insererBonAvecEmail(cle: string, email: string, bon: BonCadeau, offert?: TextesBonOffert) {
-  return sql`
+async function insererBonAvecEmail(cle: string, email: string, bon: BonCadeau, label:"🎁 BON OFFERT"|"🎁 BON CADEAU VENDU", offert?: TextesBonOffert) {
+  const insert=async(tx:ISql)=>{
+  const rows=await tx`
     WITH created AS (
       INSERT INTO promo_codes (code, kind, value, currency, min_subtotal, max_uses, ends_at, solde, achat_payment_intent, acheteur_email, gift_lang)
       VALUES (${bon.code}, 'amount', ${bon.montant}, ${bon.devise}, 0, NULL, ${bon.expireLe}, ${bon.solde}, ${cle}, ${email}, ${bon.lang})
@@ -235,6 +239,10 @@ async function insererBonAvecEmail(cle: string, email: string, bon: BonCadeau, o
     )
     SELECT code FROM created WHERE EXISTS (SELECT 1 FROM queued)
   `;
+  if(rows.length && process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX==='1') await (await import('./siteTelegramIntent')).insertIntent(tx,`gift:${cle}`,{method:'sendMessage',topic:28206,text:label});
+  return rows;
+  };
+  return process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX==='1' ? withFreshDatabaseClient(client=>client.begin(insert)) : insert(sql);
 }
 
 export function lienImpression(code: string): string {

@@ -82,6 +82,7 @@ async function sendDiscordNotification(order: {
   rang?: number;
   support?: string;
   modified?: boolean;
+  telegramKey?:string;
   photoPrivee?: PhotoPrivee;
   commandeTelegram?: import("@/lib/notificationCommandeTelegram").EvenementCommande;
 }) {
@@ -105,6 +106,7 @@ async function sendDiscordNotification(order: {
     await alerteDiscord({
       reference: order.id.slice(0, 8),
       commandeTelegram: order.commandeTelegram,
+      committedTelegramKey:order.telegramKey,
       photoPrivee: order.photoPrivee,
       embed: {
         title: isConfirmed
@@ -216,6 +218,7 @@ export async function POST(req: NextRequest) {
         typeof order.options === "string" ? JSON.parse(order.options) : order.options
       ),
       modified: Boolean(previousRespondedAt),
+      telegramKey: result.telegramKey,
       photoPrivee: action === "confirm" ? ficheImpression(order, () => getOrderByConfirmationToken(token)) : undefined,
       commandeTelegram: {
         type: "reponse", commande: order, maintenant: status,

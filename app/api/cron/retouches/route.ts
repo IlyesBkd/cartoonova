@@ -128,6 +128,7 @@ async function envoyerRecapAFaire(): Promise<{ impressions: number; messages: nu
   // Rien a faire : on se tait, une alerte vide apprendrait a ne plus les lire.
   if (champs.length) {
     await alerteDiscord({
+      eventKey:`orders-recap:${new Date().toISOString().slice(0,10)}`,
       titre: "📋 À FAIRE SUR LES COMMANDES",
       couleur: COULEUR_ATTENTION,
       champs,
@@ -169,6 +170,7 @@ export async function GET(req: NextRequest) {
         });
       }
       await alerteDiscord({
+        eventKey:`retouch-reminder:${Math.floor(Date.now()/10_800_000)}`,
         titre: `⏰ ${enAttente.length} RETOUCHE(S) SANS RÉPONSE DEPUIS PLUS DE ${DELAI_HEURES} H`,
         couleur: COULEUR_ALERTE,
         champs: lignes,

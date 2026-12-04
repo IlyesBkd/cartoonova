@@ -7,3 +7,4 @@ Avant mise en service, vérifier en lecture seule l’identité du bot opératio
 À chaque fiche : vérifier ces deux identités avant de lire l’image, télécharger et valider le portrait accepté, relire la commande, puis transmettre les octets via un seul `sendPhoto`. Les coordonnées proviennent de la livraison enregistrée, pas du pays IP. Un champ manquant est signalé dans la légende. Un refus ou un reçu incertain ne déclenche pas de nouvel envoi : vérifier le sujet privé et la commande avant toute action manuelle. Aucune commande imprimeur n’est lancée.
 
 Test isolé : `node --test tests/private-print-card.test.mjs` (image artificielle et transports simulés).
+Mode outbox optionnel : voir `docs/site-telegram-outbox.md` pour les refus explicites repris à dix minutes, les reçus incertains bloqués et la procédure de bascule.

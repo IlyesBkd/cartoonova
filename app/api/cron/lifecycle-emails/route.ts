@@ -618,6 +618,7 @@ async function relancerPhotosManquantes(): Promise<{ sent: number; alertes: numb
       if (order.photos_alerte_le) continue;
       await marquerAlertePhotos(order.id);
       await alerteDiscord({
+        committedTelegramKey:`missing-photos:${order.id}`,
         titre: "⏳ COMMANDE BLOQUÉE — photos jamais envoyées",
         couleur: COULEUR_ATTENTION,
         champs: [

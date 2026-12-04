@@ -1,0 +1,15 @@
+[Unit]
+Description=Drain website internal Telegram outbox (not support mail)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+ExecStart=/usr/bin/python3 -I -B /usr/local/lib/cartoonova-site-telegram/tick.py
+LoadCredential=site-telegram-drain:/etc/cartoonova-site-telegram/site-telegram-drain
+TimeoutStartSec=105
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes

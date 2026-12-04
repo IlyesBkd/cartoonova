@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { sql } from "./db";
+import type { ISql } from "postgres";
+import { sql,withFreshDatabaseClient,type DbOrder } from "./db";
 import { envoyerEmail } from "./envoiEmail";
 import { mesureServeur } from "./analyticsServeur";
 import { MESURES } from "./evenementsMesure";
@@ -7,8 +8,9 @@ import { MESURES } from "./evenementsMesure";
 export type EmailPayload = Parameters<typeof envoyerEmail>[0];
 
 /** One SQL statement: payment and durable intent commit or roll back together. */
-export async function payerAvecConfirmation(id: string, payload: EmailPayload): Promise<boolean> {
-  const rows = await sql`
+export async function payerAvecConfirmation(id: string, payload: EmailPayload, order?:DbOrder): Promise<boolean> {
+  const pay=async (tx:ISql)=>{
+  const rows = await tx`
     WITH paid AS (
       UPDATE orders SET paid_at = NOW(),
         status = CASE WHEN status = 'PENDING' THEN 'PAID' ELSE status END
@@ -18,7 +20,13 @@ export async function payerAvecConfirmation(id: string, payload: EmailPayload): 
     SELECT 'order:' || id::text, ${JSON.stringify(payload)}::text::jsonb FROM paid
     RETURNING event_key
   `;
+  if(rows.length && process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX==="1") {
+    if(!order || order.id!==id) throw Error("Missing paid event");
+    await (await import("./siteTelegramIntent")).recordOrderIntent(tx,{type:"paiement",commande:order});
+  }
   return rows.length > 0;
+  };
+  return process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX==="1" ? withFreshDatabaseClient(client=>client.begin(pay)) : pay(sql);
 }
 
 /** Leases + fenced acknowledgements; never hold a DB transaction during HTTP.

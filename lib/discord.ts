@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { diagnosticErreur, texteMesure } from "@/lib/confidentialiteMesure";
 
 import { texteCommandeTelegram, type EvenementCommande } from "./notificationCommandeTelegram";
@@ -89,9 +90,22 @@ interface EmbedDiscord {
 }
 
 /** Les trois routes historiques fournissent leur embed Discord déjà formaté. */
-type Notification = (MessageDiscord | { embed: EmbedDiscord; reference?: string }) & { commandeTelegram?: EvenementCommande; photoPrivee?: PhotoPrivee };
+type Notification = (MessageDiscord | { embed: EmbedDiscord; reference?: string }) & { eventKey?:string; committedTelegramKey?:string; commandeTelegram?: EvenementCommande; photoPrivee?: PhotoPrivee };
+
+async function deliverTelegram(message:Notification,titre:string,ref?:string) {
+  if(process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX!=="1") return notifierTelegram(titre,ref,message.commandeTelegram,message.photoPrivee);
+  const {enqueue,drainOne}=await import("./siteTelegramSender");
+  if(message.committedTelegramKey){await drainOne(message.committedTelegramKey);return;}
+  // Order events are inserted by the winning business transaction, never regenerate one here.
+  if(message.commandeTelegram || message.photoPrivee) throw Error("missing committed event key");
+  const {libelle,sujet}=classerTelegram(titre), reference=ref?.match(/^#?([a-f0-9]{8})$/i)?.[1];
+  const key=message.eventKey ?? `operation:${randomUUID()}`;
+  await enqueue(key,{method:"sendMessage",topic:sujet,text:reference?`${libelle} · #${reference}`:libelle});
+  await drainOne(key).catch(()=>console.error("[site-telegram] first drain failed; durable row retained"));
+}
 
 export async function alerteDiscord(message: Notification): Promise<void> {
+  let admissionFailed=false;
   try {
     const embed = "embed" in message ? message.embed : {
       title: texteMesure(message.titre),
@@ -104,11 +118,16 @@ export async function alerteDiscord(message: Notification): Promise<void> {
     const ref = "embed" in message ? message.reference : message.champs.find(c =>
       ["📦 Numéro", "📦 Commande", "Commande"].includes(c.name))?.value;
     const titre = "embed" in message ? message.embed.title : message.titre;
-    const [, discord] = await Promise.allSettled([notifierTelegram(titre, ref, message.commandeTelegram, message.photoPrivee), envoyerDiscord(embed)]);
+    const [telegram, discord] = await Promise.allSettled([deliverTelegram(message,titre,ref), envoyerDiscord(embed)]);
+    if(telegram.status==="rejected") {
+      admissionFailed=!message.committedTelegramKey;
+      console.error(admissionFailed ? "[site-telegram] producer admission failed" : "[site-telegram] committed row needs drain");
+    }
     if (discord.status === "rejected") throw discord.reason;
   } catch (erreur) {
     console.error("[discord] notification impossible:", diagnosticErreur(erreur));
   }
+  if(admissionFailed) throw Error("Site Telegram intent not persisted");
 }
 
 async function envoyerDiscord(embed: EmbedDiscord): Promise<void> {

@@ -421,7 +421,7 @@ export async function enregistrerPhotosCommande(
   photoUrls: string[],
   operation: "add" | "remove" | "replace" = "add",
   expectedPhotos?: string[]
-): Promise<{ order: DbOrder; changed: boolean; firstDeposit: boolean; addedPhotos: boolean }> {
+): Promise<{ order: DbOrder; changed: boolean; firstDeposit: boolean; addedPhotos: boolean; telegramKey?:string }> {
   return getClientSql().begin(async tx => {
     const [row] = await tx`SELECT * FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
     if (!row) throw new ClientActionError(404, "Commande introuvable.");
@@ -441,7 +441,9 @@ export async function enregistrerPhotosCommande(
     if (JSON.stringify(previous) === JSON.stringify(next)) return { order, changed: false, firstDeposit: false, addedPhotos: false };
     const [updated] = await tx`UPDATE orders SET photo_urls = ${JSON.stringify(next)}::text::jsonb
       WHERE id = ${orderId}::uuid RETURNING *`;
-    return { order: updated as unknown as DbOrder, changed: true, firstDeposit: previous.length === 0, addedPhotos: next.some(url => !previous.includes(url)) };
+    const telegramKey = previous.length===0 && next.length && process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX==='1' ?
+      await (await import('./siteTelegramIntent')).recordOrderIntent(tx,{type:'photos',commande:updated as unknown as DbOrder,nombre:next.length}) : undefined;
+    return { order: updated as unknown as DbOrder, changed: true, ...(telegramKey ? {telegramKey}:{}), firstDeposit: previous.length === 0, addedPhotos: next.some(url => !previous.includes(url)) };
   });
 }
 
@@ -475,7 +477,12 @@ export async function getOrdersAwaitingPhotos(
 
 /** Marque qu'on a signale cette commande, pour ne pas le refaire chaque nuit. */
 export async function marquerAlertePhotos(orderId: string): Promise<void> {
-  await sql`UPDATE orders SET photos_alerte_le = NOW() WHERE id = ${orderId}::uuid`;
+  if(process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX==='1') {
+    await getClientSql().begin(async tx=>{
+      const rows=await tx`UPDATE orders SET photos_alerte_le=now() WHERE id=${orderId}::uuid AND photos_alerte_le IS NULL RETURNING id`;
+      if(rows.length) await (await import('./siteTelegramIntent')).insertIntent(tx,`missing-photos:${orderId}`,{method:'sendMessage',topic:28206,text:`⏳ COMMANDE BLOQUÉE — photos jamais envoyées · #${orderId.slice(0,8)}`});
+    });
+  }else await sql`UPDATE orders SET photos_alerte_le = NOW() WHERE id = ${orderId}::uuid`;
 }
 
 /**
@@ -871,7 +878,7 @@ export async function recordPosterConfirmationResponse(
   note?: string | null,
   photos?: string[] | null,
   previousRespondedAt?: string | null
-): Promise<{ order: DbOrder | null; changed: boolean; conflict: boolean }> {
+): Promise<{ order: DbOrder | null; changed: boolean; conflict: boolean; telegramKey?:string }> {
   await ensurePosterConfirmationSchema();
   if (note !== null && !validRetoucheNote(note)) throw new ClientActionError(400, "Demande de retouche invalide.");
   if (status === "changes_requested") await assurerSchemaRetouches();
@@ -903,7 +910,9 @@ export async function recordPosterConfirmationResponse(
       await tx`INSERT INTO retouches (order_id, note, photos)
         VALUES (${current.id}::uuid, ${normalizedNote}, ${JSON.stringify(photos ?? [])}::text::jsonb)`;
     }
-    return { order: updated as unknown as DbOrder, changed: true, conflict: false };
+    const telegramKey=process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX==='1' ? await (await import('./siteTelegramIntent')).recordOrderIntent(tx,
+      {type:'reponse',commande:updated as unknown as DbOrder,avant:date ? current.poster_confirmation_status ?? 'inconnue' : null,maintenant:status}) : undefined;
+    return { order: updated as unknown as DbOrder, changed: true, conflict: false,...(telegramKey?{telegramKey}:{}) };
   });
 }
 

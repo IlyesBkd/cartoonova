@@ -178,6 +178,7 @@ async function verifierBlog(): Promise<Verification> {
 
 async function previenirDiscord(titre: string, lignes: string[], alerte: boolean): Promise<void> {
   await alerteDiscord({
+    eventKey:`seo:${alerte?"alert":"weekly"}:${new Date().toISOString().slice(0,10)}`,
     embed: { title: titre, description: lignes.join("\n"), color: alerte ? 0xdc2626 : 0x16a34a },
   });
 }

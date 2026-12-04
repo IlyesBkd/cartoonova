@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "crypto";
 import { alerteDiscord, COULEUR_ALERTE, COULEUR_ATTENTION } from "@/lib/discord";
-import { findOrderByCustomerEmail, sql } from "@/lib/db";
+import { findOrderByCustomerEmail, sql,withFreshDatabaseClient } from "@/lib/db";
 import { mesureServeur } from "@/lib/analyticsServeur";
 import { MESURES } from "@/lib/evenementsMesure";
 
@@ -34,6 +34,12 @@ function signatureValide(req: NextRequest, corps: string): boolean {
   const attendu = createHmac("sha256", cle).update(`${id}.${horodatage}.${corps}`).digest("base64");
   return signatures.split(/\s+/).some((s) => s.startsWith("v1,") && egal(s.slice(3), attendu));
 }
+
+const titres: Record<string, string> = {
+  "email.bounced": "📭 E-mail refusé : le client ne l'a pas reçu",
+  "email.complained": "🚫 E-mail signalé comme spam",
+  "email.delivery_delayed": "⏳ E-mail retardé",
+};
 
 interface EvenementResend {
   type?: string;
@@ -74,8 +80,19 @@ export async function POST(req: NextRequest) {
   // claim : un crash peut survenir apres acceptation distante (at-most-once).
   const id = req.headers.get("svix-id")!;
   let claimed = false;
+  let knownId: string | undefined;
   try {
-    const claim = await sql`
+    const durable=process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX==='1' && ev.type!=='email.delivered';
+    const claim = durable ? await withFreshDatabaseClient(conn=>conn.begin(async tx=>{
+      const rows=await tx`INSERT INTO resend_webhook_events(svix_id) VALUES (${id}) ON CONFLICT DO NOTHING RETURNING svix_id`;
+      if(rows.length){
+        const [order] = await tx`SELECT id FROM orders WHERE lower(customer_email)=lower(${destinataire}) ORDER BY created_at DESC LIMIT 1`;
+        knownId = order ? String(order.id) : undefined;
+        const ref = knownId?.slice(0,8), label = titres[ev.type!];
+        await (await import('@/lib/siteTelegramIntent')).insertIntent(tx,`svix:${id}`,{method:'sendMessage',topic:28206,text:ref && /^[a-f0-9]{8}$/i.test(ref)?`${label} · #${ref}`:label});
+      }
+      return rows;
+    })) : await sql`
       INSERT INTO resend_webhook_events (svix_id) VALUES (${id})
       ON CONFLICT (svix_id) DO NOTHING RETURNING svix_id
     `;
@@ -90,18 +107,14 @@ export async function POST(req: NextRequest) {
     /* Refus, spam ou retard : quelqu'un doit agir (corriger l'adresse, renvoyer
        par un autre moyen). La commande la plus recente de l'adresse est jointe. */
     if (ev.type !== "email.delivered") {
-      const commande = await findOrderByCustomerEmail(destinataire).catch(() => null);
-      const titres: Record<string, string> = {
-        "email.bounced": "📭 E-mail refusé : le client ne l'a pas reçu",
-        "email.complained": "🚫 E-mail signalé comme spam",
-        "email.delivery_delayed": "⏳ E-mail retardé",
-      };
+      const orderId = durable ? knownId : (await findOrderByCustomerEmail(destinataire).catch(() => null))?.id;
       await alerteDiscord({
+        committedTelegramKey:`svix:${id}`,
         titre: titres[ev.type ?? ""] ?? `E-mail : ${ev.type}`,
         couleur: ev.type === "email.delivery_delayed" ? COULEUR_ATTENTION : COULEUR_ALERTE,
         champs: [
           { name: "Destinataire", value: destinataire, inline: true },
-          { name: "Commande", value: commande ? `#${String(commande.id).slice(0, 8)}` : "aucune", inline: true },
+          { name: "Commande", value: orderId ? `#${String(orderId).slice(0, 8)}` : "aucune", inline: true },
           { name: "Sujet", value: sujet.slice(0, 200) || "?" },
           ...(ev.data?.bounce?.message
             ? [{ name: "Motif", value: `${ev.data.bounce.type ?? ""} ${ev.data.bounce.subType ?? ""} — ${ev.data.bounce.message}`.slice(0, 500) }]
