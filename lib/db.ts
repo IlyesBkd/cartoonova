@@ -913,8 +913,8 @@ export async function recordPosterConfirmationResponse(
         INSERT INTO retouches (order_id, note, photos)
         VALUES (${current.id}::uuid, ${normalizedNote}, ${JSON.stringify(photos ?? [])}::text::jsonb)
         RETURNING id, order_id, note, photos
-      ) INSERT INTO public.retouch_telegram_intents (retouch_id, order_ref, original_note, previous_status, photo_count)
-        SELECT id, left(order_id::text, 8), note, ${date ? current.poster_confirmation_status ?? 'inconnue' : null}, jsonb_array_length(photos) FROM saved`;
+      ) INSERT INTO public.retouch_telegram_intents (retouch_id, order_ref, original_note, previous_status, photo_count, printer_ordered)
+        SELECT id, left(order_id::text, 8), note, ${date ? current.poster_confirmation_status ?? 'inconnue' : null}, jsonb_array_length(photos), ${/^\d{6,10}$/.test(current.fournisseur_ref ?? '')} FROM saved`;
       return { order: updated as unknown as DbOrder, changed: true, conflict: false };
     }
     const telegramKey=process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX==='1' ? await (await import('./siteTelegramIntent')).recordOrderIntent(tx,

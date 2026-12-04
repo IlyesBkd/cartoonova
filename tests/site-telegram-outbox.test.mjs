@@ -78,7 +78,7 @@ test('committed depot and client response get different stable queue handles; re
  process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX='1';process.env.VERCEL='1';process.env.DATABASE_URL='postgres://localhost/unused';
  const id='deadbeef-0000-4000-8000-000000000011';const lib=load('lib/db.ts',{'postgres':()=>db,'./photoOwnership':{validatePhotoOwnership:async()=>null},'./retouches':{assurerSchemaRetouches:async()=>{}}});
  await db`create table if not exists orders(id uuid primary key, paid_at timestamptz,status text)`;
- await db`alter table orders add options jsonb default '{}', add photo_urls jsonb default '[]',add poster_confirmation_sent_at timestamptz,add poster_confirmation_status text,add poster_confirmation_token text,add final_image_url text,add poster_confirmation_image_url text,add customer_email text,add poster_confirmation_email text,add poster_confirmation_responded_at timestamptz,add poster_confirmation_note text,add poster_confirmation_photos jsonb`;
+ await db`alter table orders add fournisseur_ref text, add options jsonb default '{}', add photo_urls jsonb default '[]',add poster_confirmation_sent_at timestamptz,add poster_confirmation_status text,add poster_confirmation_token text,add final_image_url text,add poster_confirmation_image_url text,add customer_email text,add poster_confirmation_email text,add poster_confirmation_responded_at timestamptz,add poster_confirmation_note text,add poster_confirmation_photos jsonb`;
  await db`insert into orders(id,paid_at,status) values(${id},now(),'PAID')`;
  const first=await lib.enregistrerPhotosCommande(id,['fixture-photo']);assert.ok(first.telegramKey);
  const second=await lib.enregistrerPhotosCommande(id,['fixture-photo']);assert.equal(second.changed,false);
@@ -95,6 +95,8 @@ test('only winning retouches admit an immutable original, never a generic Telegr
  const id='deadbeef-0000-4000-8000-000000000012';
  await db`insert into orders(id,paid_at,status,poster_confirmation_token,poster_confirmation_email,customer_email,poster_confirmation_image_url,final_image_url,poster_confirmation_sent_at) values(${id},now(),'PAID','ret-test','fixture','fixture','image','image',now())`;
  const migration=path.join(root,'migrations/20261204_retouch_telegram.sql');assert.ok(existsSync(migration),'dedicated intent migration exists');const conn=await db.reserve();try{await conn.unsafe(readFileSync(migration,'utf8'));}finally{conn.release();}
+ await db.unsafe(readFileSync(path.join(root,'migrations/20261204_retouch_telegram_printer.sql'),'utf8'));
+ await db`update orders set fournisseur_ref='12345678' where id=${id}`;
  const submit=(note,date=null)=>lib.recordPosterConfirmationResponse('ret-test','changes_requested',note,[],date);
  await db`alter table retouch_telegram_intents add constraint block_fixture check(false) not valid`;
  await assert.rejects(submit('original'));assert.equal((await db`select * from retouches`).length,0);assert.equal((await db`select poster_confirmation_status as s from orders where id=${id}`)[0].s,null);
@@ -102,6 +104,7 @@ test('only winning retouches admit an immutable original, never a generic Telegr
  const wins=await Promise.all([submit('  original  '),submit('  original  ')]);assert.equal(wins.filter(x=>x.changed).length,1);assert.ok((await submit('stale')).conflict);
  await submit('updated',wins.find(x=>x.changed).order.poster_confirmation_responded_at.toISOString());
  const rows=await db`select original_note, previous_status from retouch_telegram_intents order by retouch_id`;assert.deepEqual([...rows],[{original_note:'  original  ',previous_status:null},{original_note:'updated',previous_status:'changes_requested'}]);
+ assert.deepEqual((await db`select printer_ordered from retouch_telegram_intents`).map(x=>x.printer_ordered),[true,true]);
  await assert.rejects(db`update retouch_telegram_intents set original_note='replacement'`);assert.equal((await db`select * from site_telegram_outbox where event_key like ${'%'+id+'%'}`).length,0);
 });
 test('anonymous low review commits one safe generic alert with its actual DB id',async()=>{

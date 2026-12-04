@@ -61,9 +61,9 @@ for(const [label,patch] of Object.entries({digital:{options:{printKey:'digital'}
   assert.deepEqual((await simulate(t,{row:{...order,...patch}})).map(c=>c.method).sort(),['discord','sendMessage']);
  });
 test('lost approval race produces neither notification',async t=>assert.deepEqual(await simulate(t,{changed:false}),[]));
-test('revision keeps the existing text notification',async t=>{
+test('revision leaves Telegram to the dedicated relay',async t=>{
  const row={...order,poster_confirmation_status:'changes_requested',customer_email:'',poster_confirmation_email:''};
- assert.deepEqual((await simulate(t,{row,action:'changes'})).map(c=>c.method).sort(),['discord','sendMessage']);
+ assert.deepEqual((await simulate(t,{row,action:'changes'})).map(c=>c.method).sort(),['discord']);
 });
 for(const [label,latest] of Object.entries({withdrawn:null,printed:{...order,fournisseur_ref:'1234'},
  'new artwork':{...order,poster_confirmation_image_url:'other'},'new response':{...order,poster_confirmation_responded_at:'2026-02-01'},

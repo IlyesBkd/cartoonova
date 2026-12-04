@@ -33,6 +33,7 @@ before(async()=>{
  try{await migrationConnection.unsafe(readFileSync(new URL('../migrations/20261028_order_photo_timestamps.sql',import.meta.url),'utf8'));}finally{migrationConnection.release();}
  await db`CREATE TABLE retouches(id serial PRIMARY KEY,order_id uuid REFERENCES orders(id),note text,photos jsonb,demandee_le timestamptz DEFAULT now())`;
  await db`CREATE TABLE reviews(id serial PRIMARY KEY, order_id text UNIQUE,auteur text,locale text,note int,texte text,verifie boolean,statut text,modere_le timestamptz,cree_le timestamptz DEFAULT now())`;
+ const migrationConn=await db.reserve();try{for(const file of ['20261204_retouch_telegram.sql','20261204_retouch_telegram_printer.sql'])await migrationConn.unsafe(readFileSync(new URL(`../migrations/${file}`,import.meta.url),'utf8'));}finally{migrationConn.release();}
  const client=new Proxy(db,{get:(target,key)=>key==='end'?async()=>{}:Reflect.get(target,key)});
  database=load('lib/db.ts',{'postgres':()=>client});
  signed=load('lib/emailToken.ts').orderTrackingToken(id);

@@ -39,6 +39,7 @@ before(async()=>{
  await db`INSERT INTO orders(id,poster_confirmation_token,poster_confirmation_image_url,poster_confirmation_email)
    VALUES (${id},'poster-own','https://synthetic.public.blob.vercel-storage.com/final/photo-fixture.png','synthetic@example.invalid'),
           (${other},'poster-other','https://synthetic.public.blob.vercel-storage.com/final/photo-fixture.png','synthetic@example.invalid')`;
+ const migrationConn=await db.reserve();try{for(const file of ['20261204_retouch_telegram.sql','20261204_retouch_telegram_printer.sql'])await migrationConn.unsafe(readFileSync(new URL(`../migrations/${file}`,import.meta.url),'utf8'));}finally{migrationConn.release();}
  const client=new Proxy(db,{get:(target,key)=>key==='end'?async()=>{}:Reflect.get(target,key)});
  database=load('lib/db.ts',{'postgres':()=>client});
  signed=load('lib/emailToken.ts').orderTrackingToken(id);
