@@ -907,8 +907,15 @@ export async function recordPosterConfirmationResponse(
         poster_confirmation_photos = ${normalizedPhotos ? JSON.stringify(normalizedPhotos) : null}::text::jsonb
       WHERE id = ${current.id}::uuid RETURNING *`;
     if (status === "changes_requested") {
-      await tx`INSERT INTO retouches (order_id, note, photos)
-        VALUES (${current.id}::uuid, ${normalizedNote}, ${JSON.stringify(photos ?? [])}::text::jsonb)`;
+      // Bind the dedicated notification to the actual history row. Neither a
+      // duplicate response nor a losing editor can get past the row lock above.
+      await tx`WITH saved AS (
+        INSERT INTO retouches (order_id, note, photos)
+        VALUES (${current.id}::uuid, ${normalizedNote}, ${JSON.stringify(photos ?? [])}::text::jsonb)
+        RETURNING id, order_id, note, photos
+      ) INSERT INTO public.retouch_telegram_intents (retouch_id, order_ref, original_note, previous_status, photo_count)
+        SELECT id, left(order_id::text, 8), note, ${date ? current.poster_confirmation_status ?? 'inconnue' : null}, jsonb_array_length(photos) FROM saved`;
+      return { order: updated as unknown as DbOrder, changed: true, conflict: false };
     }
     const telegramKey=process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX==='1' ? await (await import('./siteTelegramIntent')).recordOrderIntent(tx,
       {type:'reponse',commande:updated as unknown as DbOrder,avant:date ? current.poster_confirmation_status ?? 'inconnue' : null,maintenant:status}) : undefined;

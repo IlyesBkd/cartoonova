@@ -161,8 +161,8 @@ test('provider rejection leaves a successful review response and a content-free 
   assert.equal(calls[0].body.embeds[0].title, '⭐ Avis en attente de moderation');
   assert.deepEqual(warnings.mock.calls.map(c => c.arguments), [['[telegram] notification refusée', 403]]);
 });
-// Exercise the actual translation + both transports; all destinations are intercepted.
-test('modified response translates only the note after commit; routing stays private and never replies to the client', async()=>{
+// The dedicated relay owns Telegram and translation, independent of the site outbox switch.
+test('modified retouch sends the unchanged Discord embed but no inline Telegram or translation', async()=>{
   process.env.OPENAI_API_KEY='fixture-only';
   const before = { id, options:{style:'simpson', printKey:'canvas'}, poster_confirmation_status:'confirmed', poster_confirmation_responded_at:'2026-12-01T08:00:00Z' };
   const order = {...before, poster_confirmation_status:'changes_requested', poster_confirmation_responded_at:'2026-12-01T09:00:00Z',poster_confirmation_note:'Keep the dog.',fournisseur_ref:'12345678'};
@@ -182,7 +182,11 @@ test('modified response translates only the note after commit; routing stays pri
   process.env.CARTOONOVA_NOTIFY_TELEGRAM_CHAT_ID='-12345';
   assert.equal((await act()).status,200);assert.deepEqual(inputs,[]);assert.deepEqual(calls.map(c=>c.url),[discord]);
   process.env.CARTOONOVA_NOTIFY_TELEGRAM_CHAT_ID=chat;calls.length=0;
-  assert.equal((await act()).status,200);assert.deepEqual(inputs,[{role:'user',content:'Keep the dog.'}]);
-  mirror('🔄 Réponse modifiée · #deadbeef\nPortrait validé → Retouche demandée\nDemande du client : Garder le chien.\n⚠️ Commande déjà passée chez l’imprimeur.',true);
+  for (const mode of ['0','1']) {
+    process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX=mode;calls.length=0;
+    assert.equal((await act()).status,200);assert.deepEqual(inputs,[]);assert.deepEqual(calls.map(c=>c.url),[discord]);
+    const {timestamp,...embed}=calls[0].body.embeds[0];assert.ok(timestamp);assert.deepEqual(embed,{title:'🔄 Client a modifié sa réponse : modification demandée',color:15844367,fields:[{name:'📦 Numéro',value:'deadbeef',inline:true},{name:'Photos jointes',value:'0',inline:true},{name:'Demande',value:'2',inline:true}],footer:{text:'Cartoonova • Validation avant impression'}});
+  }
+  delete process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX;
   assert.doesNotMatch(JSON.stringify(calls.find(c=>c.url===discord).body),/Keep the dog|Garder le chien|private-preview-token/);
 });

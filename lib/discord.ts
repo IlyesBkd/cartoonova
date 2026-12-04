@@ -90,9 +90,10 @@ interface EmbedDiscord {
 }
 
 /** Les trois routes historiques fournissent leur embed Discord déjà formaté. */
-type Notification = (MessageDiscord | { embed: EmbedDiscord; reference?: string }) & { eventKey?:string; committedTelegramKey?:string; commandeTelegram?: EvenementCommande; photoPrivee?: PhotoPrivee };
+type Notification = (MessageDiscord | { embed: EmbedDiscord; reference?: string }) & { eventKey?:string; committedTelegramKey?:string; retouchHandledByRelay?:boolean; commandeTelegram?: EvenementCommande; photoPrivee?: PhotoPrivee };
 
 async function deliverTelegram(message:Notification,titre:string,ref?:string) {
+  if (message.retouchHandledByRelay) return;
   if(process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX!=="1") return notifierTelegram(titre,ref,message.commandeTelegram,message.photoPrivee);
   const {enqueue,drainOne}=await import("./siteTelegramSender");
   if(message.committedTelegramKey){await drainOne(message.committedTelegramKey);return;}

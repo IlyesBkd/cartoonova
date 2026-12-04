@@ -88,6 +88,22 @@ test('committed depot and client response get different stable queue handles; re
  const rows=await db`select payload from site_telegram_outbox where event_key like ${'%'+id+'%'}`;assert.equal(rows.length,2);assert.ok(rows.some(r=>r.payload.text.includes('1 photo reçue')));assert.ok(rows.some(r=>r.payload.text.includes('Portrait validé')));
  delete process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX;
 });
+test('only winning retouches admit an immutable original, never a generic Telegram intent',async()=>{
+ process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX='1';process.env.VERCEL='1';process.env.DATABASE_URL='postgres://localhost/unused';
+ const lib=load('lib/db.ts',{'postgres':()=>db,'./photoOwnership':{validatePhotoOwnership:async()=>null},'./retouches':{assurerSchemaRetouches:async()=>{}}});
+ await db`create table retouches(id serial primary key,order_id uuid,note text,photos jsonb)`;
+ const id='deadbeef-0000-4000-8000-000000000012';
+ await db`insert into orders(id,paid_at,status,poster_confirmation_token,poster_confirmation_email,customer_email,poster_confirmation_image_url,final_image_url,poster_confirmation_sent_at) values(${id},now(),'PAID','ret-test','fixture','fixture','image','image',now())`;
+ const migration=path.join(root,'migrations/20261204_retouch_telegram.sql');assert.ok(existsSync(migration),'dedicated intent migration exists');const conn=await db.reserve();try{await conn.unsafe(readFileSync(migration,'utf8'));}finally{conn.release();}
+ const submit=(note,date=null)=>lib.recordPosterConfirmationResponse('ret-test','changes_requested',note,[],date);
+ await db`alter table retouch_telegram_intents add constraint block_fixture check(false) not valid`;
+ await assert.rejects(submit('original'));assert.equal((await db`select * from retouches`).length,0);assert.equal((await db`select poster_confirmation_status as s from orders where id=${id}`)[0].s,null);
+ await db`alter table retouch_telegram_intents drop constraint block_fixture`;
+ const wins=await Promise.all([submit('  original  '),submit('  original  ')]);assert.equal(wins.filter(x=>x.changed).length,1);assert.ok((await submit('stale')).conflict);
+ await submit('updated',wins.find(x=>x.changed).order.poster_confirmation_responded_at.toISOString());
+ const rows=await db`select original_note, previous_status from retouch_telegram_intents order by retouch_id`;assert.deepEqual([...rows],[{original_note:'  original  ',previous_status:null},{original_note:'updated',previous_status:'changes_requested'}]);
+ await assert.rejects(db`update retouch_telegram_intents set original_note='replacement'`);assert.equal((await db`select * from site_telegram_outbox where event_key like ${'%'+id+'%'}`).length,0);
+});
 test('anonymous low review commits one safe generic alert with its actual DB id',async()=>{
  process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX='1';
  await db`create table reviews(id serial primary key,order_id text,auteur text,locale text,note int,texte text,verifie boolean,statut text,modere_le timestamptz)`;

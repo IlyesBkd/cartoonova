@@ -107,6 +107,7 @@ async function sendDiscordNotification(order: {
       reference: order.id.slice(0, 8),
       commandeTelegram: order.commandeTelegram,
       committedTelegramKey:order.telegramKey,
+      retouchHandledByRelay: !isConfirmed,
       photoPrivee: order.photoPrivee,
       embed: {
         title: isConfirmed
