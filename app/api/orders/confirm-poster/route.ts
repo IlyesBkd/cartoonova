@@ -1,4 +1,5 @@
-import { alerteDiscord } from "@/lib/discord";
+import { ficheImpression } from "@/lib/ficheImpression";
+import { alerteDiscord, type PhotoPrivee } from "@/lib/discord";
 import { emailLayout, emailParagraph, emailButton, emailNotice } from "@/lib/emailTemplate";
 import { ClientActionError } from "@/lib/clientActionError";
 import { MAX_RETOUCHE_NOTE, validRetoucheNote } from "@/lib/retouchePolicy";
@@ -81,6 +82,7 @@ async function sendDiscordNotification(order: {
   rang?: number;
   support?: string;
   modified?: boolean;
+  photoPrivee?: PhotoPrivee;
   commandeTelegram?: import("@/lib/notificationCommandeTelegram").EvenementCommande;
 }) {
   try {
@@ -103,6 +105,7 @@ async function sendDiscordNotification(order: {
     await alerteDiscord({
       reference: order.id.slice(0, 8),
       commandeTelegram: order.commandeTelegram,
+      photoPrivee: order.photoPrivee,
       embed: {
         title: isConfirmed
           ? order.modified
@@ -213,6 +216,7 @@ export async function POST(req: NextRequest) {
         typeof order.options === "string" ? JSON.parse(order.options) : order.options
       ),
       modified: Boolean(previousRespondedAt),
+      photoPrivee: action === "confirm" ? ficheImpression(order, () => getOrderByConfirmationToken(token)) : undefined,
       commandeTelegram: {
         type: "reponse", commande: order, maintenant: status,
         // The database accepted this version under its row lock. Only label its

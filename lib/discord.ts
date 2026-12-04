@@ -52,11 +52,17 @@ function classerTelegram(titre: string) {
   return { libelle: "Notification Cartoonova", sujet: sujetsTelegram.general };
 }
 
-async function notifierTelegram(titre: string, reference?: string, commande?: EvenementCommande): Promise<void> {
+export type PhotoPrivee = (token: string, chat: string, sujet: number) => Promise<void>;
+
+async function notifierTelegram(titre: string, reference?: string, commande?: EvenementCommande, photo?: PhotoPrivee): Promise<void> {
   const token = process.env.CARTOONOVA_NOTIFY_TELEGRAM_TOKEN;
   const chat = process.env.CARTOONOVA_NOTIFY_TELEGRAM_CHAT_ID;
   if (!token || chat !== "5303154438") return;
   try {
+    if (photo) {
+      await photo(token, chat, sujetsTelegram.commandes);
+      return; // No second text alert, including after an uncertain photo delivery.
+    }
     const { libelle, sujet } = classerTelegram(titre);
     const ref = reference?.match(/^#?([a-f0-9]{8})$/i)?.[1];
     const text = ref && commande ? await texteCommandeTelegram(commande, ref) : ref ? `${libelle} · #${ref}` : libelle;
@@ -70,7 +76,7 @@ async function notifierTelegram(titre: string, reference?: string, commande?: Ev
     if (!response.ok) console.warn("[telegram] notification refusée", response.status);
   } catch {
     // L'erreur réseau peut contenir l'URL avec le jeton du bot.
-    console.warn("[telegram] notification impossible");
+    console.warn(photo ? "[telegram] fiche impression non confirmée" : "[telegram] notification impossible");
   }
 }
 
@@ -83,7 +89,7 @@ interface EmbedDiscord {
 }
 
 /** Les trois routes historiques fournissent leur embed Discord déjà formaté. */
-type Notification = (MessageDiscord | { embed: EmbedDiscord; reference?: string }) & { commandeTelegram?: EvenementCommande };
+type Notification = (MessageDiscord | { embed: EmbedDiscord; reference?: string }) & { commandeTelegram?: EvenementCommande; photoPrivee?: PhotoPrivee };
 
 export async function alerteDiscord(message: Notification): Promise<void> {
   try {
@@ -98,7 +104,7 @@ export async function alerteDiscord(message: Notification): Promise<void> {
     const ref = "embed" in message ? message.reference : message.champs.find(c =>
       ["📦 Numéro", "📦 Commande", "Commande"].includes(c.name))?.value;
     const titre = "embed" in message ? message.embed.title : message.titre;
-    const [, discord] = await Promise.allSettled([notifierTelegram(titre, ref, message.commandeTelegram), envoyerDiscord(embed)]);
+    const [, discord] = await Promise.allSettled([notifierTelegram(titre, ref, message.commandeTelegram, message.photoPrivee), envoyerDiscord(embed)]);
     if (discord.status === "rejected") throw discord.reason;
   } catch (erreur) {
     console.error("[discord] notification impossible:", diagnosticErreur(erreur));
