@@ -2078,6 +2078,11 @@ export default function AdminPage() {
                         })()}
 
                         {/^[0-9]{6,10}$/.test(selectedOrder.fournisseur_ref || '') && (!selectedOrder.expedition_email_envoye_le || !!selectedOrder.shipping_details) && <ShippingGroupPanel key={selectedOrder.id + JSON.stringify(selectedOrder.shipping_details)} order={selectedOrder} orders={orders} request={adminFetch} onSaved={()=>{fetchOrders();}} />}
+                        {selectedOrder.fournisseur_ref?.includes('/') && selectedOrder.shipping_details && <section aria-label="Colis imprimeur" className="rounded-lg border p-3">
+                          <h3 className="text-sm font-bold">Colis du groupe · {selectedOrder.fournisseur_ref}</h3>
+                          <p className="text-xs">Suivis enregistrés sans affectation aux articles.</p>
+                          {selectedOrder.shipping_details.tracking.filter(t=>/^[A-Z0-9]{8,40}$/.test(t.number)).map(t=><a key={t.number} href={'https://t.17track.net/fr#nums='+t.number} target="_blank" rel="noopener noreferrer" className="block text-xs underline">{t.number}</a>)}
+                        </section>}
                         {/* Référence imprimeur — interne, jamais envoyée au client. */}
                         <div>
                           <label className="block text-[10px] font-semibold text-gray-500 mb-1">
