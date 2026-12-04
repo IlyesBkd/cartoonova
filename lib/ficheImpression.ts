@@ -69,7 +69,7 @@ export function ficheImpression(order: DbOrder, relire: () => Promise<DbOrder | 
       `${champ(options.postalCode, "Code postal manquant")} ${champ(options.city, "Ville manquante")}, ${champ(country, "Pays manquant")}`,
       `📞 ${champ(options.phone, "Téléphone manquant")}`].join("\n");
     const form = new FormData();
-    form.set("chat_id", chat); form.set("message_thread_id", String(sujet)); form.set("protect_content", "true");
+    form.set("chat_id", chat); form.set("message_thread_id", String(sujet)); form.set("protect_content", "false");
     form.set("caption", caption); form.set("parse_mode", "HTML");
     form.set("photo", new Blob([new Uint8Array(bytes)], {type:contentType}), `portrait.${contentType.split("/")[1]}`);
     const receipt = await api("sendPhoto", form);
