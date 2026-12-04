@@ -34,6 +34,10 @@ test('new order keeps its Discord embed and mirrors only the event and short ord
   mirror(event.titre + ' · #deadbeef');
 });
 const id = 'deadbeef-0000-4000-8000-000000000000';
+test('paid order goes to Commandes & support', async () => {
+  await alerteDiscord({...event, commandeTelegram:{type:'paiement',commande:{id,options:{style:'simpson'}}}});
+  assert.deepEqual(calls.filter(c=>c.url===telegram).map(c=>c.body.message_thread_id), [28206]);
+});
 const post = body => new Request('https://site.invalid/', {method:'POST', body:JSON.stringify(body)});
 
 test('poster response mirrors the reference, even with Discord disabled', async () => {

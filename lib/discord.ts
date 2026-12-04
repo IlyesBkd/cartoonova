@@ -59,7 +59,7 @@ async function notifierTelegram(titre: string, reference?: string, commande?: Ev
       redirect: "error",
       signal: AbortSignal.timeout(2000),
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: chat, text, ...(commande ? { link_preview_options: { is_disabled: true } } : {}) }),
+      body: JSON.stringify({ chat_id: chat, text, ...(commande?.type === "paiement" ? { message_thread_id: 28206 } : {}), ...(commande ? { link_preview_options: { is_disabled: true } } : {}) }),
     });
     if (!response.ok) console.warn("[telegram] notification refusée", response.status);
   } catch {
