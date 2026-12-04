@@ -54,12 +54,13 @@ async function notifierTelegram(titre: string, reference?: string, commande?: Ev
     const libelle = titreTelegram(titre);
     const ref = reference?.match(/^#?([a-f0-9]{8})$/i)?.[1];
     const text = ref && commande ? await texteCommandeTelegram(commande, ref) : ref ? `${libelle} · #${ref}` : libelle;
+    const commandesSupport = commande?.type === "paiement" || (commande?.type === "reponse" && commande.maintenant === "confirmed");
     const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: "POST",
       redirect: "error",
       signal: AbortSignal.timeout(2000),
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: chat, text, ...(commande?.type === "paiement" ? { message_thread_id: 28206 } : {}), ...(commande ? { link_preview_options: { is_disabled: true } } : {}) }),
+      body: JSON.stringify({ chat_id: chat, text, ...(commandesSupport ? { message_thread_id: 28206 } : {}), ...(commande ? { link_preview_options: { is_disabled: true } } : {}) }),
     });
     if (!response.ok) console.warn("[telegram] notification refusée", response.status);
   } catch {

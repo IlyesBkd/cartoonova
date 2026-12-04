@@ -21,10 +21,10 @@ const { alerteDiscord } = load('lib/discord.ts');
 const event = { titre: '🎉 NOUVELLE COMMANDE REÇUE !', couleur: 1, champs: [
   {name: '📦 Numéro', value: 'deadbeef'}, {name:'Consigne', value:'Private Customer Name'},
 ] };
-function mirror(text, commande = false) {
+function mirror(text, commande = false, topic = null) {
   const deliveries = calls.filter(c => c.url === telegram);
   assert.equal(deliveries.length, 1);
-  assert.deepEqual(deliveries[0].body, {chat_id: chat, text, ...(commande ? {link_preview_options:{is_disabled:true}} : {})});
+  assert.deepEqual(deliveries[0].body, {chat_id: chat, text, ...(topic ? {message_thread_id:topic} : {}), ...(commande ? {link_preview_options:{is_disabled:true}} : {})});
   assert.equal(deliveries[0].options.method, 'POST');
 }
 
@@ -50,7 +50,7 @@ test('poster response mirrors the reference, even with Discord disabled', async 
   });
   const result = await route.POST(post({token:'private-preview-token', action:'confirm'}));
   assert.equal((await result.json()).changed, true);
-  mirror('✅ Portrait validé · #deadbeef\n👤 Le client a confirmé son visuel à 09 h 05.\n🖼️ Simpson · Toile 30×40 cm', true);
+  mirror('✅ Portrait validé · #deadbeef\n👤 Le client a confirmé son visuel à 09 h 05.\n🖼️ Simpson · Toile 30×40 cm', true, 28206);
   assert.equal(calls.length, 1);
 });
 
