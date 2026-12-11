@@ -27,9 +27,6 @@ export const COULEUR_ATTENTION = 16750848;
 // Les alertes génériques ne reprennent jamais les champs ou titres libres de Discord.
 const sujetsTelegram = { commandes: 28206, reglages: 28210, general: 28204 } as const;
 const titresCommandes = new Set([
-  ...["", "⚡ EXPRESS 24H — "].flatMap(prefix => [
-    prefix + "🎉 NOUVELLE COMMANDE REÇUE !", prefix + "🎉 NOUVELLE COMMANDE — ❓ LE CLIENT POSE UNE QUESTION",
-  ]),
   "📸 PHOTOS REÇUES — la commande peut partir en dessin", "📋 À FAIRE SUR LES COMMANDES",
   "⏳ COMMANDE BLOQUÉE — photos jamais envoyées", "🚨 PAIEMENT SANS COMMANDE",
   "↩️ Remboursement partiel", "↩️ Remboursement", "⚠️ CONTESTATION BANCAIRE — À TRAITER",
@@ -90,10 +87,17 @@ interface EmbedDiscord {
 }
 
 /** Les trois routes historiques fournissent leur embed Discord déjà formaté. */
-type Notification = (MessageDiscord | { embed: EmbedDiscord; reference?: string }) & { eventKey?:string; committedTelegramKey?:string; retouchHandledByRelay?:boolean; commandeTelegram?: EvenementCommande; photoPrivee?: PhotoPrivee };
+type Notification = (MessageDiscord | { embed: EmbedDiscord; reference?: string }) & {
+  discordSeulement?: boolean;
+  eventKey?: string;
+  committedTelegramKey?: string;
+  retouchHandledByRelay?: boolean;
+  commandeTelegram?: EvenementCommande;
+  photoPrivee?: PhotoPrivee;
+};
 
 async function deliverTelegram(message:Notification,titre:string,ref?:string) {
-  if (message.retouchHandledByRelay) return;
+  if (message.discordSeulement || message.retouchHandledByRelay) return;
   if(process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX!=="1") return notifierTelegram(titre,ref,message.commandeTelegram,message.photoPrivee);
   const {enqueue,drainOne}=await import("./siteTelegramSender");
   if(message.committedTelegramKey){await drainOne(message.committedTelegramKey);return;}

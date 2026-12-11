@@ -63,16 +63,22 @@ test('durable cutover never calls the legacy sender and Discord remains independ
  assert.deepEqual(requests,['https://discord.invalid']);assert.deepEqual(queued,[['fixture:event',{method:'sendMessage',topic:28204,text:'Notification Cartoonova'}]]);assert.deepEqual(drained,['fixture:event']);
  delete process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX;
 });
-test('payment and both intents roll back together; concurrent winners produce one immutable purchase alert',async()=>{
- process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX='1'; const id='deadbeef-0000-4000-8000-000000000010';
- const order={id,options:{style:'simpson',people:1},total_price:12,currency:'EUR'};
- await db`create table if not exists orders(id uuid primary key, paid_at timestamptz,status text)`;await db`insert into orders values(${id},null,'PENDING')`;
- await db`create table email_outbox(event_key text primary key,payload jsonb)`;
- const {payerAvecConfirmation}=load('lib/emailOutbox.ts',{'./db':{sql:db,withFreshDatabaseClient:fn=>fn(db)},'./envoiEmail':{},'./analyticsServeur':{},'./evenementsMesure':{}});
- await db`alter table site_telegram_outbox add constraint block_test check (event_key not like 'paid:%') not valid`;
- try {await assert.rejects(payerAvecConfirmation(id,{},order));assert.equal((await db`select paid_at from orders`)[0].paid_at,null);assert.equal((await db`select * from email_outbox`).length,0);}finally{await db`alter table site_telegram_outbox drop constraint block_test`;}
- const wins=await Promise.all([payerAvecConfirmation(id,{},order),payerAvecConfirmation(id,{},order)]);assert.equal(wins.filter(Boolean).length,1);
- const [row]=await db`select * from site_telegram_outbox where event_key=${'paid:'+id}`;assert.match(row.payload.text,/Nouvelle commande · #deadbeef/); delete process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX;
+test('concurrent payment finalization confirms once by email and creates no Telegram alert', async () => {
+ process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX = '1';
+ const id = 'deadbeef-0000-4000-8000-000000000010';
+ await db`create table if not exists orders(id uuid primary key, paid_at timestamptz, status text)`;
+ await db`insert into orders values(${id}, null, 'PENDING')`;
+ await db`create table email_outbox(event_key text primary key, payload jsonb)`;
+ const {payerAvecConfirmation} = load('lib/emailOutbox.ts', {
+  './db': {sql: db}, './envoiEmail': {}, './analyticsServeur': {}, './evenementsMesure': {},
+ });
+ const outcomes = await Promise.all([payerAvecConfirmation(id, {}), payerAvecConfirmation(id, {})]);
+ assert.equal(outcomes.filter(Boolean).length, 1);
+ const [order] = await db`select paid_at, status from orders where id=${id}`;
+ assert.ok(order.paid_at);
+ assert.equal(order.status, 'PAID');
+ assert.equal((await db`select event_key from email_outbox where event_key=${'order:' + id}`).length, 1);
+ assert.equal((await db`select event_key from site_telegram_outbox where event_key=${'paid:' + id}`).length, 0);
 });
 test('committed depot and client response get different stable queue handles; repeated mutations do nothing',async()=>{
  process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX='1';process.env.VERCEL='1';process.env.DATABASE_URL='postgres://localhost/unused';
@@ -167,9 +173,15 @@ test('operator reconciliation requires matching external receipt evidence and ne
  assert.throws(()=>attempt(1));assert.equal((await db`select state from site_telegram_outbox where event_key=${key}`)[0].state,'unknown');
  attempt(chat.id);const [row]=await db`select * from site_telegram_outbox where event_key=${key}`;assert.equal(row.state,'sent');assert.equal(row.receipt.message_id,981);assert.equal(row.reconciliation,'synthetic-history-fixture');assert.throws(()=>attempt(chat.id));
 });
-test('malformed historical display data cannot roll back payment just because its alert cannot render',async()=>{
- const {recordOrderIntent}=load('lib/siteTelegramIntent.ts');const id='deadbeef-0000-4000-8000-000000000123';
- const key=await recordOrderIntent(db,{type:'paiement',commande:{id,options:'invalid historical JSON'}});const [row]=await db`select payload from site_telegram_outbox where event_key=${key}`;assert.equal(row.payload.text,'🎉 Nouvelle commande · #deadbeef');
+test('a previously queued new-order alert is cancelled without contacting Telegram', async t => {
+ const key = 'paid:deadbeef-0000-4000-8000-000000000123';
+ const {enqueue, drainOne} = load('lib/siteTelegramSender.ts', {'./db': {sql: db}});
+ const requests = t.mock.method(globalThis, 'fetch', () => assert.fail('Unexpected Telegram request'));
+ await enqueue(key, {method: 'sendMessage', topic, text: 'Old order alert fixture'});
+ assert.equal(await drainOne(key), true);
+ const [row] = await db`select state, reason from site_telegram_outbox where event_key=${key}`;
+ assert.deepEqual(row, {state: 'cancelled', reason: 'new_order_notification_removed'});
+ assert.equal(requests.mock.callCount(), 0);
 });
 test('signed bounce persists with Svix claim even if a later analytics call fails; replay cannot produce another',async()=>{
  process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX='1';const secret=Buffer.from('synthetic');process.env.RESEND_WEBHOOK_SECRET='whsec_'+secret.toString('base64');

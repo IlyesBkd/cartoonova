@@ -10,6 +10,7 @@ const originalEnv = process.env, originalFetch = globalThis.fetch;
 let calls;
 beforeEach(() => {
   process.env = { ...originalEnv, DISCORD_WEBHOOK_URL: discord, CARTOONOVA_NOTIFY_TELEGRAM_TOKEN: token, CARTOONOVA_NOTIFY_TELEGRAM_CHAT_ID: chat };
+  process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX = '0';
   calls = [];
   globalThis.fetch = async (url, options) => {
     calls.push({ url, options, body: JSON.parse(options.body) });
@@ -18,7 +19,7 @@ beforeEach(() => {
 });
 afterEach(() => { process.env = originalEnv; globalThis.fetch = originalFetch; });
 const { alerteDiscord } = load('lib/discord.ts');
-const event = { titre: '🎉 NOUVELLE COMMANDE REÇUE !', couleur: 1, champs: [
+const event = { titre: '📸 PHOTOS REÇUES — la commande peut partir en dessin', couleur: 1, champs: [
   {name: '📦 Numéro', value: 'deadbeef'}, {name:'Consigne', value:'Private Customer Name'},
 ] };
 function mirror(text, commande = false, topic = 28206) {
@@ -28,15 +29,30 @@ function mirror(text, commande = false, topic = 28206) {
   assert.equal(deliveries[0].options.method, 'POST');
 }
 
-test('new order keeps its Discord embed and mirrors only the event and short order reference', async () => {
+test('photo arrival keeps its Discord embed and mirrors the event and short order reference', async () => {
   await alerteDiscord(event);
   assert.deepEqual(calls.find(c => c.url === discord).body.embeds[0].fields, event.champs);
   mirror(event.titre + ' · #deadbeef');
 });
 const id = 'deadbeef-0000-4000-8000-000000000000';
-test('paid order goes to Commandes & support', async () => {
-  await alerteDiscord({...event, commandeTelegram:{type:'paiement',commande:{id,options:{style:'simpson'}}}});
-  assert.deepEqual(calls.filter(c=>c.url===telegram).map(c=>c.body.message_thread_id), [28206]);
+test('new order goes to Discord only in both Telegram delivery modes', async () => {
+  const notification = {...event, titre: '🎉 NOUVELLE COMMANDE REÇUE !', discordSeulement: true};
+  const telegramCalls = [];
+  const { alerteDiscord } = load('lib/discord.ts', {
+    './siteTelegramSender': {
+      enqueue: (...args) => telegramCalls.push(args),
+      drainOne: (...args) => telegramCalls.push(args),
+    },
+  });
+  for (const mode of ['0', '1']) {
+    calls.length = 0;
+    process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX = mode;
+    await alerteDiscord(notification);
+    assert.deepEqual(calls.map(call => call.url), [discord]);
+    assert.equal(calls[0].body.embeds[0].title, notification.titre);
+    assert.deepEqual(calls[0].body.embeds[0].fields, notification.champs);
+    assert.deepEqual(telegramCalls, []);
+  }
 });
 const post = body => new Request('https://site.invalid/', {method:'POST', body:JSON.stringify(body)});
 
@@ -87,7 +103,6 @@ test('known dynamic events get safe labels; unknown text and malformed reference
     ['Veille des taches — 2 tache(s) en defaut', 28210, 'Veille des tâches : anomalie'],
     ['Veille des taches — tout tourne', 28210], ['✅ Vigie Cartoonova — hebdo', 28210],
     ['⏰ 3 RETOUCHE(S) SANS RÉPONSE DEPUIS PLUS DE 24 H', 28206, '⏰ Retouches sans réponse'],
-    ['⚡ EXPRESS 24H — 🎉 NOUVELLE COMMANDE REÇUE !', 28206],
     ['📸 PHOTOS REÇUES — la commande peut partir en dessin', 28206],
     ['⏳ COMMANDE BLOQUÉE — photos jamais envoyées', 28206], ['📋 À FAIRE SUR LES COMMANDES', 28206],
     ['🎁 BON CADEAU VENDU', 28206], ['🎁 BON OFFERT', 28206], ['⭐ Avis en attente de moderation', 28206],

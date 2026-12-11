@@ -12,7 +12,7 @@ export async function insertIntent(tx: ISql, key: string, payload: Intent) {
 /** Build a small immutable payload; no address, capability URL, raw brief or customer email. */
 export async function recordOrderIntent(tx: ISql, event: EvenementCommande) {
   const order = event.commande, id = order.id, ref = id.slice(0, 8), topic = 28206;
-  const key = event.type === 'paiement' ? `paid:${id}` : event.type === 'photos'
+  const key = event.type === 'photos'
     ? `photos:${id}:${randomUUID()}` : `response:${id}:${printVersion(order)}`;
   let payload: Intent;
   try {
@@ -34,7 +34,7 @@ export async function recordOrderIntent(tx: ISql, event: EvenementCommande) {
     if (event.type === 'reponse' && event.maintenant === 'confirmed') {
       payload = { method: 'sendPhoto', topic, orderId: id, version: printVersion(order) };
     } else {
-      const label = event.type === 'paiement' ? '🎉 Nouvelle commande' : event.type === 'photos' ? '📸 Photos reçues' : '✏️ Retouche';
+      const label = event.type === 'photos' ? '📸 Photos reçues' : '✏️ Retouche';
       payload = { method: 'sendMessage', topic, text: `${label} · #${ref}` };
     }
   }

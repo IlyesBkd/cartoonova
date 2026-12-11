@@ -4,13 +4,6 @@ import {load} from './upload-harness.mjs';
 const {texteCommandeTelegram} = load('lib/notificationCommandeTelegram.ts');
 const commande = { options: {style:'simpson', people:2, animals:1, printKey:'canvas', express:true, description:'private'}, total_price:'72.39', currency:'cad', detected_country:'FR', origine:{referent:'google.com', pub:{plateforme:'meta'}}, customer_email:'private@example.invalid' };
 const format = (event, translate) => texteCommandeTelegram({commande,...event}, 'deadbeef', translate);
-test('paid essentials: original amount, IP and first touch, no private fields or last click',async()=>{
-  const text = await format({type:'paiement'});
-  assert.match(text,/Express/i);assert.match(text,/72,39\s+CAD/);assert.match(text,/Simpson · 2 personnes · 1 animal · Toile 30×40 cm/);assert.match(text,/🇫🇷 France · 🔎 Google$/);
-  for (const [referent, expected] of [['google.com','🔎 Google'],['chatgpt.com','🤖 ChatGPT']]) assert.equal((await format({type:'paiement',commande:{...commande,detected_country:'BE',origine:{referent}}})).split('\n').at(-1),`🇧🇪 Belgique · ${expected}`);assert.doesNotMatch(text,/seo|private|meta/i);
-  const minimal = await format({type:'paiement', commande:{...commande,options:{people:1,printKey:'digital'},origine:null,detected_country:null}});
-  assert.doesNotMatch(minimal,/Express|animal|30×40|Direct/i);assert.match(minimal,/Pays inconnu · Source inconnue$/);
-});
 test('first photo format reports the count, not the quality, origin or customer', async()=>{
   for (const [nombre,accord] of [[1,'1 photo reçue'],[3,'3 photos reçues']]) assert.equal(await format({type:'photos',nombre}),`📸 ${accord} · #deadbeef\nSimpson · 2 personnes · Toile 30×40 cm`);
 });
@@ -56,9 +49,4 @@ test('private link or contact never enters translation, including in an inscript
 test('literal uppercase lettering is preserved even without quotation marks',async()=>{
   const text=await format(demande('Write HAPPY BIRTHDAY on the shirt.'),async s=>s.replace('Write','Écrire').replace('HAPPY BIRTHDAY','JOYEUX ANNIVERSAIRE').replace('on the shirt','sur le t-shirt'));
   assert.match(text,/Écrire HAPPY BIRTHDAY sur le t-shirt/);
-});
-test('explicit first-visit paid medium and unknown source are not mislabeled as direct or SEO',async()=>{
-  const source = origine => format({type:'paiement',commande:{...commande,origine}});
-  assert.match(await source({referent:'direct',utm_source:'google',utm_medium:'cpc'}),/Google \(publicité\)$/);
-  assert.match(await source({referent:'direct',utm_source:'private-unknown'}),/Source inconnue$/);
 });

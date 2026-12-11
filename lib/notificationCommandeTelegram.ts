@@ -4,22 +4,9 @@ import { traduireNotification } from "./notificationFrancais";
 import type { DbOrder } from "./db";
 
 type Reponse = NonNullable<DbOrder["poster_confirmation_status"]>;
-export type EvenementCommande = { type: "paiement"; commande: DbOrder }
-  | { type: "photos"; commande: DbOrder; nombre: number }
+export type EvenementCommande = { type: "photos"; commande: DbOrder; nombre: number }
   | { type: "reponse"; commande: DbOrder; avant: Reponse | "inconnue" | null; maintenant: Reponse };
 const styles = new Map(CATALOGUE.map(p => [p.slug, p.univers]));
-
-// Only catalogue/channel labels may cross the Telegram boundary, never raw cookie values.
-function canal(valeur?: string | null): string | null {
-  const v = valeur?.toLowerCase().replace(/^www\./, "");
-  if (!v) return null;
-  if (/^google(?:\.(?:com|fr|de|it|es|nl|be|ca|co\.uk|com\.au|pl|se|dk|ch))?$/.test(v)) return "Google";
-  const labels: Record<string, string> = { chatgpt: "ChatGPT", openai: "OpenAI", bing: "Bing", instagram: "Instagram", facebook: "Facebook", meta: "Meta", pinterest: "Pinterest", newsletter: "Newsletter", direct: "Direct" };
-  if (v === "direct.com" || v === "newsletter.com") return null;
-  const key = v.replace(/\.com$/, "");
-  return Object.hasOwn(labels, key) ? labels[key] : null;
-}
-const pays = new Intl.DisplayNames(["fr"], { type: "region", fallback: "none" });
 
 type Traducteur = typeof traduireNotification;
 const indisponible = "Traduction indisponible — consulter la demande dans l’admin.";
@@ -65,24 +52,6 @@ export async function texteCommandeTelegram(e: EvenementCommande, ref: string, t
   const personnes = Number.isInteger(opts?.people) && opts.people > 0 ? `${opts.people} personne${opts.people > 1 ? "s" : ""}` : "Nombre de personnes inconnu";
   if (e.type === "photos") {
     return `📸 ${e.nombre} ${e.nombre === 1 ? "photo reçue" : "photos reçues"} · #${ref}\n${style} · ${personnes} · ${support}`;
-  }
-  if (e.type === "paiement") {
-    const animaux = Number.isInteger(opts?.animals) && opts.animals > 0 ? `${opts.animals} ${opts.animals === 1 ? "animal" : "animaux"}` : null;
-    const code = o.currency?.toUpperCase();
-    const prix = /^[A-Z]{3}$/.test(code) && o.total_price != null && Number.isFinite(Number(o.total_price)) ?
-      new Intl.NumberFormat("fr-FR", {style: "currency", currency: code, currencyDisplay: "code"}).format(Number(o.total_price)) : "Montant inconnu";
-    const ip = /^[A-Z]{2}$/.test(o.detected_country ?? "") ? pays.of(o.detected_country!) : null;
-    const premier = o.origine;
-    const canalUtm = canal(premier?.utm_source);
-    const referent = canal(premier?.referent);
-    const source = canalUtm ?? (premier?.utm_source && referent === "Direct" ? null : referent);
-    const medium = premier?.utm_medium?.toLowerCase();
-    const precision = canalUtm && /^(cpc|ppc|paid|paid_search|paid_social)$/.test(medium ?? "") ? " (publicité)" : "";
-    const codePays = o.detected_country ?? "";
-    const paysAffiche = ip && ip !== codePays ? `${String.fromCodePoint(...Array.from(codePays, c => 0x1f1e6 + c.charCodeAt(0) - 65))} ${ip}` : "Pays inconnu";
-    const icones: Record<string, string> = {Google:"🔎", Bing:"🔎", ChatGPT:"🤖", OpenAI:"🤖", Instagram:"📷", Facebook:"📱", Meta:"📱", Pinterest:"📌", Newsletter:"✉️", Direct:"➡️"};
-    const origine = source ? `${icones[source] ?? "🔗"} ${source}${precision}` : "Source inconnue";
-    return `🎉 Nouvelle commande · #${ref}${opts?.express === true ? " · ⚡ Express 24 h" : ""}\n💰 ${prix}\n${[style, personnes, animaux, support].filter(Boolean).join(" · ")}\n${paysAffiche} · ${origine}`;
   }
   if (e.avant || e.maintenant === "changes_requested") {
     const note = o.poster_confirmation_note?.trim();

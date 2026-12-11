@@ -41,6 +41,11 @@ export async function drainOne(key:string|null=null) {
   const intent=job.payload as Intent;
   let state='pending',reason='preflight',receipt=null;
   try {
+    if (job.event_key.startsWith('paid:')) {
+      state = 'cancelled';
+      reason = 'new_order_notification_removed';
+      throw Error(reason);
+    }
     if(![28204,28206,28210].includes(intent.topic)) throw Error("topic");
     const token=await verifyDestination();
     let body:FormData | Record<string,unknown>;
