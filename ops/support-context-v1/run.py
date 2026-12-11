@@ -74,5 +74,6 @@ def main():
         print('Support notification wrapper failed; investigate securely.', file=sys.stderr)
         return 1
 
-if __name__ == '__main__':
-    sys.exit(main())
+# Telegram désactivé.
+# if __name__ == '__main__':
+#     sys.exit(main())

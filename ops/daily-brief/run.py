@@ -18,7 +18,7 @@ def secrets():
  with open(os.devnull,'w') as sink,contextlib.redirect_stdout(sink),contextlib.redirect_stderr(sink):
   from hermes_cli.env_loader import load_hermes_dotenv
   load_hermes_dotenv(hermes_home=str(HOME))
- for key in ['DATABASE_URL','TELEGRAM_BOT_TOKEN','TRELLO_API_KEY','TRELLO_TOKEN']:
+ for key in ['DATABASE_URL','TRELLO_API_KEY','TRELLO_TOKEN']:
   if not os.getenv(key):raise RuntimeError('Configuration manquante: '+key)
 def request(url,data=None):
  req=urllib.request.Request(url,data=None if data is None else json.dumps(data).encode(),headers={'Content-Type':'application/json'},method='GET' if data is None else 'POST')
@@ -26,9 +26,10 @@ def request(url,data=None):
   with urllib.request.urlopen(req,timeout=25) as r:return json.load(r)
  except Exception:raise RuntimeError('Requête distante échouée; vérifier sans renvoi aveugle') from None
 def tg(method,data):
- r=request('https://api.telegram.org/bot'+os.environ['TELEGRAM_BOT_TOKEN']+'/'+method,data)
- if not r.get('ok'):raise RuntimeError('Telegram a refusé '+method)
- return r['result']
+ # r=request('https://api.telegram.org/bot'+os.environ['TELEGRAM_BOT_TOKEN']+'/'+method,data)
+ # if not r.get('ok'):raise RuntimeError('Telegram a refusé '+method)
+ # return r['result']
+ raise RuntimeError('Telegram désactivé')
 def trello(path):
  q=urllib.parse.urlencode({'key':os.environ['TRELLO_API_KEY'],'token':os.environ['TRELLO_TOKEN']})
  return request('https://api.trello.com/1/'+path+'?'+q)
@@ -111,6 +112,7 @@ def render(d,now,test=False):
 def save(state):
  tmp=HERE/'state.new';tmp.write_text(json.dumps(state));tmp.chmod(0o600);tmp.replace(HERE/'state.json')
 def publish(text,key,state,api=tg,persist=save):
+ if api is tg:return {'disabled':True}
  entry=state.setdefault('runs',{}).get(key)
  if entry and entry['status']=='done':return {'duplicate':True,'message_id':entry['message_id']}
  if entry and not entry.get('message_id'):raise RuntimeError('Envoi incertain : pas de réessai automatique')
@@ -134,6 +136,7 @@ def digest(text):
  import hashlib
  return hashlib.sha256(text.encode()).hexdigest()
 def refresh(text,key,state,now,api=tg,persist=save):
+ if api is tg:return {'disabled':True}
  # Edits today's pinned brief in place, silently, when the day's events changed it.
  entry=state.get('runs',{}).get(key)
  if not entry or entry.get('status')!='done' or state.get('pinned_message_id')!=entry.get('message_id'):return {'skipped':'pas de récap épinglé aujourd’hui'}
@@ -146,7 +149,8 @@ def refresh(text,key,state,now,api=tg,persist=save):
  return {'updated':True,'message_id':entry['message_id']}
 def main(force=False,preview=False,update=False):
  os.umask(0o077);now=datetime.datetime.now(datetime.timezone.utc)
- if not force and not preview and not update and not due(now):return
+ # La publication sur Telegram est désactivée. Le rendu en mode aperçu reste disponible.
+ if not preview:return
  HERE.mkdir(parents=True,exist_ok=True)
  with open(HERE/'lock','a') as lock:
   try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -164,15 +168,9 @@ def main(force=False,preview=False,update=False):
   totals=state.get('finance_totals',{})
   data['financePrevTotal']=totals.get((day-datetime.timedelta(days=1)).isoformat())
   text=render(data,now,force)
-  if preview:print(text);return
-  if cached is None and data['finance'] is not None:
-   state['finance']={key:data['finance']}
-   if not force:
-    totals[day.isoformat()]=profit(data['finance'],'total')
-    state['finance_totals']={k:v for k,v in sorted(totals.items())[-14:]}
-   save(state)
-  result=refresh(text,key,state,now) if update else publish(text,key,state)
-  print(json.dumps(result))
+  print(text)
+  # result=refresh(text,key,state,now) if update else publish(text,key,state)
+  # print(json.dumps(result))
 if __name__=='__main__':
  try:main(force='--test' in sys.argv,preview='--preview' in sys.argv,update='--refresh' in sys.argv)
  except Exception as e:

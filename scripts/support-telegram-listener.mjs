@@ -67,6 +67,7 @@ async function main() {
     console.log('Support listener connected; queues checked.');dispatcher.reconnect();
   });
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(()=>{
-  console.error('Support listener failed; cron fallback remains active.');process.exitCode=1;
-});
+// Telegram désactivé.
+// if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(()=>{
+//   console.error('Support listener failed; cron fallback remains active.');process.exitCode=1;
+// });

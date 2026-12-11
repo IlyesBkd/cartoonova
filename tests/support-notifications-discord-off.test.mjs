@@ -26,6 +26,7 @@ function load(file, modules = {}, source = readFileSync(file, 'utf8')) {
     require: id => {
       if (id === 'next/server') return { NextResponse };
       if (id === 'node:crypto') return { randomUUID };
+      if (id === './telegram') return load('lib/telegram.ts').api;
       if (id.includes('discord')) return { alerteDiscord: async (...args) => effects.push(args) };
       if (id === '@/lib/supportNotificationSignal' || id === './supportNotificationSignal') return load('lib/supportNotificationSignal.ts').api;
       if (id in modules) return modules[id];
@@ -46,7 +47,7 @@ before(async () => {
   await db.unsafe(readFileSync('migrations/20261026_chat_telegram_notifications.sql', 'utf8'));
   const source = ts.createSourceFile('db.ts', readFileSync('lib/db.ts', 'utf8'), ts.ScriptTarget.Latest, true);
   const fn = source.statements.find(n => ts.isFunctionDeclaration(n) && n.name?.text === 'insertSupportMessage');
-  insert = load('lib/db.ts', { './test-db': { sql: db } }, 'import {sql} from "./test-db"; import {signalSupportIncoming} from "./supportNotificationSignal"; async function ensureSupportInboxSchema() {}\n' + fn.getText(source)).api.insertSupportMessage;
+  insert = load('lib/db.ts', { './test-db': { sql: db } }, 'import {sql} from "./test-db"; import {signalSupportIncoming} from "./supportNotificationSignal"; import {TELEGRAM_ACTIF} from "./telegram"; async function ensureSupportInboxSchema() {}\n' + fn.getText(source)).api.insertSupportMessage;
 });
 after(async () => { if (db) await db.end({ timeout: 2 }); if (started) pg('pg_ctl', ['-D', path.join(runtime, 'pg'), '-m', 'fast', '-w', 'stop']); });
 const rate = { cleDepuisRequete: () => 'synthetic', limiteur: () => () => false };
@@ -54,30 +55,30 @@ const shared = { '@/lib/email': { emailValide: email => email.includes('@') }, '
 const request = (route, body) => new Request('https://local.invalid/api/' + route, { method: 'POST', body: JSON.stringify(body) });
 const message = id => ({ messageId: id, fromEmail: 'local@example.invalid', subject: 'Support', bodyText: 'Message original', receivedAt: new Date(), orderId: null, category: 'customer' });
 
-test('contact persists original content and queues Telegram without Discord even when configured', async () => {
+test('contact persists original content without sending internal notifications', async () => {
   const route = load('app/api/contact/route.ts', { ...shared, '@/lib/db': { insertSupportMessage: insert, findOrderByCustomerEmail: async () => ({ id: '11111111-1111-4111-8111-111111111111' }) } });
   const response = await route.api.POST(request('contact', { nom: 'Test Local', email: 'local@example.invalid', sujet: 'Question', message: 'Contenu original' }));
   assert.equal(response.status, 200); assert.equal(route.effects.length, 0);
-  const rows = await db`SELECT m.*, n.status FROM support_messages m JOIN chat_telegram_notifications n ON n.support_message_id=m.id WHERE m.subject='[Formulaire] Question'`;
-  assert.equal(rows.length, 1); assert.match(rows[0].message_id, /^contact-/); assert.equal(rows[0].body_text, 'Test Local <local@example.invalid>\n\nContenu original'); assert.equal(rows[0].status, 'pending'); assert.equal(rows[0].order_id, '11111111-1111-4111-8111-111111111111');
+  const rows = await db`SELECT m.*, n.status FROM support_messages m LEFT JOIN chat_telegram_notifications n ON n.support_message_id=m.id WHERE m.subject='[Formulaire] Question'`;
+  assert.equal(rows.length, 1); assert.match(rows[0].message_id, /^contact-/); assert.equal(rows[0].body_text, 'Test Local <local@example.invalid>\n\nContenu original'); assert.equal(rows[0].status, null); assert.equal(rows[0].order_id, '11111111-1111-4111-8111-111111111111');
 });
 
-test('contact concurrent duplicate queues once and queue failure rolls back message', async () => {
+test('contact deduplicates concurrent retries and ignores the retired queue', async () => {
   const results = await Promise.all([insert(message('contact-duplicate')), insert(message('contact-duplicate'))]);
   assert.deepEqual(results.map(r => r.isNew).sort(), [false, true]);
-  const rows = await db`SELECT n.id FROM chat_telegram_notifications n JOIN support_messages m ON m.id=n.support_message_id WHERE m.message_id='contact-duplicate'`; assert.equal(rows.length, 1);
+  const rows = await db`SELECT n.id FROM chat_telegram_notifications n JOIN support_messages m ON m.id=n.support_message_id WHERE m.message_id='contact-duplicate'`; assert.equal(rows.length, 0);
   await db`ALTER TABLE chat_telegram_notifications ADD CONSTRAINT synthetic_failure CHECK (false) NOT VALID`;
-  try { await assert.rejects(insert(message('contact-rollback'))); } finally { await db`ALTER TABLE chat_telegram_notifications DROP CONSTRAINT synthetic_failure`; }
-  assert.equal((await db`SELECT id FROM support_messages WHERE message_id='contact-rollback'`).length, 0);
+  try { assert.equal((await insert(message('contact-retired-queue'))).isNew, true); } finally { await db`ALTER TABLE chat_telegram_notifications DROP CONSTRAINT synthetic_failure`; }
+  assert.equal((await db`SELECT id FROM support_messages WHERE message_id='contact-retired-queue'`).length, 1);
 });
 
-test('chat retains atomic Telegram persistence with configured Discord and makes no outgoing call', async () => {
+test('chat persists once with Discord configured and makes no outgoing call', async () => {
   const route = load('app/api/chat/route.ts', { ...shared, '@/lib/db': { sql: db } });
   const body = { email: 'local@example.invalid', message: 'Chat original', idempotencyKey: '22222222-2222-4222-8222-222222222222' };
   for (let i = 0; i < 2; i++) assert.equal((await route.api.POST(request('chat', body))).status, 200);
   assert.equal(route.effects.length, 0);
-  const rows = await db`SELECT m.body_text,n.status FROM support_messages m JOIN chat_telegram_notifications n ON n.support_message_id=m.id WHERE m.message_id=${'chat-' + body.idempotencyKey}`;
-  assert.equal(rows.length, 1); assert.equal(rows[0].body_text, body.message); assert.equal(rows[0].status, 'pending');
+  const rows = await db`SELECT m.body_text,n.status FROM support_messages m LEFT JOIN chat_telegram_notifications n ON n.support_message_id=m.id WHERE m.message_id=${'chat-' + body.idempotencyKey}`;
+  assert.equal(rows.length, 1); assert.equal(rows[0].body_text, body.message); assert.equal(rows[0].status, null);
 });
 
 test('IMAP persists full originals including >5000 characters/emoji without Discord or chat queue; duplicates stay deduplicated', async () => {

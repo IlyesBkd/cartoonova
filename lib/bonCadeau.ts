@@ -1,3 +1,4 @@
+import { TELEGRAM_ACTIF } from "./telegram";
 import { diagnosticJournal } from "@/lib/confidentialiteMesure";
 import { randomInt } from "crypto";
 import type Stripe from "stripe";
@@ -239,10 +240,10 @@ async function insererBonAvecEmail(cle: string, email: string, bon: BonCadeau, l
     )
     SELECT code FROM created WHERE EXISTS (SELECT 1 FROM queued)
   `;
-  if(rows.length && process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX==='1') await (await import('./siteTelegramIntent')).insertIntent(tx,`gift:${cle}`,{method:'sendMessage',topic:28206,text:label});
+  if(rows.length && TELEGRAM_ACTIF && process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX==='1') await (await import('./siteTelegramIntent')).insertIntent(tx,`gift:${cle}`,{method:'sendMessage',topic:28206,text:label});
   return rows;
   };
-  return process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX==='1' ? withFreshDatabaseClient(client=>client.begin(insert)) : insert(sql);
+  return TELEGRAM_ACTIF && process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX==='1' ? withFreshDatabaseClient(client=>client.begin(insert)) : insert(sql);
 }
 
 export function lienImpression(code: string): string {

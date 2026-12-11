@@ -1,3 +1,4 @@
+import { TELEGRAM_ACTIF } from "@/lib/telegram";
 import { NextRequest, NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "crypto";
 import { alerteDiscord, COULEUR_ALERTE, COULEUR_ATTENTION } from "@/lib/discord";
@@ -82,7 +83,7 @@ export async function POST(req: NextRequest) {
   let claimed = false;
   let knownId: string | undefined;
   try {
-    const durable=process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX==='1' && ev.type!=='email.delivered';
+    const durable=TELEGRAM_ACTIF && process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX==='1' && ev.type!=='email.delivered';
     const claim = durable ? await withFreshDatabaseClient(conn=>conn.begin(async tx=>{
       const rows=await tx`INSERT INTO resend_webhook_events(svix_id) VALUES (${id}) ON CONFLICT DO NOTHING RETURNING svix_id`;
       if(rows.length){

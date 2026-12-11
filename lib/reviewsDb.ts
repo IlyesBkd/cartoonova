@@ -1,3 +1,4 @@
+import { TELEGRAM_ACTIF } from "./telegram";
 import { runtimeSchemaBootstrapEnabled, sql, withFreshDatabaseClient, type DbOrder } from "./db";
 import { canReviewOrder } from "./clientOrderPolicy";
 import { ClientActionError } from "./clientActionError";
@@ -124,7 +125,7 @@ export async function deposerAvis(depot: DepotAvis): Promise<{ id: number; statu
   `;
 
   const row = (rows as unknown as { id: number; statut: StatutAvis }[])[0];
-  if(row && (depot.note<=3 || row.statut==='en_attente') && process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX==='1') {
+  if(row && (depot.note<=3 || row.statut==='en_attente') && TELEGRAM_ACTIF && process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX==='1') {
     const label=depot.note<=3 ? '⭐ Avis a traiter':'⭐ Avis en attente de moderation';
     await (await import('./siteTelegramIntent')).insertIntent(tx,`review:${row.id}`,{method:'sendMessage',topic:28206,text:depot.orderId ? `${label} · #${depot.orderId.slice(0,8)}`:label});
   }

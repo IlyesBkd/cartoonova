@@ -18,7 +18,7 @@ beforeEach(() => {
   };
 });
 afterEach(() => { process.env = originalEnv; globalThis.fetch = originalFetch; });
-const { alerteDiscord } = load('lib/discord.ts');
+const { alerteDiscord } = load('lib/discord.ts', { './telegram': { TELEGRAM_ACTIF: true } });
 const event = { titre: '📸 PHOTOS REÇUES — la commande peut partir en dessin', couleur: 1, champs: [
   {name: '📦 Numéro', value: 'deadbeef'}, {name:'Consigne', value:'Private Customer Name'},
 ] };
@@ -35,8 +35,8 @@ test('photo arrival keeps its Discord embed and mirrors the event and short orde
   mirror(event.titre + ' · #deadbeef');
 });
 const id = 'deadbeef-0000-4000-8000-000000000000';
-test('new order goes to Discord only in both Telegram delivery modes', async () => {
-  const notification = {...event, titre: '🎉 NOUVELLE COMMANDE REÇUE !', discordSeulement: true};
+test('all alerts go to Discord only with Telegram disabled, even with the old settings', async () => {
+  const notification = event;
   const telegramCalls = [];
   const { alerteDiscord } = load('lib/discord.ts', {
     './siteTelegramSender': {
@@ -60,6 +60,7 @@ test('poster response mirrors the reference, even with Discord disabled', async 
   delete process.env.DISCORD_WEBHOOK_URL;
   const order = { id, options:{style:'simpson', printKey:'canvas'}, poster_confirmation_responded_at:'2026-07-15T07:05:00Z' };
   const route = load('app/api/orders/confirm-poster/route.ts', {
+    '@/lib/discord': { alerteDiscord },
     '@/lib/db': { getOrderByConfirmationToken: async () => order, recordPosterConfirmationResponse: async () => ({order, changed:true}) },
     '@/lib/clientOrderPolicy': { canRespondToPreview: () => true }, '@/lib/alerteServeur': {signalerPanne:async()=>{}},
     '@/lib/envoiEmail': {}, '@/lib/retouches': {}, '@/lib/photoOwnership': {}, '@/lib/storage': {},
@@ -72,6 +73,7 @@ test('poster response mirrors the reference, even with Discord disabled', async 
 
 test('review retains the existing Discord description but mirrors no author or review text', async () => {
   const route = load('app/api/reviews/route.ts', {
+    '@/lib/discord': { alerteDiscord },
     '@/lib/rateLimit': {cleDepuisRequete: () => 'fixture'}, '@/lib/db': {}, '@/lib/recompenseAvis': {},
     '@/lib/reviewsDb': {deposerAvis: async () => ({statut:'en_attente'})}, '@/lib/adminAuth': {},
   });
@@ -86,6 +88,7 @@ test('review retains the existing Discord description but mirrors no author or r
 test('SEO anomaly mirrors only its title, not downstream error details', async () => {
   process.env.CRON_SECRET = 'fixture';
   const route = load('app/api/cron/seo/route.ts', {
+    '@/lib/discord': { alerteDiscord },
     '@/lib/site':{SITE_URL:'https://site.invalid'}, '@/lib/gsc':{lireIdentifiantsGsc:()=>false},
     '@/lib/merchant':{compteMerchant:()=>false}, '@/lib/blogDb':{getAllPublishedArticleRefs:async()=>[]},
     '@/lib/db':{}, '@/lib/contenuFiche':{}, '@/lib/seoState':{lireEtat:async()=>{throw Error('private diagnostic');}},
@@ -168,6 +171,7 @@ test('provider rejection leaves a successful review response and a content-free 
   globalThis.fetch = async (url, options) => url === telegram
     ? new Response('Private provider body', {status:403}) : capture(url, options);
   const route = load('app/api/reviews/route.ts', {
+    '@/lib/discord': { alerteDiscord },
     '@/lib/rateLimit': {cleDepuisRequete: () => 'fixture'}, '@/lib/db': {}, '@/lib/recompenseAvis': {},
     '@/lib/reviewsDb': {deposerAvis: async () => ({statut:'en_attente'})}, '@/lib/adminAuth': {},
   });
@@ -182,6 +186,7 @@ test('modified retouch sends the unchanged Discord embed but no inline Telegram 
   const before = { id, options:{style:'simpson', printKey:'canvas'}, poster_confirmation_status:'confirmed', poster_confirmation_responded_at:'2026-12-01T08:00:00Z' };
   const order = {...before, poster_confirmation_status:'changes_requested', poster_confirmation_responded_at:'2026-12-01T09:00:00Z',poster_confirmation_note:'Keep the dog.',fournisseur_ref:'12345678'};
   const route = load('app/api/orders/confirm-poster/route.ts', {
+    '@/lib/discord': { alerteDiscord },
     '@/lib/db': {getOrderByConfirmationToken:async()=>before,recordPosterConfirmationResponse:async()=>({order,changed:true})},
     '@/lib/clientOrderPolicy':{canRespondToPreview:()=>true}, '@/lib/retouches':{nombreRetouches:async()=>2}, '@/lib/alerteServeur':{}, '@/lib/envoiEmail':{}, '@/lib/photoOwnership':{}, '@/lib/storage':{},
   });

@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/db";
-import { signalSupportIncoming } from "@/lib/supportNotificationSignal";
 import { emailValide } from "@/lib/email";
 import { diagnosticJournal } from "@/lib/confidentialiteMesure";
 import { cleDepuisRequete, limiteur } from "@/lib/rateLimit";
@@ -46,6 +45,7 @@ export async function POST(req: NextRequest) {
 
   try {
     // L'unicité de message_id sérialise aussi les tentatives concurrentes.
+    // Le relais Telegram et son signal de réveil sont désactivés.
     const rows = await sql`
       WITH message AS (
         INSERT INTO support_messages (message_id, from_email, subject, body_text, received_at, category)
@@ -53,16 +53,15 @@ export async function POST(req: NextRequest) {
         ON CONFLICT (message_id) DO UPDATE SET message_id = EXCLUDED.message_id
         WHERE support_messages.from_email = EXCLUDED.from_email AND support_messages.body_text = EXCLUDED.body_text
         RETURNING id, (xmax = 0) AS inserted
-      ), notification AS (
-        INSERT INTO chat_telegram_notifications (support_message_id)
-        SELECT id FROM message WHERE inserted
-        RETURNING id
       )
+      -- , notification AS (
+      --   INSERT INTO chat_telegram_notifications (support_message_id)
+      --   SELECT id FROM message WHERE inserted
+      --   RETURNING id
+      -- )
       SELECT inserted FROM message
     `;
     if (!rows.length) return NextResponse.json({ error: "idempotency_conflict" }, { status: 409 });
-    // La CTE autonome est déjà validée (autocommit), file incluse.
-    if (rows[0].inserted) await signalSupportIncoming(sql, "chat");
   } catch (error) {
     console.error("[POST /api/chat]", diagnosticJournal(error));
     return NextResponse.json({ error: "server_error" }, { status: 500 });

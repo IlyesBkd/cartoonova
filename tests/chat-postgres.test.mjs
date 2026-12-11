@@ -28,22 +28,22 @@ before(async()=>{
  await db.unsafe(readFileSync(path.join(root,'migrations/20261026_chat_telegram_notifications.sql'),'utf8'));
 });
 after(async()=>{if(db)await db.end({timeout:2});if(started)pg('pg_ctl',['-D',path.join(runtime,'pg'),'-m','fast','-w','stop']);});
-test('actual SQL commits support and pending notification together',async()=>{
+test('actual SQL commits the support message without a Telegram notification',async()=>{
  assert.equal((await post(req())).status,200);
- const rows=await db`SELECT m.message_id,m.from_email,m.body_text,n.status,n.attempts,n.support_message_id FROM support_messages m JOIN chat_telegram_notifications n ON n.support_message_id=m.id`;
- assert.equal(rows.length,1);assert.match(rows[0].message_id,/^chat-/);assert.equal(rows[0].from_email,'local@example.invalid');assert.equal(rows[0].body_text,'Test local');assert.equal(rows[0].status,'pending');assert.equal(rows[0].attempts,0);
+ const rows=await db`SELECT m.message_id,m.from_email,m.body_text,n.status,n.attempts,n.support_message_id FROM support_messages m LEFT JOIN chat_telegram_notifications n ON n.support_message_id=m.id`;
+ assert.equal(rows.length,1);assert.match(rows[0].message_id,/^chat-/);assert.equal(rows[0].from_email,'local@example.invalid');assert.equal(rows[0].body_text,'Test local');assert.equal(rows[0].status,null);assert.equal(rows[0].attempts,null);
 });
-test('queue insertion failure rolls back support insert',async()=>{
+test('the retired queue cannot block a support insert',async()=>{
  await db`ALTER TABLE chat_telegram_notifications ADD CONSTRAINT synthetic_failure CHECK (false) NOT VALID`;
- assert.equal((await post(req('22222222-2222-4222-8222-222222222222'))).status,500);const rows=await db`SELECT count(*)::int AS n FROM support_messages`;assert.equal(rows[0].n,1);await db`ALTER TABLE chat_telegram_notifications DROP CONSTRAINT synthetic_failure`;
+ assert.equal((await post(req('22222222-2222-4222-8222-222222222222'))).status,200);const rows=await db`SELECT count(*)::int AS n FROM support_messages`;assert.equal(rows[0].n,2);await db`ALTER TABLE chat_telegram_notifications DROP CONSTRAINT synthetic_failure`;
 });
 
-test('legacy requests without a key save distinct messages and queue notifications',async()=>{
+test('legacy requests without a key save distinct messages without queueing',async()=>{
  const legacy=()=>new Request('https://local.invalid',{method:'POST',body:JSON.stringify({email:' legacy@example.invalid ',message:' Legacy message '})});
  assert.deepEqual((await Promise.all([post(legacy()),post(legacy())])).map(r=>r.status),[200,200]);
- const rows=await db`SELECT m.message_id,m.from_email,m.body_text,n.status FROM support_messages m JOIN chat_telegram_notifications n ON n.support_message_id=m.id WHERE m.from_email='legacy@example.invalid'`;
+ const rows=await db`SELECT m.message_id,m.from_email,m.body_text,n.status FROM support_messages m LEFT JOIN chat_telegram_notifications n ON n.support_message_id=m.id WHERE m.from_email='legacy@example.invalid'`;
  assert.equal(rows.length,2);assert.notEqual(rows[0].message_id,rows[1].message_id);
- for(const row of rows){assert.match(row.message_id,/^chat-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);assert.equal(row.body_text,'Legacy message');assert.equal(row.status,'pending');}
+ for(const row of rows){assert.match(row.message_id,/^chat-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);assert.equal(row.body_text,'Legacy message');assert.equal(row.status,null);}
 });
 
 test('retries and simultaneous requests are idempotent; changed payload is rejected',async()=>{
@@ -51,6 +51,6 @@ test('retries and simultaneous requests are idempotent; changed payload is rejec
  const responses=await Promise.all([post(req(key)),post(req(key))]);
  assert.deepEqual(responses.map(r=>r.status),[200,200]);
  assert.equal((await post(req(key,'Other'))).status,409);
- const rows=await db`SELECT m.id FROM support_messages m JOIN chat_telegram_notifications n ON n.support_message_id=m.id WHERE m.message_id=${'chat-'+key}`;
+ const rows=await db`SELECT m.id FROM support_messages m LEFT JOIN chat_telegram_notifications n ON n.support_message_id=m.id WHERE m.message_id=${'chat-'+key}`;
  assert.equal(rows.length,1);
 });

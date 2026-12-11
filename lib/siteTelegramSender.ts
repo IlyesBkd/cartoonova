@@ -1,6 +1,7 @@
 import { texteCommandeTelegram,type EvenementCommande } from "./notificationCommandeTelegram";
 import { insertIntent } from "./siteTelegramIntent";
 import { createHash, randomUUID } from "node:crypto";
+import { TELEGRAM_ACTIF } from "./telegram";
 import { preparePrint, printVersion } from "./ficheImpression";
 import { sql,getOrderById } from "./db";
 
@@ -8,6 +9,7 @@ const BOT = 9189334753, CHAT = 5303154438;
 export type TextIntent = {method:"sendMessage"; topic:number; text:string; detail?:{orderId:string;version:string;avant:Extract<EvenementCommande,{type:"reponse"}>["avant"];maintenant:"confirmed"|"changes_requested"}};
 export type Intent = TextIntent | {method:"sendPhoto";topic:28206;orderId:string;version:string};
 export async function enqueue(key:string, payload:Intent) {
+  if (!TELEGRAM_ACTIF) return;
   await insertIntent(sql,key,payload);
 }
 async function api(token:string, method:string, body:FormData | Record<string,unknown>) {
@@ -19,6 +21,7 @@ function definitiveRefusal(res:Response,data:{ok?:boolean;error_code?:number}) {
   return data?.ok===false && typeof code==='number' && Number.isInteger(code) && code>=400 && code<500 && (res.ok || res.status===code);
 }
 export async function verifyDestination() {
+  if (!TELEGRAM_ACTIF) throw Error("Telegram désactivé");
   const token=process.env.CARTOONOVA_NOTIFY_TELEGRAM_TOKEN;
   if(!token || process.env.CARTOONOVA_NOTIFY_TELEGRAM_BOT_ID!==String(BOT) || process.env.CARTOONOVA_NOTIFY_TELEGRAM_CHAT_ID!==String(CHAT)) throw Error("config");
   for(const method of ["getMe","getChat"]) {
@@ -29,6 +32,7 @@ export async function verifyDestination() {
   return token;
 }
 export async function drainOne(key:string|null=null) {
+  if (!TELEGRAM_ACTIF) return false;
   const fence=randomUUID();
   await sql`UPDATE site_telegram_outbox SET state='unknown', reason='expired_dispatch',updated_at=now()
     WHERE state='sending' AND due_at<=now()`;
@@ -91,6 +95,7 @@ export async function drainOne(key:string|null=null) {
 }
 /** Optional private enrichment. Never send a new message; use only the exact accepted receipt. */
 export async function enrichOne(){
+  if (!TELEGRAM_ACTIF) return false;
   const fence=randomUUID();
   await sql`UPDATE site_telegram_outbox SET enrichment='unknown' WHERE enrichment='editing' AND due_at<=now()`;
   const [job]=await sql`WITH candidate AS (SELECT event_key FROM site_telegram_outbox WHERE state='sent'

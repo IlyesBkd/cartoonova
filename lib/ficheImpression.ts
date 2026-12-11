@@ -1,3 +1,4 @@
+import { TELEGRAM_ACTIF } from "./telegram";
 import { createHash } from "node:crypto";
 import sharp from "sharp";
 import type { DbOrder } from "./db";
@@ -25,7 +26,7 @@ function champ(value: unknown, absent = "") {
 }
 
 export function ficheImpression(order: DbOrder, relire: () => Promise<DbOrder | null>): PhotoPrivee | undefined {
-  if (!details(order)) return;
+  if (!TELEGRAM_ACTIF || !details(order)) return;
   return async (token, chat, sujet) => {
     // Pin the expected bot independently of its API token. Never infer it from getMe.
     const bot = process.env.CARTOONOVA_NOTIFY_TELEGRAM_BOT_ID;

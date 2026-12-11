@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { TELEGRAM_ACTIF } from "./telegram";
 import { diagnosticErreur, texteMesure } from "@/lib/confidentialiteMesure";
 
 import { texteCommandeTelegram, type EvenementCommande } from "./notificationCommandeTelegram";
@@ -97,7 +98,7 @@ type Notification = (MessageDiscord | { embed: EmbedDiscord; reference?: string 
 };
 
 async function deliverTelegram(message:Notification,titre:string,ref?:string) {
-  if (message.discordSeulement || message.retouchHandledByRelay) return;
+  if (!TELEGRAM_ACTIF || message.discordSeulement || message.retouchHandledByRelay) return;
   if(process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX!=="1") return notifierTelegram(titre,ref,message.commandeTelegram,message.photoPrivee);
   const {enqueue,drainOne}=await import("./siteTelegramSender");
   if(message.committedTelegramKey){await drainOne(message.committedTelegramKey);return;}

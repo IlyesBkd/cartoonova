@@ -35,11 +35,12 @@ function load(file, modules = {}, source = readFileSync(file, 'utf8'), globals =
   return sandboxModule.exports;
 }
 const signal = load('lib/supportNotificationSignal.ts');
+const telegram = load('lib/telegram.ts');
 function insert(sql = db) {
   const source = ts.createSourceFile('db.ts', readFileSync('lib/db.ts', 'utf8'), ts.ScriptTarget.Latest, true);
   const fn = source.statements.find(n => ts.isFunctionDeclaration(n) && n.name?.text === 'insertSupportMessage');
-  return load('lib/db.ts', { './test-db': { sql }, './supportNotificationSignal': signal },
-    'import {sql} from "./test-db"; import {signalSupportIncoming} from "./supportNotificationSignal"; async function ensureSupportInboxSchema() {}\n' + fn.getText(source)).insertSupportMessage;
+  return load('lib/db.ts', { './test-db': { sql }, './supportNotificationSignal': signal, './telegram': telegram },
+    'import {sql} from "./test-db"; import {signalSupportIncoming} from "./supportNotificationSignal"; import {TELEGRAM_ACTIF} from "./telegram"; async function ensureSupportInboxSchema() {}\n' + fn.getText(source)).insertSupportMessage;
 }
 function chat(sql = db) {
   return load('app/api/chat/route.ts', {
@@ -57,17 +58,9 @@ async function received(expected) {
   await pause();
   assert.deepEqual(notifications, expected);
 }
-// Observe durable rows on an independent connection BEFORE allowing pg_notify.
-function checkedSql({ fail = false } = {}) {
-  return async (strings, ...values) => {
-    if (strings.join('').includes('pg_notify')) {
-      const rows = await observer`SELECT m.message_id,n.id AS queued FROM support_messages m LEFT JOIN chat_telegram_notifications n ON n.support_message_id=m.id`;
-      assert.ok(rows.length > 0, 'message must already be externally visible at signal invocation');
-      for (const row of rows) assert.equal(row.queued !== null, /^(chat|contact)-/.test(row.message_id));
-      if (fail) return db`SELECT 1 / 0`;
-    }
-    return db(strings, ...values);
-  };
+function withoutWakeSignal(strings, ...values) {
+  assert.doesNotMatch(strings.join(''), /pg_notify/);
+  return db(strings, ...values);
 }
 before(async () => {
   const server = net.createServer(); await new Promise(r => server.listen(0, '127.0.0.1', r));
@@ -87,42 +80,42 @@ after(async () => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-test('chat/contact/email notify only new, committed rows; payload is fixed and duplicates stay silent', async () => {
-  const post = chat(checkedSql()), save = insert(checkedSql()), data = body();
-  assert.equal((await post(request(data))).status, 200); await received(['chat']);
+test('chat, contact and email are stored without a relay wake signal', async () => {
+  const post = chat(withoutWakeSignal), save = insert(withoutWakeSignal), data = body();
+  assert.equal((await post(request(data))).status, 200); await received([]);
   assert.equal((await post(request(data))).status, 200);
   assert.equal((await post(request({ ...data, message: 'conflicting body' }))).status, 409);
-  for (const [id, payload] of [['contact-local', 'chat'], ['<imap-local>', 'email']]) {
+  for (const id of ['contact-local', '<imap-local>']) {
     assert.equal((await save(message(id))).isNew, true);
     assert.equal((await save(message(id))).isNew, false);
-    await received(payload === 'chat' ? ['chat', 'chat'] : ['chat', 'chat', 'email']);
+    await received([]);
   }
-  assert.equal((await db`SELECT * FROM chat_telegram_notifications`).length, 2);
+  assert.equal((await db`SELECT * FROM chat_telegram_notifications`).length, 0);
   assert.ok((await db`SELECT body_text FROM support_messages`).every(row => row.body_text === 'Original 😀'));
 });
 
-test('blocked insertion cannot notify before commit; signal sees committed message and queue', async () => {
+test('blocked chat insertion waits for storage without waking the retired relay', async () => {
   let locked, release;
   const entered = new Promise(r => { locked = r; }), held = new Promise(r => { release = r; });
   const blocker = observer.begin(async tx => { await tx`LOCK TABLE support_messages IN ACCESS EXCLUSIVE MODE`; locked(); await held; });
   await entered;
-  const running = chat(checkedSql())(request(body()));
+  const running = chat(withoutWakeSignal)(request(body()));
   try { await pause(); assert.deepEqual(notifications, []); } finally { release(); await blocker; }
-  assert.equal((await running).status, 200); await received(['chat']);
+  assert.equal((await running).status, 200); await received([]);
 });
 
-test('concurrent duplicates signal once for each channel', async () => {
+test('concurrent duplicates save one original per channel without waking the relay', async () => {
   const save = insert(), post = chat(), data = body();
   const results = await Promise.all([save(message('contact-race')), save(message('contact-race')), save(message('<imap-race>')), save(message('<imap-race>')), post(request(data)), post(request(data))]);
   assert.deepEqual(results.slice(0, 2).map(r => r.isNew).sort(), [false, true]);
   assert.deepEqual(results.slice(2, 4).map(r => r.isNew).sort(), [false, true]);
   assert.ok(results.slice(4).every(r => r.status === 200));
-  for (let i = 0; i < 50 && notifications.length < 3; i++) await pause();
-  await pause(); assert.deepEqual([...notifications].sort(), ['chat', 'chat', 'email']);
+  assert.equal((await db`SELECT * FROM support_messages`).length, 3);
+  await received([]);
 });
 
-test('real PostgreSQL signal error never loses message/queue or turns chat/contact into HTTP 500', async () => {
-  const sql = checkedSql({ fail: true }), post = chat(sql), save = insert(sql);
+test('contact and chat still return success with the Telegram wake signal retired', async () => {
+  const post = chat(withoutWakeSignal), save = insert(withoutWakeSignal);
   assert.equal((await post(request(body()))).status, 200);
   const contact = load('app/api/contact/route.ts', {
     '@/lib/db': { insertSupportMessage: save, findOrderByCustomerEmail: async () => null },
@@ -132,19 +125,18 @@ test('real PostgreSQL signal error never loses message/queue or turns chat/conta
   assert.equal((await contact.POST(request({ nom: 'Synthetic', email: 'synthetic@example.invalid', sujet: 'Support', message: 'Original' })) ).status, 200);
   assert.equal((await save(message('<imap-failure>'))).isNew, true);
   assert.equal((await db`SELECT * FROM support_messages`).length, 3);
-  assert.equal((await db`SELECT * FROM chat_telegram_notifications`).length, 2);
+  assert.equal((await db`SELECT * FROM chat_telegram_notifications`).length, 0);
   await received([]);
-  assert.equal(logs.length, 3);
-  assert.ok(logs.every(args => args.length === 1 && args[0] === '[support notification] wake signal unavailable'));
+  assert.equal(logs.length, 0);
 });
 
-test('queue failure rolls back chat/contact and emits no wake signal', async () => {
+test('an unavailable queue cannot roll back chat or contact storage', async () => {
   await db`ALTER TABLE chat_telegram_notifications ADD CONSTRAINT synthetic_failure CHECK (false) NOT VALID`;
   try {
-    assert.equal((await chat()(request(body()))).status, 500);
-    await assert.rejects(insert()(message('contact-rollback')));
+    assert.equal((await chat()(request(body()))).status, 200);
+    assert.equal((await insert()(message('contact-saved'))).isNew, true);
   } finally { await db`ALTER TABLE chat_telegram_notifications DROP CONSTRAINT synthetic_failure`; }
-  assert.equal((await db`SELECT * FROM support_messages`).length, 0); await received([]);
+  assert.equal((await db`SELECT * FROM support_messages`).length, 2); await received([]);
 });
 
 test('helper awaits notify completion, swallows errors without private logs, and rejects arbitrary payloads', async () => {
@@ -200,7 +192,7 @@ test('never-settling signal is bounded even when cancel throws; late rejection i
   assert.deepEqual(logs, Array.from({ length: 2 }, () => ['[support notification] wake signal unavailable']));
 });
 
-test('real PostgreSQL slow signal is cancelled without touching committed insertion/queue', { timeout: 5000 }, async () => {
+test('the legacy helper still cancels a slow PostgreSQL signal without touching stored messages', { timeout: 5000 }, async () => {
   let cancelled = 0, pending;
   const sql = (strings, ...values) => {
     if (!strings.join('').includes('pg_notify')) return db(strings, ...values);
@@ -209,13 +201,14 @@ test('real PostgreSQL slow signal is cancelled without touching committed insert
     pending.cancel = () => { cancelled++; cancel(); };
     return pending;
   };
+  assert.equal((await chat()(request(body()))).status, 200);
   const start = performance.now();
-  assert.equal((await chat(sql)(request(body()))).status, 200);
-  assert.ok(performance.now() - start < 1500, 'chat must not await the slow signal');
+  await signal.signalSupportIncoming(sql, 'chat');
+  assert.ok(performance.now() - start < 1500, 'legacy signal must stay bounded');
   assert.equal(cancelled, 1);
   await assert.rejects(pending, error => error.code === '57014');
   assert.equal((await observer`SELECT * FROM support_messages`).length, 1);
-  assert.equal((await observer`SELECT * FROM chat_telegram_notifications`).length, 1);
+  assert.equal((await observer`SELECT * FROM chat_telegram_notifications`).length, 0);
   await received([]);
   assert.deepEqual(logs, [['[support notification] wake signal unavailable']]);
 });

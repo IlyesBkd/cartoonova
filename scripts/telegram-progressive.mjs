@@ -24,7 +24,8 @@ export function privateSupportSender(config) {
  if(config.chatId!=='5303154438')throw Error('Unauthorized support destination');
  return telegramSender(config);
 }
-export function telegramSender({token,chatId,confirmedChatId,fetchImpl=fetch,formatParts=notificationParts}) {
+export function telegramSender({token,chatId,confirmedChatId,fetchImpl,formatParts=notificationParts}) {
+ if(!fetchImpl)throw Error('Telegram désactivé');
  if(!token||typeof chatId!=='string'||! /^[1-9][0-9]*$/.test(chatId)||chatId!==confirmedChatId)throw Error('Destination not explicitly confirmed');
  const request=async(method,payload)=>{
   const response=await fetchImpl(`https://api.telegram.org/bot${token}/${method}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:chatId,...payload,link_preview_options:{is_disabled:true}}),signal:AbortSignal.timeout(10000)});

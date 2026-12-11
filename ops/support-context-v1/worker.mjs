@@ -105,4 +105,5 @@ async function main(){
   try {const r=await runOnce(sql,db,{send}); console.log(JSON.stringify(r)); if(r.uncertain||r.processing) process.exitCode=2; else if(r.scanSaturated||r.enrichment?.failed) process.exitCode=1;}
   finally {db.progressive.close();db.close();await sql.end({timeout:5});}
 }
-if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) main().catch(()=>{console.error('Support worker failed; investigate configuration securely.');process.exitCode=1});
+// Telegram désactivé.
+// if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) main().catch(()=>{console.error('Support worker failed; investigate configuration securely.');process.exitCode=1});

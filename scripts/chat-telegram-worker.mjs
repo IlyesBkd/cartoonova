@@ -137,4 +137,5 @@ async function main() {
     if(result.failed||result.staleProcessing||result.enrichment?.failed)process.exitCode=1;
   }finally{progressive?.close();await sql.end({timeout:5});}
 }
-if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) main().catch(()=>{console.error('Chat notification worker failed; inspect configuration and database securely.');process.exitCode=1;});
+// Telegram désactivé.
+// if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) main().catch(()=>{console.error('Chat notification worker failed; inspect configuration and database securely.');process.exitCode=1;});

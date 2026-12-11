@@ -32,5 +32,6 @@ def main():
         return 1
 
 
-if __name__ == '__main__':
-    sys.exit(main())
+# Telegram désactivé.
+# if __name__ == '__main__':
+#     sys.exit(main())

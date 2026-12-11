@@ -13,7 +13,7 @@ const order = {id:'deadbeef-0000-4000-8000-000000000001',status:'PAID',paid_at:w
   detected_country:'US',photo_urls:['source-private'],final_image_url:artwork,poster_confirmation_image_url:artwork,
   poster_confirmation_token:'fixture',poster_confirmation_email:'synthetic@example.invalid',poster_confirmation_sent_at:when,
   poster_confirmation_status:'confirmed',poster_confirmation_responded_at:when};
-async function simulate(t,{row=order,latest=row,changed=true,override={},env={},action='confirm',picture=image,mime='image/png'}={}) {
+async function simulate(t,{row=order,latest=row,changed=true,override={},env={},action='confirm',picture=image,mime='image/png',legacyTelegram=true}={}) {
   const original=process.env;
   process.env={...original,CARTOONOVA_NOTIFY_TELEGRAM_TOKEN:'fixture',CARTOONOVA_NOTIFY_TELEGRAM_CHAT_ID:chat,
     CARTOONOVA_NOTIFY_TELEGRAM_BOT_ID:String(bot),DISCORD_WEBHOOK_URL:'https://discord.invalid',FINAL_IMAGE_STORAGE_ORIGIN:origin,...env};
@@ -27,7 +27,12 @@ async function simulate(t,{row=order,latest=row,changed=true,override={},env={},
     assert.ok(Object.hasOwn(result,method));return Response.json({ok:true,result:result[method]});
   });
   let reads=0;
+  const legacyFlag = { './telegram': { TELEGRAM_ACTIF: true } };
   const route=load('app/api/orders/confirm-poster/route.ts',{
+    ...(legacyTelegram ? {
+      '@/lib/discord': load('lib/discord.ts', legacyFlag),
+      '@/lib/ficheImpression': load('lib/ficheImpression.ts', legacyFlag),
+    } : {}),
     '@/lib/db':{getOrderByConfirmationToken:async()=>++reads===1?row:latest,recordPosterConfirmationResponse:async()=>({order:row,changed})},
     '@/lib/alerteServeur':{signalerPanne:async()=>{}},'@/lib/envoiEmail':{},'@/lib/retouches':{nombreRetouches:async()=>1},'@/lib/photoOwnership':{},'@/lib/storage':{},
   });
@@ -93,4 +98,9 @@ test('unconfirmed provider receipt never causes a second send or fails the custo
  const calls=await simulate(t,{override:{sendPhoto:null}});
  assert.deepEqual(warnings.mock.calls.map(c=>c.arguments),[['[telegram] fiche impression non confirmée']]);
  assert.deepEqual(calls.filter(c=>['sendPhoto','sendMessage'].includes(c.method)).map(c=>c.method),['sendPhoto']);
+});
+
+test('with Telegram retired, approval posts Discord without accessing artwork or the bot', async t => {
+ const calls = await simulate(t, {legacyTelegram: false});
+ assert.deepEqual(calls.map(call => call.method), ['discord']);
 });

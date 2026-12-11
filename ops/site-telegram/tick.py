@@ -41,5 +41,6 @@ def main():
     finally:
         conn.close()
 
-if __name__ == '__main__':
-    sys.exit(main())
+# Telegram désactivé.
+# if __name__ == '__main__':
+#     sys.exit(main())

@@ -50,6 +50,7 @@ class WrapperTests(unittest.TestCase):
              patch.dict(os.environ, {'DATABASE_URL':'original'}, clear=True), \
              patch.object(wrapper, 'destination', return_value='123'), \
              patch.object(wrapper, 'run_worker', return_value=0) as run, \
+             patch.object(wrapper.pwd, 'getpwnam', return_value=types.SimpleNamespace(pw_uid=os.getuid())), \
              patch.object(wrapper.sys, 'argv', ['wrapper']):
             out, err = io.StringIO(), io.StringIO()
             with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
@@ -95,6 +96,7 @@ class WrapperTests(unittest.TestCase):
         with patch.dict(os.environ, {'DATABASE_URL':'synthetic-db', 'CHAT_NOTIFY_TELEGRAM_TOKEN':'synthetic-token'}, clear=True), \
              patch.object(wrapper, 'destination', return_value='123'), \
              patch.object(wrapper, 'run_worker', return_value=0) as run, \
+             patch.object(wrapper.pwd, 'getpwnam', return_value=types.SimpleNamespace(pw_uid=os.getuid())), \
              patch.object(wrapper.sys, 'argv', ['wrapper']):
             self.assertEqual(wrapper.main(), 0)
             env=run.call_args.kwargs['env']
@@ -103,8 +105,7 @@ class WrapperTests(unittest.TestCase):
             self.assertEqual(env['CHAT_NOTIFY_TELEGRAM_CHAT_ID'], env['CHAT_NOTIFY_TELEGRAM_CONFIRMED_CHAT_ID'])
         result = subprocess.run(['/usr/bin/python3', str(PATH)], cwd='/',
                                 env={'PATH':'/usr/bin', 'HOME':os.environ['HOME']}, capture_output=True, text=True)
-        self.assertEqual(result.returncode, 1)
-        self.assertEqual(result.stdout, '')
-        self.assertNotIn('synthetic-db', result.stderr)
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stdout + result.stderr, '')
 
 if __name__ == '__main__': unittest.main()

@@ -6,14 +6,20 @@ import path from 'node:path';
 import {tmpdir} from 'node:os';
 import net from 'node:net';
 import postgres from 'postgres';
-import {load} from './upload-harness.mjs';
+import {load as loadWithProductionFlag} from './upload-harness.mjs';
+const legacyFlag = { TELEGRAM_ACTIF: true };
+const load = (file, mocks) => loadWithProductionFlag(file, {
+ './telegram': legacyFlag,
+ '@/lib/telegram': legacyFlag,
+ ...mocks,
+});
 const root=path.resolve(import.meta.dirname,'..'), runtime=mkdtempSync(path.join(tmpdir(),'tg-')),bin=execFileSync('pg_config',['--bindir'],{encoding:'utf8'}).trim();
 const pg=(cmd,args)=>execFileSync(path.join(bin,cmd),args,{timeout:15000,stdio:'pipe'});
 let db,started=false;
 before(async()=>{
  const socket=net.createServer();await new Promise(r=>socket.listen(0,'127.0.0.1',r));const port=socket.address().port;await new Promise(r=>socket.close(r));assert.notEqual(port,5432);
  pg('initdb',['-D',path.join(runtime,'pg'),'-U','chat_test','--auth=trust','--no-locale','--encoding=UTF8']);pg('pg_ctl',['-D',path.join(runtime,'pg'),'-l',path.join(runtime,'pg.log'),'-o',`-h 127.0.0.1 -p ${port} -k ${runtime}`,'-w','start']);started=true;
- db=postgres(`postgresql://chat_test@127.0.0.1:${port}/postgres`,{onnotice(){}});
+ db=postgres(`postgresql://chat_test@127.0.0.1:${port}/postgres`,{prepare:false,onnotice(){}});
  const migration=path.join(root,'migrations/20261204_site_telegram.sql');
  if(existsSync(migration)) {const conn=await db.reserve();try{await conn.unsafe(readFileSync(migration,'utf8'));}finally{conn.release();}}
 });
@@ -194,4 +200,46 @@ test('signed bounce persists with Svix claim even if a later analytics call fail
 test('recovery has no attempt ceiling and accepts a definitive Telegram rejection inside a 200 envelope',async t=>{
  const key='fixture:long-outage',f=await fixture(t,key,n=>n===1?Response.json({ok:false,error_code:403}):Response.json({ok:true,result:{from:{is_bot:true,id:bot},chat,message_thread_id:topic,message_id:1111,text:'Fixture'}}));
  await db`update site_telegram_outbox set attempts=100000 where event_key=${key}`;await f.drain();assert.equal((await f.row()).state,'pending');await db`update site_telegram_outbox set due_at=now() where event_key=${key}`;await f.drain();const r=await f.row();assert.equal(r.state,'sent');assert.equal(Number(r.attempts),100002);
+});
+
+test('disabled sweep neither looks up the destination nor processes queued entries', async t => {
+ process.env.SITE_TELEGRAM_DRAIN_SECRET = 'disabled-fixture';
+ process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX = '1';
+ const never = () => assert.fail('Disabled Telegram integration read the database or used the network');
+ t.mock.method(globalThis, 'fetch', never);
+ const sender = loadWithProductionFlag('lib/siteTelegramSender.ts', {'./db': {sql: never}});
+ const cron = loadWithProductionFlag('app/api/cron/site-telegram/route.ts', {
+  '@/lib/db': {sql: never}, '@/lib/siteTelegramSender': sender,
+ });
+ const request = new Request('https://site.invalid', {headers: {authorization: 'Bearer disabled-fixture'}});
+ for (const handler of [cron.GET, cron.POST]) {
+  const response = await handler(request);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).disabled, true);
+ }
+ assert.equal(await sender.drainOne('fixture:pending'), false);
+ assert.equal(await sender.enrichOne(), false);
+ await assert.rejects(sender.verifyDestination(), /désactivé/);
+});
+test('the live code saves photos and retouches without admitting any Telegram alert', async () => {
+ process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX = '1';
+ process.env.VERCEL = '1';
+ process.env.DATABASE_URL = 'postgres://localhost/unused';
+ const lib = loadWithProductionFlag('lib/db.ts', {
+  postgres: () => db,
+  './photoOwnership': {validatePhotoOwnership: async () => null},
+  './retouches': {assurerSchemaRetouches: async () => {}},
+ });
+ const id = 'deadbeef-0000-4000-8000-000000000015';
+ await db`insert into orders(id,paid_at,status) values(${id},now(),'PAID')`;
+ const photos = await lib.enregistrerPhotosCommande(id, ['fixture-photo']);
+ assert.equal(photos.changed, true);
+ assert.equal(photos.telegramKey, undefined);
+ await db`update orders set poster_confirmation_token='ret-disabled',poster_confirmation_email='fixture',customer_email='fixture',
+  poster_confirmation_image_url='image',final_image_url='image',poster_confirmation_sent_at=now() where id=${id}`;
+ const retouch = await lib.recordPosterConfirmationResponse('ret-disabled', 'changes_requested', 'Ajustement', [], null);
+ assert.equal(retouch.changed, true);
+ assert.equal((await db`select * from retouches where order_id=${id}`).length, 1);
+ assert.equal((await db`select * from retouch_telegram_intents where order_ref=left(${id}::text, 8) and original_note='Ajustement'`).length, 0);
+ assert.equal((await db`select * from site_telegram_outbox where event_key like ${'%' + id + '%'}`).length, 0);
 });

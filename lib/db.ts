@@ -1,3 +1,4 @@
+import { TELEGRAM_ACTIF } from "./telegram";
 import postgres from "postgres";
 import { signalSupportIncoming } from "./supportNotificationSignal";
 import { canDepositPhotos, canRespondToPreview } from "./clientOrderPolicy";
@@ -441,7 +442,7 @@ export async function enregistrerPhotosCommande(
     if (JSON.stringify(previous) === JSON.stringify(next)) return { order, changed: false, firstDeposit: false, addedPhotos: false };
     const [updated] = await tx`UPDATE orders SET photo_urls = ${JSON.stringify(next)}::text::jsonb
       WHERE id = ${orderId}::uuid RETURNING *`;
-    const telegramKey = previous.length===0 && next.length && process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX==='1' ?
+    const telegramKey = previous.length===0 && next.length && TELEGRAM_ACTIF && process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX==='1' ?
       await (await import('./siteTelegramIntent')).recordOrderIntent(tx,{type:'photos',commande:updated as unknown as DbOrder,nombre:next.length}) : undefined;
     return { order: updated as unknown as DbOrder, changed: true, ...(telegramKey ? {telegramKey}:{}), firstDeposit: previous.length === 0, addedPhotos: next.some(url => !previous.includes(url)) };
   });
@@ -477,7 +478,7 @@ export async function getOrdersAwaitingPhotos(
 
 /** Marque qu'on a signale cette commande, pour ne pas le refaire chaque nuit. */
 export async function marquerAlertePhotos(orderId: string): Promise<void> {
-  if(process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX==='1') {
+  if(TELEGRAM_ACTIF && process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX==='1') {
     await getClientSql().begin(async tx=>{
       const rows=await tx`UPDATE orders SET photos_alerte_le=now() WHERE id=${orderId}::uuid AND photos_alerte_le IS NULL RETURNING id`;
       if(rows.length) await (await import('./siteTelegramIntent')).insertIntent(tx,`missing-photos:${orderId}`,{method:'sendMessage',topic:28206,text:`⏳ COMMANDE BLOQUÉE — photos jamais envoyées · #${orderId.slice(0,8)}`});
@@ -907,17 +908,22 @@ export async function recordPosterConfirmationResponse(
         poster_confirmation_photos = ${normalizedPhotos ? JSON.stringify(normalizedPhotos) : null}::text::jsonb
       WHERE id = ${current.id}::uuid RETURNING *`;
     if (status === "changes_requested") {
-      // Bind the dedicated notification to the actual history row. Neither a
-      // duplicate response nor a losing editor can get past the row lock above.
-      await tx`WITH saved AS (
-        INSERT INTO retouches (order_id, note, photos)
-        VALUES (${current.id}::uuid, ${normalizedNote}, ${JSON.stringify(photos ?? [])}::text::jsonb)
-        RETURNING id, order_id, note, photos
-      ) INSERT INTO public.retouch_telegram_intents (retouch_id, order_ref, original_note, previous_status, photo_count, printer_ordered)
-        SELECT id, left(order_id::text, 8), note, ${date ? current.poster_confirmation_status ?? 'inconnue' : null}, jsonb_array_length(photos), ${/^\d{6,10}$/.test(current.fournisseur_ref ?? '')} FROM saved`;
+      if (TELEGRAM_ACTIF) {
+        // Bind the dedicated notification to the actual history row. Neither a
+        // duplicate response nor a losing editor can get past the row lock above.
+        await tx`WITH saved AS (
+          INSERT INTO retouches (order_id, note, photos)
+          VALUES (${current.id}::uuid, ${normalizedNote}, ${JSON.stringify(photos ?? [])}::text::jsonb)
+          RETURNING id, order_id, note, photos
+        ) INSERT INTO public.retouch_telegram_intents (retouch_id, order_ref, original_note, previous_status, photo_count, printer_ordered)
+          SELECT id, left(order_id::text, 8), note, ${date ? current.poster_confirmation_status ?? 'inconnue' : null}, jsonb_array_length(photos), ${/^\d{6,10}$/.test(current.fournisseur_ref ?? '')} FROM saved`;
+      } else {
+        await tx`INSERT INTO retouches (order_id, note, photos)
+          VALUES (${current.id}::uuid, ${normalizedNote}, ${JSON.stringify(photos ?? [])}::text::jsonb)`;
+      }
       return { order: updated as unknown as DbOrder, changed: true, conflict: false };
     }
-    const telegramKey=process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX==='1' ? await (await import('./siteTelegramIntent')).recordOrderIntent(tx,
+    const telegramKey=TELEGRAM_ACTIF && process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX==='1' ? await (await import('./siteTelegramIntent')).recordOrderIntent(tx,
       {type:'reponse',commande:updated as unknown as DbOrder,avant:date ? current.poster_confirmation_status ?? 'inconnue' : null,maintenant:status}) : undefined;
     return { order: updated as unknown as DbOrder, changed: true, conflict: false,...(telegramKey?{telegramKey}:{}) };
   });
@@ -1103,7 +1109,7 @@ export async function insertSupportMessage(msg: {
   await ensureSupportInboxSchema();
   // Seuls les formulaires rejoignent la file Telegram du chat. L'insertion et
   // la mise en file sont atomiques ; un message déjà présent ne renotifie pas.
-  if (msg.messageId.startsWith("contact-")) {
+  if (TELEGRAM_ACTIF && msg.messageId.startsWith("contact-")) {
     const rows = await sql`
       WITH message AS (
         INSERT INTO support_messages (message_id, from_email, subject, body_text, received_at, order_id, category)
@@ -1134,7 +1140,7 @@ export async function insertSupportMessage(msg: {
     RETURNING id
   `;
   // Le signal reste distinct du stockage : son échec ne peut pas l'annuler.
-  if (rows.length > 0) await signalSupportIncoming(sql, "email");
+  if (TELEGRAM_ACTIF && rows.length > 0) await signalSupportIncoming(sql, "email");
   return { isNew: rows.length > 0 };
 }
 
