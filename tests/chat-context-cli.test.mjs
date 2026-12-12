@@ -7,7 +7,7 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {spawnSync} from 'node:child_process';
 const script=new URL('../scripts/chat-telegram-worker.mjs',import.meta.url).pathname;
-test('real CLI: receive-only immediate original, restart enrichment edits stored id; no real network/inference',()=>{
+test('disabled CLI stays inert; isolated worker sends once and edits stored id on restart',()=>{
  const dir=mkdtempSync(join(tmpdir(),'chat-context-cli-'));
  try {
   const fixture=join(dir,'state.json'),cache=join(dir,'cache.sqlite'),ledger=join(dir,'ledger.sqlite');
@@ -57,8 +57,16 @@ globalThis.fetch=async(url,options)=>{
   const env={PATH:process.env.PATH,HOME:process.env.HOME,TMPDIR:process.env.TMPDIR,FIXTURE:fixture,
    CARTOONOVA_TRANSLATION_DB:cache,CHAT_NOTIFY_TRANSLATION_STATE:ledger,CHAT_NOTIFY_DATABASE_URL:'fixture://no-network',
    CHAT_NOTIFY_TELEGRAM_TOKEN:'fake',CHAT_NOTIFY_TELEGRAM_CHAT_ID:'5303154438',CHAT_NOTIFY_TELEGRAM_CONFIRMED_CHAT_ID:'5303154438'};
+  const run=entry=>spawnSync(process.execPath,['--experimental-loader',loader,'--import',new URL('./support-detail-runtime-hook.mjs',import.meta.url).href,'--import',preload,entry,'--send'],{env,encoding:'utf8',timeout:15000});
+  const initial=readFileSync(fixture,'utf8');
+  const disabled=run(script);
+  assert.equal(disabled.status,0,disabled.stderr);
+  assert.equal(disabled.stdout,'');
+  assert.equal(readFileSync(fixture,'utf8'),initial);
+  const harness=join(dir,'worker.mjs');
+  writeFileSync(harness,`import {main} from ${JSON.stringify(pathToFileURL(script).href)}; await main({fetchImpl:globalThis.fetch});`);
   const tick=(expectedStatus=0)=>{
-   const r=spawnSync(process.execPath,['--experimental-loader',loader,'--import',new URL('./support-detail-runtime-hook.mjs',import.meta.url).href,'--import',preload,script,'--send'],{env,encoding:'utf8',timeout:15000});
+   const r=run(harness);
    assert.equal(r.status,expectedStatus,r.stderr);return JSON.parse(r.stdout);
   };
   env.TELEGRAM_RECEIVE_ONLY='1';

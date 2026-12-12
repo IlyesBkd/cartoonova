@@ -72,6 +72,8 @@ for (const lang of copy.LANGS) for (const route of routes) test(`${route}/${lang
     '@/lib/orderPhotos': { parsePhotoUrls: () => [], photosInvalides: () => false },
     '@/lib/supportCommande': { libelleSupportCourt: () => 'Poster' },
     '@/lib/retouches': { nombreRetouches: async () => 1 },
+    '@/lib/ficheImpression': { ficheImpression: () => assert.fail('No print sheet for a revision request') },
+    '@/lib/hermesRetouch': { notifyRetouch: async () => assert.fail('No webhook in email rendering tests') },
     '@/lib/discord': { alerteDiscord: async () => {} },
     '@/lib/alerteServeur': { signalerPanne: async () => assert.fail('Unexpected server error') },
   };

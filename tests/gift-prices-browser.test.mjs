@@ -20,7 +20,7 @@ const stubs = {
   'next-intl': `export const useLocale=()=> 'fr'; export const useTranslations=()=> (k,v)=>v?.prix?'à partir de '+v.prix:k`,
   'next-intl/server': `export const setRequestLocale=()=>{};export const getTranslations=async()=> (k,v)=>v?.prix?'à partir de '+v.prix:k`,
   '@/lib/lecturesCache': `export const prixEnCache=async c=>{window.serverReads.push(c);if(window.serverFailure)throw Error('offline');return window.serverGrid}`,
-  '@/lib/analytics': `export const contexte=()=>{}; export const mesure=()=>{}`,
+  '@/lib/analytics': `export const contexte=()=>{}; export const creerIdentifiantCaisse=()=>undefined;export const mesure=()=>{}`,
   '@/components/GiftDeadlineNote': `export default ()=>null`,
   '@/components/JsonLd': `export default ()=>null`,
   '@/lib/visuels': `export const vignetteProduit=()=>null;export const visuelsProduit=()=>({partage:['/fixture.png']})`,

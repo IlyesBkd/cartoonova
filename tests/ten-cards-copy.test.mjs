@@ -65,7 +65,7 @@ test('published catalogue heading and gift metadata/JSON-LD render the same cata
 test('tracking trusts payment milestones and only offers eligible client actions',async()=>{
  const base={id:'synthetic123',status:'PAID',paid_at:'2026-10-01',langue:'fr',created_at:'2026-10-01',customer_email:'fixture@example.org',currency:'EUR',total_price:'42.50',options:{format:'fullbody',people:1,animals:0,printOption:'digital'},photo_urls:[],poster_confirmation_sent_at:null,poster_confirmation_status:null,poster_confirmation_token:null,final_image_sent_at:null,expedie_le:null};
  const render=async order=>{
-  const {default:Page}=load('app/(hors-langue)/suivi/[token]/page.tsx',{'next-intl/server':{getTranslations:async({locale,namespace})=>tr(locale,namespace)},'@/lib/db':{getOrderById:async()=>order},'@/lib/emailToken':{parseOrderTrackingToken:()=>order.id},'@/lib/analyticsServeur':{mesureServeur:async()=>{}}});
+  const {default:Page}=load('app/(apres-paiement)/suivi/[token]/page.tsx',{'next-intl/server':{getTranslations:async({locale,namespace})=>tr(locale,namespace)},'@/lib/db':{getOrderById:async()=>order},'@/lib/emailToken':{parseOrderTrackingToken:()=>order.id},'@/lib/analyticsServeur':{mesureServeur:async()=>{}}});
   return renderToStaticMarkup(await Page({params:Promise.resolve({token:'synthetic'})}));
  };
  assert.doesNotMatch(await render({...base,paid_at:null}),/fixture@example.org|href="\/depot\//,'editable PAID status cannot expose an unpaid order');
@@ -77,7 +77,7 @@ test('tracking renders translated framing, supports and locale currency in ten l
  const {formatPrice}=load('lib/currency.ts');
  for(const locale of locales)for(const support of ['digital','canvas','posterSimple','framed'])for(const amount of ['19.98','5.00']) {
  const order={id:'synthetic123',status:'PAID',paid_at:'2026-10-01',langue:locale,created_at:'2026-10-01',customer_email:'fixture@example.org',currency:locale==='en'?'GBP':'EUR',total_price:amount,options:{format:'fullbody',people:1,animals:0,printOption:support},photo_urls:[]};
- const {default:Page}=load('app/(hors-langue)/suivi/[token]/page.tsx',{'next-intl/server':{getTranslations:async({locale,namespace})=>tr(locale,namespace)},'@/lib/db':{getOrderById:async()=>order},'@/lib/emailToken':{parseOrderTrackingToken:()=>order.id},'@/lib/analyticsServeur':{mesureServeur:async()=>{}}});
+ const {default:Page}=load('app/(apres-paiement)/suivi/[token]/page.tsx',{'next-intl/server':{getTranslations:async({locale,namespace})=>tr(locale,namespace)},'@/lib/db':{getOrderById:async()=>order},'@/lib/emailToken':{parseOrderTrackingToken:()=>order.id},'@/lib/analyticsServeur':{mesureServeur:async()=>{}}});
  const html=renderToStaticMarkup(await Page({params:Promise.resolve({token:'synthetic'})}));
  assert.ok(html.includes(tr(locale,'product')('fullbodyLabel')),locale+' fullbody label');
  assert.ok(html.includes(tr(locale,'product')(support==='framed'?'poster':support==='posterSimple'?'posterOption':support)),locale+' support');

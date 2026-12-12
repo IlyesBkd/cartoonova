@@ -15,11 +15,11 @@ const legacy = 'https://fixture.public.blob.vercel-storage.com/orders/legacy.png
 test('real mobile React depot and preview render private/legacy photos and submit unchanged canonical references', async () => {
   const stubs = {
     '@/lib/analytics': 'export const mesure=()=>{}',
-    '@/lib/uploadClient': "export const messageEchecPhoto=()=>null;export const uploadImage=()=>{throw Error('Real uploads forbidden in fixture')}"
+    '@/lib/uploadClient': "export * from './lib/uploadClient';export const uploadImage=()=>{throw Error('Real uploads forbidden in fixture')}"
   };
   const bundle = await build({ absWorkingDir: root, bundle: true, write: false, platform: 'browser', format: 'iife', jsx: 'automatic',
     stdin: { resolveDir: root, loader: 'tsx', contents: `import React from 'react'; import {createRoot} from 'react-dom/client';
-      import Depot from './app/(hors-langue)/depot/[token]/DepotClient';
+      import Depot from './app/(apres-paiement)/depot/[token]/DepotClient';
       import Confirm from './app/(hors-langue)/confirm-poster/[token]/ConfirmClient';
       createRoot(document.getElementById('root')).render(<><section id="depot"><Depot token="fixture-tracking" lang="fr" initialPhotos={${JSON.stringify([privatePhoto, legacy])}}/></section><section id="preview"><Confirm token="fixture-preview" lang="fr" initialStatus={null} respondedAt={null} initialNote="Fixture retouche" initialPhotos={${JSON.stringify([privateRetouch, legacy])}}/></section></>);` },
     plugins: [{ name: 'isolated-storage-fixtures', setup(b) {
