@@ -879,7 +879,7 @@ export async function recordPosterConfirmationResponse(
   note?: string | null,
   photos?: string[] | null,
   previousRespondedAt?: string | null
-): Promise<{ order: DbOrder | null; changed: boolean; conflict: boolean; telegramKey?:string }> {
+): Promise<{ order: DbOrder | null; changed: boolean; conflict: boolean; retouchId?:number; telegramKey?:string }> {
   await ensurePosterConfirmationSchema();
   if (note !== null && !validRetoucheNote(note)) throw new ClientActionError(400, "Demande de retouche invalide.");
   if (status === "changes_requested") await assurerSchemaRetouches();
@@ -908,20 +908,21 @@ export async function recordPosterConfirmationResponse(
         poster_confirmation_photos = ${normalizedPhotos ? JSON.stringify(normalizedPhotos) : null}::text::jsonb
       WHERE id = ${current.id}::uuid RETURNING *`;
     if (status === "changes_requested") {
+      let saved;
       if (TELEGRAM_ACTIF) {
         // Bind the dedicated notification to the actual history row. Neither a
         // duplicate response nor a losing editor can get past the row lock above.
-        await tx`WITH saved AS (
+        [saved] = await tx`WITH saved AS (
           INSERT INTO retouches (order_id, note, photos)
           VALUES (${current.id}::uuid, ${normalizedNote}, ${JSON.stringify(photos ?? [])}::text::jsonb)
           RETURNING id, order_id, note, photos
         ) INSERT INTO public.retouch_telegram_intents (retouch_id, order_ref, original_note, previous_status, photo_count, printer_ordered)
-          SELECT id, left(order_id::text, 8), note, ${date ? current.poster_confirmation_status ?? 'inconnue' : null}, jsonb_array_length(photos), ${/^\d{6,10}$/.test(current.fournisseur_ref ?? '')} FROM saved`;
+          SELECT id, left(order_id::text, 8), note, ${date ? current.poster_confirmation_status ?? 'inconnue' : null}, jsonb_array_length(photos), ${/^\d{6,10}$/.test(current.fournisseur_ref ?? '')} FROM saved RETURNING retouch_id`;
       } else {
-        await tx`INSERT INTO retouches (order_id, note, photos)
-          VALUES (${current.id}::uuid, ${normalizedNote}, ${JSON.stringify(photos ?? [])}::text::jsonb)`;
+        [saved] = await tx`INSERT INTO retouches (order_id, note, photos)
+          VALUES (${current.id}::uuid, ${normalizedNote}, ${JSON.stringify(photos ?? [])}::text::jsonb) RETURNING id AS retouch_id`;
       }
-      return { order: updated as unknown as DbOrder, changed: true, conflict: false };
+      return { order: updated as unknown as DbOrder, changed: true, conflict: false, retouchId: Number(saved.retouch_id) };
     }
     const telegramKey=TELEGRAM_ACTIF && process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX==='1' ? await (await import('./siteTelegramIntent')).recordOrderIntent(tx,
       {type:'reponse',commande:updated as unknown as DbOrder,avant:date ? current.poster_confirmation_status ?? 'inconnue' : null,maintenant:status}) : undefined;

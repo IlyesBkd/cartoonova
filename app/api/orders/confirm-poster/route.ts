@@ -5,7 +5,8 @@ import { ClientActionError } from "@/lib/clientActionError";
 import { MAX_RETOUCHE_NOTE, validRetoucheNote } from "@/lib/retouchePolicy";
 import { canRespondToPreview } from "@/lib/clientOrderPolicy";
 import { diagnosticJournal } from "@/lib/confidentialiteMesure";
-import { NextRequest, NextResponse } from "next/server";
+import { notifyRetouch } from "@/lib/hermesRetouch";
+import { after, NextRequest, NextResponse } from "next/server";
 import { validatePhotoOwnership } from "@/lib/photoOwnership";
 import { parsePhotoUrls, photosInvalides } from "@/lib/orderPhotos";
 import { libelleSupportCourt } from "@/lib/supportCommande";
@@ -204,6 +205,11 @@ export async function POST(req: NextRequest) {
        que l'ecrasement faisait disparaitre. */
     let rang = 0;
     if (action === "changes") {
+      if (result.retouchId && process.env.VERCEL_ENV === 'production' && process.env.HERMES_RETOUCH_URL) {
+        after(async () => {
+          if (!await notifyRetouch(order.id, result.retouchId)) console.warn('hermes_retouch_unconfirmed');
+        });
+      }
       rang = await nombreRetouches(order.id);
       await envoyerAccuseRetouche(order, order.poster_confirmation_note);
     }
