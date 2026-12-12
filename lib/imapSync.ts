@@ -17,6 +17,8 @@ interface PendingMessage {
   bodyText: string;
   receivedAt: Date;
   orderId: string | null;
+  reply?: string | null;
+  retouchNote?: string;
 }
 
 export async function syncSupportInbox(): Promise<{ checked: number; newMessages: number }> {
@@ -92,7 +94,9 @@ export async function syncSupportInbox(): Promise<{ checked: number; newMessages
         if (order) orderId = order.id;
       }
 
-      pending.push({ messageId, fromEmail, subject, bodyText, receivedAt, orderId });
+      const reply = orderId && parsed.inReplyTo && bodyText.includes('/api/storage/email?')
+        ? (await import('./supportIntent')).replyText(parsed) : null;
+      pending.push({ messageId, fromEmail, subject, bodyText, receivedAt, orderId, reply });
     }
 
     /* Le passage est enregistre A CHAQUE FOIS, y compris quand la boite est
@@ -116,7 +120,12 @@ export async function syncSupportInbox(): Promise<{ checked: number; newMessages
 
   // Classify all fetched messages concurrently, then persist.
   const categories: (SupportMessageCategory | null)[] = await Promise.all(
-    pending.map((msg) => classifySupportMessage({ fromEmail: msg.fromEmail, subject: msg.subject, bodyText: msg.bodyText }))
+    pending.map(msg => {
+      const text = msg.reply;
+      const unique = text && !pending.some(other => other !== msg && other.fromEmail === msg.fromEmail);
+      return classifySupportMessage({ fromEmail:msg.fromEmail, subject:msg.subject, bodyText:text || msg.bodyText },
+        unique ? () => { msg.retouchNote = text; } : undefined);
+    })
   );
 
   await Promise.all(

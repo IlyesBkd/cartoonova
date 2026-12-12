@@ -32,6 +32,9 @@ export interface Retouche {
   note: string | null;
   photos: string[];
   demandeeLe: string;
+  supportMessageId?: number;
+  supportDelivered?: boolean;
+  supportChannel?: 'email' | 'contact' | 'chat';
 }
 
 let schemaPret: Promise<void> | null = null;
@@ -124,9 +127,20 @@ export async function retouchesParCommande(querySql: typeof sql = sql): Promise<
   try {
     await assurerSchemaRetouches();
     const rows = (await querySql`
-      SELECT id, order_id, note, photos, demandee_le
-      FROM retouches ORDER BY demandee_le DESC, id DESC LIMIT 500
+      SELECT id, order_id, note, photos, demandee_le,
+        to_jsonb(r)->>'support_channel' AS channel, to_jsonb(r)->>'support_message_id' AS message
+      FROM retouches r ORDER BY demandee_le DESC, id DESC LIMIT 500
     `) as unknown as Record<string, unknown>[];
+    const supportIds = rows.filter(r=>r.channel).map(r=>Number(r.id));
+    const delivered = new Set<number>();
+    // final_image_sent_at remains the first delivery, even after a correction.
+    if (supportIds.length) {
+      const resolved = await querySql`SELECT r.id FROM retouches r WHERE r.id=ANY(${supportIds}::int[])
+        AND EXISTS (SELECT 1 FROM order_delivery_effects e WHERE e.order_id=r.order_id
+          AND e.kind='final_image' AND e.status='sent'
+          AND (e.artifacts#>>'{deliveryHistory,sentAt}')::timestamptz>r.demandee_le)`;
+      for (const item of resolved) delivered.add(Number(item.id));
+    }
     const par = new Map<string, Retouche[]>();
     for (const r of rows) {
       const cle = String(r.order_id);
@@ -137,6 +151,8 @@ export async function retouchesParCommande(querySql: typeof sql = sql): Promise<
         note: (r.note as string) ?? null,
         photos: Array.isArray(r.photos) ? (r.photos as string[]) : [],
         demandeeLe: String(r.demandee_le),
+        ...(r.channel ? {supportChannel:r.channel as Retouche['supportChannel'],
+          supportDelivered:delivered.has(Number(r.id)), supportMessageId:r.message ? Number(r.message) : undefined} : {}),
       });
       par.set(cle, liste);
     }
