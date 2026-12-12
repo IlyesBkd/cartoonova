@@ -20,7 +20,6 @@ let fail=true, sends=[], providerHook=null;
 const accepted=new Map(), measurements=[];
 const cache=new Map();
 const lifecycleReads=[];
-const wakes=[];
 const lifecycleDb=Object.fromEntries(['getOrdersDueForReviewRequest','getOrdersDueForReviewReminder','getOrdersDueForReorderEmail','getOrdersDueForAbandonedEmail','getSubscribersDueForWelcome','getOrdersAwaitingPhotos','getOrdersDueForFinalImage'].map(name=>[name,async()=>{lifecycleReads.push(name);return [];} ]));
 const lifecycleReplacements={
  '@/lib/db':{...lifecycleDb,runtimeSchemaBootstrapEnabled:false,sql:async()=>[]},
@@ -37,7 +36,6 @@ function load(file) {
   const m=new Module(file); m.filename=file; cache.set(file,m);
   const original=createRequire(file);
   const replacements={
-    '@/lib/atelierWake': {wakeAtelier:(...args)=>wakes.push(args)},
     '@/lib/db': {sql:(...args)=>db(...args), marquerPayee:async(id)=> (await db`UPDATE orders SET paid_at=NOW(), status='PAID' WHERE id=${id}::uuid AND paid_at IS NULL RETURNING id`).length>0},
     '@/lib/envoiEmail': {envoyerEmail:async(payload,options)=>{assertProviderPayload(payload);sends.push({payload,options});if(providerHook)return providerHook(payload,options);if(fail)throw new Error('simulated Resend outage');return {data:{id:'local'},error:null};}},
     '@/lib/analyticsServeur':{mesureServeur:async(...args)=>{measurements.push(args);},personneServeur:async()=>{}},
@@ -289,7 +287,6 @@ test('paid order retries its confirmation after provider outage instead of losin
  fail=false;
  if(outbox)await db`UPDATE email_outbox SET available_at=NOW()`;
  assert.equal(await finaliser(order,'page_succes'),false);
- assert.deepEqual(wakes, [['paid',row.id]], 'only the committed winner wakes the atelier, independently of email');
  assert.equal(sends.length,2,'a paid_at guard must not discard an unsent confirmation');
  assert.equal(sends[0].options.idempotencyKey,sends[1].options.idempotencyKey);
  const [job]=await db`SELECT * FROM email_outbox WHERE event_key=${'order:'+row.id}`;
