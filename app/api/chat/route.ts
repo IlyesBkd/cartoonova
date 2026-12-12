@@ -59,9 +59,14 @@ export async function POST(req: NextRequest) {
       --   SELECT id FROM message WHERE inserted
       --   RETURNING id
       -- )
-      SELECT inserted FROM message
+      SELECT id, inserted FROM message
     `;
     if (!rows.length) return NextResponse.json({ error: "idempotency_conflict" }, { status: 409 });
+    if (rows[0].inserted && typeof process !== 'undefined' && process.env.VERCEL_ENV === 'production' && process.env.HERMES_SUPPORT_URL) {
+      try {
+        (await import('@/lib/hermesSupport')).scheduleSupport(Number(rows[0].id), 'chat', email, 'customer');
+      } catch { console.warn('support_hook_unavailable'); }
+    }
   } catch (error) {
     console.error("[POST /api/chat]", diagnosticJournal(error));
     return NextResponse.json({ error: "server_error" }, { status: 500 });

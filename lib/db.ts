@@ -1108,6 +1108,13 @@ export async function insertSupportMessage(msg: {
   category: SupportMessageCategory | null;
 }): Promise<{ isNew: boolean }> {
   await ensureSupportInboxSchema();
+  async function notifyInserted(id: unknown) {
+    if (typeof process === 'undefined' || process.env.VERCEL_ENV !== 'production' || !process.env.HERMES_SUPPORT_URL) return;
+    try {
+      const channel = msg.messageId.startsWith('contact-') ? 'contact' : 'email';
+      (await import('./hermesSupport')).scheduleSupport(Number(id), channel, msg.fromEmail, msg.category);
+    } catch { console.warn('support_hook_unavailable'); }
+  }
   // Seuls les formulaires rejoignent la file Telegram du chat. L'insertion et
   // la mise en file sont atomiques ; un message déjà présent ne renotifie pas.
   if (TELEGRAM_ACTIF && msg.messageId.startsWith("contact-")) {
@@ -1128,6 +1135,7 @@ export async function insertSupportMessage(msg: {
       SELECT id FROM message
     `;
     // Requête autonome terminée : message et file déjà validés en autocommit.
+    if (rows.length > 0) await notifyInserted(rows[0].id);
     if (rows.length > 0) await signalSupportIncoming(sql, "chat");
     return { isNew: rows.length > 0 };
   }
@@ -1141,6 +1149,7 @@ export async function insertSupportMessage(msg: {
     RETURNING id
   `;
   // Le signal reste distinct du stockage : son échec ne peut pas l'annuler.
+  if (rows.length > 0) await notifyInserted(rows[0].id);
   if (TELEGRAM_ACTIF && rows.length > 0) await signalSupportIncoming(sql, "email");
   return { isNew: rows.length > 0 };
 }
