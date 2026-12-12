@@ -13,10 +13,10 @@ const stubs={
  'next/navigation':`export const usePathname=()=>'/fr';export const useRouter=()=>({replace(){}})`,
  '@/components/ChatWidget':`export const EVENEMENT_AIDE='help'`,
  '@/components/CurrencyProvider':`export const useCurrency=()=>({currency:'EUR',pret:true,formatRaw:n=>n+' EUR',format:n=>n+' EUR',convert:n=>n})`,
- '@/lib/analytics':`export const mesure=()=>{}`,
+ '@/lib/analytics':`export const creerIdentifiantCaisse=()=>undefined;export const mesure=()=>{}`,
  '@/hooks/useProductTracking':`export const useProductTracking=()=>new Proxy({},{get:()=>()=>{}})`,
  '@/components/CheckoutModal':`import {useState} from 'react';export default function Checkout({open,onClose,orderConfig}){const [value,setValue]=useState('');return <div style={{display:open?'block':'none',position:'fixed',inset:0,zIndex:9999,background:'white'}} data-checkout><input aria-label="Draft" value={value} onChange={e=>setValue(e.target.value)}/><button onClick={onClose}>Close fixture</button><output>{JSON.stringify(orderConfig)}</output></div>}`,
- '@/lib/uploadClient':`export const messageEchecPhoto=()=>null;export const uploadImage=()=>{throw Error('forbidden')}`,
+ '@/lib/uploadClient':`export const PHOTO_ACCEPT="image/jpeg";export const PHOTO_MAX_MIB=10;export const codeEchecPhoto=()=>"network";export const messageEchecPhoto=()=>null;export const uploadImage=()=>{throw Error('forbidden')}`,
  '@/components/GiftDeadlineNote':`export default ()=>null`,
  '@/components/DateApercu':`export default ()=>null`,
 };

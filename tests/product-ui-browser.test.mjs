@@ -17,10 +17,10 @@ const stubs = {
   'next/navigation': `export const usePathname=()=>'/'+window.locale;export const useRouter=()=>({replace:()=>{}})`,
   '@/components/ChatWidget': `export const EVENEMENT_AIDE='test-help'`,
   '@/components/CurrencyProvider': `import {useSyncExternalStore} from 'react';let ready=false;const listeners=new Set();window.readyPrices=()=>{ready=true;listeners.forEach(f=>f())};export const useCurrency=()=>({currency:'EUR',pret:useSyncExternalStore(f=>{listeners.add(f);return()=>listeners.delete(f)},()=>ready,()=>false),formatRaw:n=>n+' EUR',setCurrency:()=>{}})`,
-  '@/lib/analytics': `export const mesure=()=>{}`,
+  '@/lib/analytics': `export const creerIdentifiantCaisse=()=>undefined;export const mesure=()=>{}`,
   '@/hooks/useProductTracking': `export const useProductTracking=()=>new Proxy({},{get:()=>()=>{}})`,
   '@/components/CheckoutModal': `export default ()=>null`,
-  '@/lib/uploadClient': `export const messageEchecPhoto=()=>null;export const uploadImage=()=>{throw Error('uploads forbidden')}`,
+  '@/lib/uploadClient': `export const PHOTO_ACCEPT="image/jpeg";export const PHOTO_MAX_MIB=10;export const codeEchecPhoto=()=>"network";export const messageEchecPhoto=()=>null;export const uploadImage=()=>{throw Error('uploads forbidden')}`,
   '@/components/GiftDeadlineNote': `export default ()=>null`,
   '@/components/DateApercu': `export default ()=>null`,
 };

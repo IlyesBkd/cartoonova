@@ -39,8 +39,8 @@ test('product and revision uploads show the same notice in real React/intl acros
     '@/hooks/useProductTracking': 'export const useProductTracking=()=>new Proxy({}, {get:()=>()=>{}})',
     '@/components/useLien': 'export const useLien=()=>x=>x',
     '@/lib/useRetourFerme': 'export const useRetourFerme=()=>{}',
-    '@/lib/analytics': 'export const mesure=()=>{}',
-    '@/lib/uploadClient': "export const messageEchecPhoto=()=>null;export const uploadImage=()=>{throw Error('No real uploads')}"
+    '@/lib/analytics': 'export const mesure=()=>{};export const creerIdentifiantCaisse=()=>"fixture-checkout"',
+    '@/lib/uploadClient': "export * from './lib/uploadClient';export const uploadImage=()=>{throw Error('No real uploads')}"
   };
   const bundle = await build({absWorkingDir:root,bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',
     stdin:{resolveDir:root,loader:'tsx',contents:`import React from 'react'; import {createRoot} from 'react-dom/client'; import {NextIntlClientProvider} from 'next-intl';
@@ -145,8 +145,8 @@ test('support draft prompt states the real storage policy without claiming autom
 });
 
 test('post-payment upload renders a short localised no-promotion notice and a local privacy link without consent controls', () => {
-  const {default: DepotClient} = load('app/(hors-langue)/depot/[token]/DepotClient.tsx', {
-    '@/lib/uploadClient': {messageEchecPhoto: () => null, uploadImage: () => {throw new Error('No upload allowed in rendering test');}},
+  const {default: DepotClient} = load('app/(apres-paiement)/depot/[token]/DepotClient.tsx', {
+    '@/lib/uploadClient': {...load('lib/uploadClient.ts'), uploadImage: () => {throw new Error('No upload allowed in rendering test');}},
     '@/lib/analytics': {mesure: () => {}},
   });
   for (const locale of Object.keys(terms)) {

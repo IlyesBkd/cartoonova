@@ -125,7 +125,7 @@ before(async()=>{
  pg('initdb',['-D',path.join(runtime,'pg'),'-U','support_test','--auth=trust','--no-locale','--encoding=UTF8']);
  pg('pg_ctl',['-D',path.join(runtime,'pg'),'-l',path.join(runtime,'pg.log'),'-o',`-h 127.0.0.1 -p ${port} -c unix_socket_directories=''`,'-w','start']);started=true;
  dbUrl=`postgresql://support_test@127.0.0.1:${port}/postgres`;db=postgres(dbUrl,{max:1,onnotice(){}});
- await db`CREATE TABLE admin_sessions (token_hash text, credential_hash text, expires_at timestamptz)`;
+ await db.unsafe(readFileSync(path.join(root,'migrations/20261025_admin_sessions.sql'),'utf8'));
  await db`CREATE TABLE support_messages (id integer PRIMARY KEY, from_email text NOT NULL, order_id uuid, read_at timestamptz)`;
  await db`INSERT INTO support_messages(id,from_email) VALUES(42,'client@example.invalid')`;
  await db`CREATE TABLE support_replies (id serial PRIMARY KEY, support_message_id integer REFERENCES support_messages(id), order_id uuid, to_email text, subject text, body_text text, assistee_ia boolean, provider_id text, sent_at timestamptz DEFAULT now())`;
@@ -494,6 +494,8 @@ test('real admin session and same-origin guard protect preparation and sending',
   assert.equal((await route.POST(request('https://evil.invalid',token))).status,403);
   assert.equal((await route.POST(request('https://local.invalid','b'.repeat(64)))).status,401);
   const prepared=await route.POST(request('https://local.invalid',token));assert.equal(prepared.status,200);
+  const [session]=await db`SELECT expires_at > now()+interval '11 hours' AS refreshed FROM admin_sessions WHERE token_hash=${hash}`;
+  assert.equal(session.refreshed,true);
   const draft=(await prepared.json()).draft,send=load('app/api/support/prepared-send/route.ts');
   const sendRequest=(origin,cookie)=>new Request('https://local.invalid',{method:'POST',headers:{origin,...(cookie?{cookie:`cartoonova-admin=${cookie}`}:{})},body:JSON.stringify({id:draft.id,approvalFingerprint:draft.approvalFingerprint})});
   const sentBefore=providerCalls.length;assert.equal((await send.POST(sendRequest('https://evil.invalid',token))).status,403);

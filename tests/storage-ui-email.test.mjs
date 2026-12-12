@@ -91,18 +91,30 @@ for (const provider of [undefined, 'vps']) test(`uploader ${provider ?? 'legacy'
     assert.equal(result.url, provider ? reservedRef : legacy);
     assert.equal(blobs.length, provider ? 0 : 1);
     assert.equal(calls.length, provider ? 4 : 1);
-    if (!provider) assert.deepEqual(blobs[0][2], { access: 'public', handleUploadUrl: '/api/upload', clientPayload: 'opaque-context' });
+    for (const { options } of calls) {
+      assert.ok(options.signal instanceof AbortSignal);
+      assert.equal(options.signal.aborted, false);
+    }
+    if (!provider) {
+      const { abortSignal, ...options } = blobs[0][2];
+      assert.ok(abortSignal instanceof AbortSignal);
+      assert.equal(abortSignal.aborted, false);
+      assert.deepEqual(options, { access: 'public', handleUploadUrl: '/api/upload', clientPayload: 'opaque-context' });
+    }
   } finally { globalThis.fetch = previousFetch; }
 });
 
 for (const failure of ['grant', 'put', 'complete', 'oversize']) test(`private uploader fails closed on ${failure}, without public SDK fallback`, async () => {
   const previousFetch = globalThis.fetch;
-  let blobCalls = 0, writes = 0;
+  let blobCalls = 0;
+  const requests = [], completions = [];
+  const destination = 'https://storage.fixture.invalid/v1/files/orders/0123456789abcdef0123456789abcdef';
   const uploader = load('lib/uploadClient.ts', { '@vercel/blob/client': { upload: async () => { blobCalls++; } } });
   globalThis.fetch = async (url, options) => {
+    requests.push(url);
     if (url === '/api/upload/context') return response({ context: 'fixture', prefix: `orders/${id}/`, provider: 'vps', expiresAt: Date.now() + 300_000 });
-    if (url === '/api/upload/vps-grant') return failure === 'grant' ? new Response(null, { status: 403 }) : response({ url: 'https://storage.fixture.invalid/v1/files/orders/0123456789abcdef0123456789abcdef', grant: 'fixture-grant', reference: `vps://private/${JSON.parse(options.body).pathname}` });
-    writes++;
+    if (url === '/api/upload/vps-grant') return failure === 'grant' ? new Response(null, { status: 403 }) : response({ url: destination, grant: 'fixture-grant', reference: `vps://private/${JSON.parse(options.body).pathname}` });
+    if (url === '/api/upload/complete') completions.push(JSON.parse(options.body));
     if (url === '/api/upload/complete' || failure === 'put') return new Response(null, { status: 502 });
     return response({});
   };
@@ -110,8 +122,16 @@ for (const failure of ['grant', 'put', 'complete', 'oversize']) test(`private up
     const file = new File([failure === 'oversize' ? new Uint8Array(10 * 1024 * 1024 + 1) : 'fixture'], 'fixture.png', { type: 'image/png' });
     await assert.rejects(uploader.uploadImage(file, { purpose: 'poster', token: 'fixture-preview-token' }));
     assert.equal(blobCalls, 0);
-    // Un 5xx sur complete est retente une fois avec une session neuve (IP changeante sur iPhone).
-    assert.equal(writes, failure === 'complete' ? 4 : failure === 'put' ? 1 : 0);
+    const reserve = ['/api/upload/context', '/api/upload/vps-grant'];
+    const put = [...reserve, destination];
+    // Grant/PUT failures renew the session; a 502 on completion rechecks the same file.
+    assert.deepEqual(requests, {
+      grant: [...reserve, ...reserve],
+      put: [...put, ...put],
+      complete: [...put, '/api/upload/complete', '/api/upload/complete'],
+      oversize: [],
+    }[failure]);
+    if (failure === 'complete') assert.deepEqual(completions[1], completions[0]);
   } finally { globalThis.fetch = previousFetch; }
 });
 
@@ -213,7 +233,7 @@ for (const enabled of [false, true]) test(`extras keep artifact refs and checkpo
 test('private preview bypasses optimizer and UI never substitutes display URLs into persistence payloads', () => {
   const source = readFileSync(new URL('../app/(hors-langue)/confirm-poster/[token]/page.tsx', import.meta.url), 'utf8');
   assert.match(source, /unoptimized=\{isPrivateStorageReference\(order.final_image_url\)\}/);
-  const depot = readFileSync(new URL('../app/(hors-langue)/depot/[token]/DepotClient.tsx', import.meta.url), 'utf8');
+  const depot = readFileSync(new URL('../app/(apres-paiement)/depot/[token]/DepotClient.tsx', import.meta.url), 'utf8');
   assert.match(depot, /photoUrls: selection/);
   assert.match(depot, /expectedPhotos: existingPhotos/);
   assert.match(depot, /src=\{storageDisplayUrl\(url, \{ token \}\)\}/);

@@ -105,7 +105,13 @@ test('360 metadata and static params stay identical; all 354 non-pilot rendered 
  let metadataCount=0,bodyCount=0;
  for(const locale of locales)for(const slug of allGiftSlugs(locale)) {
   const key=locale+'/'+slug,params=Promise.resolve({locale,slug});
-  assert.equal(digest(JSON.stringify(await page.generateMetadata({params}))),baseline.metadata[key],key+' exact metadata incl canonical/hreflang'); metadataCount++;
+  const metadata=await page.generateMetadata({params});
+  assert.equal(digest(JSON.stringify(metadata)),baseline.metadata[key],key+' exact metadata incl canonical/hreflang'); metadataCount++;
+  if(slug.startsWith('rickandmorty-')) {
+   const image='https://www.cartoonova.com/rickandmorty/Photo_produits/portrait-galactique-merchant.png';
+   assert.deepEqual(metadata.openGraph.images.map(entry=>entry.url),[image],key);
+   assert.deepEqual(metadata.twitter.images,[image],key);
+  }
   if(key in baseline.nonPilots) {
    const html=wrap(locale,await page.default({params}));
    assert.equal(digest(html),baseline.nonPilots[key],key+' exact unchanged body'); bodyCount++;

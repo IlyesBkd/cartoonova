@@ -119,7 +119,8 @@ export async function loadHistory(db,m) {
  return c.history.map(h=>`${h.role==='support'?'Cartoonova':'Client'} : ${h.text}`).join('\n');
 }
 
-async function main() {
+// Explicit invocation only. The deployed CLI remains disabled.
+export async function main({fetchImpl}={}) {
   const args=process.argv.slice(2);
   if(args.some(x=>x!=='--send') || args.length>1) throw new Error('Usage: node scripts/chat-telegram-worker.mjs [--send]');
   const dryRun=!args.includes('--send');
@@ -127,7 +128,7 @@ async function main() {
   const destination={chatId:process.env.CHAT_NOTIFY_TELEGRAM_CHAT_ID,confirmedChatId:process.env.CHAT_NOTIFY_TELEGRAM_CONFIRMED_CHAT_ID};
   const send=dryRun?undefined:process.env.CHAT_NOTIFY_TRANSPORT==='hermes'
     ?createHermesSender(destination)
-    :createSender({...destination,token:process.env.CHAT_NOTIFY_TELEGRAM_TOKEN});
+    :createSender({...destination,token:process.env.CHAT_NOTIFY_TELEGRAM_TOKEN,fetchImpl});
   const sql=postgres(process.env.CHAT_NOTIFY_DATABASE_URL,{max:2,onnotice(){}});
   const progressive=dryRun?null:openProgressive(process.env.CHAT_NOTIFY_TRANSLATION_STATE||'/home/hermes/.hermes/profiles/cartoonova/state/chat-translation-followups/queue.sqlite');
   try {

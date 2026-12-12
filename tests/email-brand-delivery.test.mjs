@@ -6,7 +6,7 @@ import path from 'node:path';
 import ts from 'typescript';
 
 const root = path.resolve(import.meta.dirname, '..');
-const safe = new Set(['email-i18n', 'deliveryCopy', 'emailTemplate', 'livraisonCadeau', 'bonCadeauMontants', 'i18n/relances']);
+const safe = new Set(['email-i18n', 'deliveryCopy', 'emailTemplate', 'livraisonCadeau', 'bonCadeauMontants', 'telegram', 'i18n/relances']);
 function load(file, replacements, cache = new Map()) {
   file = path.resolve(root, file);
   if (cache.has(file)) return cache.get(file).exports;

@@ -11,6 +11,7 @@ const stubs = {
   'next/dynamic': `export default () => () => null`,
   'next-intl': `export const useLocale = () => 'fr'; export const useTranslations = () => (key) => key`,
   '@/components/CurrencyProvider': `import {useSyncExternalStore} from 'react'; let currency='EUR',ready=window.initialReady??true; const listeners=new Set(); window.setReady=()=>{ready=true;listeners.forEach(f=>f())}; window.changeCurrency=c=>{currency=c;listeners.forEach(f=>f())}; export function useCurrency(){const snapshot=useSyncExternalStore(f=>{listeners.add(f);return()=>listeners.delete(f)},()=>currency+':'+ready);const c=snapshot.split(':')[0];return {currency:c,pret:ready,formatRaw:n=>c+':'+n}}`,
+  '@/lib/analytics': `export const creerIdentifiantCaisse=()=>undefined`,
   '@/hooks/useProductTracking': `export const useProductTracking=()=>new Proxy({}, {get:()=>()=>{}})`,
   '@/components/CheckoutModal': `export default ()=>null`,
   '@/lib/uploadClient': `export const PHOTO_ACCEPT="image/jpeg"; export const PHOTO_MAX_MIB=10; export const codeEchecPhoto=()=>"network"; export const messageEchecPhoto=()=>null;export const uploadImage=()=>{throw Error('not part of this test')}`,

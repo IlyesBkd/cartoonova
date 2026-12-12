@@ -15,7 +15,7 @@ const stubs = {
   '@/lib/lecturesCache': `export const prixEnCache=async()=>{if(window.serverFailure)throw Error('offline');return window.serverGrid};export const contenuFicheEnCache=async()=>null;export const statistiquesAvisEnCache=async()=>({nombre:0,moyenne:0})`,
   '@/lib/visuels': `export const visuelsProduit=()=>({partage:[],galerie:[],legendes:[],decors:[],supports:{digital:'/d.png',posterSimple:'/p.png',canvas:'/c.png',framed:'/f.png'}})`,
   '@/lib/reviewsDb': `export const MINIMUM_BALISAGE_AVIS=3`,
-  '@/lib/analytics': `export const contexte=()=>{};export const mesure=()=>{}`,
+  '@/lib/analytics': `export const contexte=()=>{};export const creerIdentifiantCaisse=()=>undefined;export const mesure=()=>{}`,
   '@/hooks/useProductTracking': `export const useProductTracking=()=>new Proxy({},{get:()=>()=>{}})`,
   '@/components/CheckoutModal': `export default ()=>null`,
   '@/lib/uploadClient': `export const PHOTO_ACCEPT="image/jpeg"; export const PHOTO_MAX_MIB=10; export const codeEchecPhoto=()=>"network"; export const messageEchecPhoto=()=>null;export const uploadImage=()=>{throw Error('uploads forbidden')}`,
