@@ -32,6 +32,7 @@ export interface DestinataireImageFinale {
   customer_name: string | null;
   detected_country: string | null;
   final_image_url: string;
+  second_image_url?: string | null;
   langue?: string | null;
   /** Canonical saved options, required on every delivery path (including cron). */
   options: unknown;
@@ -55,7 +56,7 @@ export async function envoyerImageFinale(
   if (mode === "retouch" && !saved.final_image_sent_at) {
     throw new FinalImageError("Une retouche exige un portrait déjà livré.", 409);
   }
-  if (saved.final_image_url !== order.final_image_url || saved.customer_email !== order.customer_email) {
+  if ((saved.second_image_url ?? null) !== (order.second_image_url ?? null) || saved.final_image_url !== order.final_image_url || saved.customer_email !== order.customer_email) {
     throw new FinalImageError("La commande a changé. Rechargez-la avant l'envoi.", 409);
   }
   order = { ...saved, final_image_url: saved.final_image_url };
@@ -65,18 +66,26 @@ export async function envoyerImageFinale(
   const options = optionsLivraisonCadeau(order.options);
   validerLivraisonCadeau(options);
   validateFinalImageUrl(order.final_image_url);
+  const second = options?.extraDecor ? order.second_image_url : null;
+  if (options?.extraDecor && (!second || second === order.final_image_url)) {
+    throw new FinalImageError("Deux portraits distincts sont requis.",409);
+  }
+  if (second) validateFinalImageUrl(second);
   const gift = options?.gift;
   // The promise is a UTC calendar day, not the buyer's or server's timezone.
   // A deferred gift is aligned with the daily cron at 09:00 UTC.
   if (gift?.deliverAfter && gift.deliverAfter > new Date().toISOString().slice(0, 10)) {
     if (retouche) throw new FinalImageError("La date de remise du cadeau doit être respectée. Aucun envoi de retouche programmé.", 409);
     const date = new Date(`${gift.deliverAfter}T09:00:00.000Z`);
-    await programmerEnvoiImageFinale(order.id, date);
+    await programmerEnvoiImageFinale(order.id, date, order);
     return { id: null, deferredUntil: date.toISOString() };
   }
   const destinataire = gift?.recipientEmail?.trim() || order.customer_email;
   const { bytes } = await downloadFinalImage(order.final_image_url);
   const imageEmailUrl = storageEmailUrl(order.final_image_url);
+  const secondBytes = second ? (await downloadFinalImage(second)).bytes : undefined;
+  if (secondBytes && Buffer.from(bytes).equals(secondBytes)) throw new FinalImageError("Fichiers identiques.",409);
+  const secondLink = second ? storageEmailUrl(second) : null;
   const tiers = destinataire.toLowerCase() !== order.customer_email.toLowerCase();
   const ref = order.id.slice(0, 8);
   /* Les cadeaux offerts (fond d'ecran, avatar, carte a imprimer) : la page
@@ -115,11 +124,12 @@ export async function envoyerImageFinale(
 
   const current = await getOrderById(order.id);
   if (!current || current.final_image_url !== order.final_image_url ||
+      (current.second_image_url ?? null) !== (order.second_image_url ?? null) ||
       current.customer_email !== order.customer_email ||
       JSON.stringify(optionsLivraisonCadeau(current.options)) !== JSON.stringify(options)) {
     throw new FinalImageError("La commande a changé. Rechargez-la avant l'envoi.", 409);
   }
-  const delivery = await executeDelivery(order, "final_image", deliveryContentHash(bytes), destinataire, async context => {
+  const delivery = await executeDelivery(order, "final_image", deliveryContentHash(bytes,secondBytes), destinataire, async context => {
   await context.send(idempotencyKey => envoyerEmail({
     from: EXPEDITEUR,
     to: [destinataire],
@@ -134,7 +144,8 @@ export async function envoyerImageFinale(
         ${gift?.message && !retouche ? emailParagraph(gift.message) : ""}
         ${emailImage(imageEmailUrl, "Cartoonova")}
         ${emailParagraph(t.question)}
-        ${emailButton(t.download, imageEmailUrl)}
+        ${emailButton(secondLink ? `${t.download} · 1/2 HD` : t.download, imageEmailUrl)}
+        ${secondLink ? emailImage(secondLink, "Cartoonova 2/2") + emailButton(`${t.download} · 2/2 HD`, secondLink) : ""}
         ${!tiers && !retouche ? emailButton(`🎁 ${bonusLiens[lang].email}`, lienBonus)
           + emailParagraph(avisLiens[lang].texte)
           + emailButton(`${avisLiens[lang].bouton} →`, `${SITE_URL}/${lang}/avis/nouveau?c=${token}`) : ""}

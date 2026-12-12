@@ -8,6 +8,7 @@ export class DeliveryPolicyError extends Error {
 }
 type DeliveryOrder = {
   paid_at?: unknown; customer_email?: string | null; final_image_url?: string | null;
+  second_image_url?: string | null;
   options: unknown; final_image_sent_at?: unknown; poster_confirmation_status?: string | null;
   poster_confirmation_image_url?: string | null; poster_confirmation_email?: string | null;
 };
@@ -18,6 +19,9 @@ export function assertDeliveryEligible(order: DeliveryOrder, phase: "schedule" |
   validerLivraisonCadeau(opts);
   if (!order.paid_at || !order.final_image_url || !order.customer_email) {
     throw new DeliveryPolicyError("La livraison exige une commande payée avec portrait et destinataire.");
+  }
+  if (opts?.extraDecor && (!order.second_image_url || order.second_image_url === order.final_image_url)) {
+    throw new DeliveryPolicyError("Les deux portraits distincts sont nécessaires à la livraison.");
   }
   if (estPhysique(opts) && (order.poster_confirmation_status !== "confirmed" ||
       order.poster_confirmation_image_url !== order.final_image_url || order.poster_confirmation_email !== order.customer_email)) {

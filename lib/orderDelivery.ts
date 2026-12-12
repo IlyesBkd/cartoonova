@@ -6,7 +6,7 @@ import { assertDeliveryEligible } from "./deliveryPolicy";
 export class OrderDeliveryError extends Error {
   constructor(message: string, public status = 409) { super(message); }
 }
-type Snapshot = { id: string; customer_email: string; final_image_url: string | null; options: unknown; langue?: string | null; detected_country?: string | null };
+type Snapshot = { id: string; customer_email: string; final_image_url: string | null; second_image_url?: string | null; options: unknown; langue?: string | null; detected_country?: string | null };
 type Artifacts = Record<string, unknown>;
 function stable(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stable).join(",")}]`;
@@ -15,9 +15,10 @@ function stable(value: unknown): string {
 }
 function options(value: unknown) { return typeof value === "string" ? JSON.parse(value) : value; }
 function snapshot(order: Snapshot) {
-  return stable([order.final_image_url,order.customer_email,options(order.options),order.langue,order.detected_country]);
+  return stable([order.final_image_url,order.second_image_url ?? null,order.customer_email,options(order.options),order.langue,order.detected_country]);
 }
-export function deliveryContentHash(bytes: Uint8Array): string {
+export function deliveryContentHash(bytes: Uint8Array, second?: Uint8Array): string {
+  if (second) return createHash("sha256").update(`pair:v1:${deliveryContentHash(bytes)}:${deliveryContentHash(second)}`).digest("hex");
   return createHash("sha256").update(bytes).digest("hex");
 }
 interface DeliveryContext {
@@ -74,6 +75,7 @@ export async function executeDelivery(
       // row on retry, or infer a retouch from a version number / current button.
       const provenance = kind === "final_image" ? { deliveryHistory: {
         mode, recipient: recipient.trim(), portraitUrl: current.final_image_url, contentHash,
+        ...(opts?.extraDecor ? {secondPortraitUrl:current.second_image_url} : {}),
       } } : {};
       await db`INSERT INTO order_delivery_effects(order_id,kind,version,status,artifacts) VALUES(${expected.id}::uuid,${kind},${version},'preparing',${db.json(provenance)}) ON CONFLICT DO NOTHING`;
       const [effect] = await db`SELECT * FROM order_delivery_effects WHERE order_id=${expected.id}::uuid AND kind=${kind} AND version=${version}`;

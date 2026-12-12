@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
     const {
       orderId,
       customerEmail,
-      finalImageUrl,
+      finalImageUrl, secondImageUrl, previousFinalImageUrl, previousSecondImageUrl,
       saveOnly,
       action,
       scheduledAt,
@@ -82,6 +82,10 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      if (optionsLivraisonCadeau(order.options)?.extraDecor &&
+          (order.final_image_url !== finalImageUrl || !order.second_image_url || secondImageUrl !== order.second_image_url)) {
+        throw new FinalImageError("Vérifiez les deux portraits avant programmation.",409);
+      }
       const demandee = scheduledAt ? new Date(scheduledAt) : null;
       validateFinalImageUrl(order.final_image_url);
       if (demandee && Number.isNaN(demandee.getTime())) {
@@ -97,7 +101,7 @@ export async function POST(req: NextRequest) {
         : dateEnvoiProgramme(new Date(), options, order.created_at);
 
       assertDeliveryEligible(order, "schedule", quand);
-      await programmerEnvoiImageFinale(orderId, quand);
+      await programmerEnvoiImageFinale(orderId, quand, order);
       return NextResponse.json({ ok: true, scheduledAt: quand.toISOString() });
     }
 
@@ -125,7 +129,35 @@ export async function POST(req: NextRequest) {
     if (isVpsReference(finalImageUrl) && !await authorizeFinalStorageAttachment(finalImageUrl, order.id)) {
       throw new FinalImageError("Ce portrait n'appartient pas à cette commande.", 403);
     }
-    await downloadFinalImage(finalImageUrl);
+    if (options?.extraDecor) {
+      if (typeof secondImageUrl !== 'string' || !secondImageUrl || secondImageUrl === finalImageUrl) {
+        throw new FinalImageError("Deux fichiers distincts sont nécessaires.",409);
+      }
+      if (saveOnly ? previousFinalImageUrl !== order.final_image_url || previousSecondImageUrl !== (order.second_image_url ?? null)
+                   : secondImageUrl !== order.second_image_url) {
+        throw new FinalImageError("Les portraits ont changé, rechargez la commande.",409);
+      }
+      validateFinalImageUrl(secondImageUrl);
+      if (isVpsReference(secondImageUrl) && !await authorizeFinalStorageAttachment(secondImageUrl,order.id)) {
+        throw new FinalImageError("Le second portrait n’appartient pas à cette commande.",403);
+      }
+      if (saveOnly) {
+        if (!order.paid_at) throw new DeliveryPolicyError("Commande non payée.");
+        const [a,b] = await Promise.all([downloadFinalImage(finalImageUrl),downloadFinalImage(secondImageUrl)]);
+        if (Buffer.from(a.bytes).equals(b.bytes)) throw new FinalImageError("Fichiers identiques.",409);
+        const {savePortraitPair}=await import('@/lib/portraitPair');
+        if (!await savePortraitPair(order,finalImageUrl,secondImageUrl)) throw new FinalImageError("Dépôt refusé : vérifiez la version, l’envoi et le tirage.",409);
+        const saved=await getOrderById(orderId);
+        if (saved?.final_image_url!==finalImageUrl || saved?.second_image_url!==secondImageUrl || saved?.final_image_scheduled_at) {
+          throw new FinalImageError("Vérifiez la fiche avant toute reprise.",409);
+        }
+        return NextResponse.json({ok:true,saved:true,scheduledAt:null});
+      }
+    } else if (secondImageUrl != null) {
+      throw new FinalImageError("Aucun décor supplémentaire acheté.",409);
+    } else {
+      await downloadFinalImage(finalImageUrl);
+    }
     if (saveOnly) {
       if (!order.paid_at) throw new DeliveryPolicyError("La commande doit être payée avant le dépôt final.");
       await updateOrderFinalImage(orderId, finalImageUrl);

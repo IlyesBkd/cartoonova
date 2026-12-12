@@ -74,7 +74,7 @@ function finalHarness(saved, { duplicate = false, mutate = false } = {}) {
     '@/lib/db': { getOrderById: async () => (++reads > 1 && mutate ? { ...saved, customer_email: 'changed@cartoonova.test' } : saved), setOrderLastOutboundMessageId: async (...x) => outbound.push(x), programmerEnvoiImageFinale: async (...x) => schedules.push(x) },
     '@/lib/emailToken': { orderTrackingToken: id => { tokens++; return 'signed-' + id; } },
     '@/lib/parrainage': { infosParrainage: async () => { referrals++; return { code: '<code&>', recompense: '<reward&>' }; } },
-    '@/lib/finalImage': { validateFinalImageUrl: () => {}, downloadFinalImage: async () => ({ bytes: Buffer.from('local image') }), FinalImageError: ImageError },
+    '@/lib/finalImage': { validateFinalImageUrl: () => {}, downloadFinalImage: async url => ({ bytes: Buffer.from(url) }), FinalImageError: ImageError },
     '@/lib/orderDelivery': { OrderDeliveryError: DeliveryError, deliveryContentHash: () => 'hash', executeDelivery: async (o, kind, hash, recipient, send) => { assert.equal(kind, 'final_image'); assert.equal(hash, 'hash'); if (!duplicate) await send({ send: fn => fn('durable-key') }); return { emailId: 'mail-id', duplicate }; } },
     '@/lib/envoiEmail': { envoyerEmail: async (payload, options) => { sent.push({ payload, options }); return { id: 'mail-id' }; } },
   };
@@ -82,7 +82,7 @@ function finalHarness(saved, { duplicate = false, mutate = false } = {}) {
 }
 test('final image: localized common brand preserves download, review, bonus, referral and delivery key', async () => {
   for (const langue of i18n.LANGS) {
-    const saved = { ...order, langue }; const h = finalHarness(saved);
+    const saved = { ...order, langue, options:{...order.options,extraDecor:false} }; const h = finalHarness(saved);
     assert.deepEqual(await h.envoyerImageFinale(saved), { id: 'mail-id' });
     const { payload, options } = h.sent[0]; brand(payload.html);
     assert.equal(payload.subject, i18n.finalImageEmail[langue].subject); assert.deepEqual(options, { idempotencyKey: 'durable-key' });
@@ -93,6 +93,20 @@ test('final image: localized common brand preserves download, review, bonus, ref
     const t = i18n.finalImageEmail[langue];
     for (const text of [t.title, t.ready(order.id.slice(0, 8)), t.question, t.download, t.feedback, t.thanks, t.team, i18n.bonusLiens[langue].email, i18n.avisLiens[langue].texte, i18n.avisLiens[langue].bouton]) containsText(payload.html, text);
     assert.match(payload.html, /<strong>#order123<\/strong>/);
+  }
+});
+test('two paid portraits: exactly one localized email, two previews and distinct HD links; no partial send',async()=>{
+  for(const langue of i18n.LANGS){
+    const pair={...order,langue,second_image_url:'https://images.cartoonova.test/second.png'};
+    const h=finalHarness(pair);await h.envoyerImageFinale(pair);assert.equal(h.sent.length,1);
+    const html=h.sent[0].payload.html;
+    for(const file of ['final.png','second.png']){
+      assert.ok(html.includes(`src="https://images.cartoonova.test/${file}`));
+      assert.ok(html.includes(`href="https://images.cartoonova.test/${file}`));
+    }
+  }
+  for(const invalid of [order,{...order,second_image_url:order.final_image_url}]){
+    const h=finalHarness(invalid);await assert.rejects(h.envoyerImageFinale(invalid));assert.equal(h.sent.length,0);
   }
 });
 test('final image: third-party gifts exclude buyer identity, signed buyer links and referral', async () => {
@@ -108,8 +122,9 @@ test('final image: deferred, stale, unpaid, invalid and duplicate deliveries ret
   for (const saved of [{ ...order, paid_at: null }, { ...order, options: { gift: { recipientEmail: 'invalid' } } }]) {
     const h = finalHarness(saved); await assert.rejects(h.envoyerImageFinale(saved)); assert.equal(h.sent.length, 0);
   }
-  const stale = finalHarness(order, { mutate: true }); await assert.rejects(stale.envoyerImageFinale(order), /changé/); assert.equal(stale.sent.length, 0);
-  const dup = finalHarness(order, { duplicate: true }); await dup.envoyerImageFinale(order); assert.equal(dup.sent.length, 0);
+  const orderPair = { ...order, second_image_url: 'https://images.cartoonova.test/second.png' };
+  const stale = finalHarness(orderPair, { mutate: true }); await assert.rejects(stale.envoyerImageFinale(orderPair), /changé/); assert.equal(stale.sent.length, 0);
+  const dup = finalHarness(orderPair, { duplicate: true }); await dup.envoyerImageFinale(orderPair); assert.equal(dup.sent.length, 0);
 });
 
 test('gift voucher: purchased/offered localized payloads keep code, signature, validity and atomic queue', async () => {

@@ -5,7 +5,7 @@ import {database,loadDeep} from './order-delivery-harness.mjs';
 import postgres from 'postgres';
 const {COUT_ESTIME_EUR}=loadDeep('lib/supportCommande.ts');
 let pg;
-before(async()=>{pg=await database();await pg.migrate();});
+before(async()=>{pg=await database();await pg.migrate();await preparePairs();});
 after(async()=>{await pg?.close();});
 const request=(id,body={})=>new Request('http://local/api/orders/test',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({orderId:id,...body})});
 async function fixture(options={printOption:'digital',carteVoeux:true}) {
@@ -23,6 +23,49 @@ async function fixture(options={printOption:'digital',carteVoeux:true}) {
  };
  return {id,db,replacements,sends,get uploads(){return uploads;},setBytes:b=>{bytes=Buffer.from(b);},final:async()=>loadDeep('app/api/orders/send-final-image/route.ts',replacements).POST(request(id,{finalImageUrl:(await db.getOrderById(id)).final_image_url})),extras:()=>loadDeep('app/api/orders/extras/route.ts',replacements).POST(request(id))};
 }
+async function preparePairs(){
+ const {readFileSync}=await import('node:fs');
+ const migration=readFileSync('migrations/20261212_double_portrait.sql','utf8');
+ await pg.db.unsafe(migration);await pg.db.unsafe(migration);
+ await pg.db`ALTER TABLE orders ADD COLUMN IF NOT EXISTS poster_confirmation_token text, ADD COLUMN IF NOT EXISTS poster_confirmation_sent_at timestamptz, ADD COLUMN IF NOT EXISTS poster_confirmation_responded_at timestamptz, ADD COLUMN IF NOT EXISTS poster_confirmation_message_id text`;
+}
+test('paid pair saved together, second-only replacement preserves BAT, one send per version incl. extras',async()=>{
+ const f=await fixture({printKey:'digital',extraDecor:true,carteVoeux:true});
+ const first=(await f.db.getOrderById(f.id)).final_image_url,second='https://synthetic.invalid/final/B.png',third='https://synthetic.invalid/final/C.png';
+ const send=(data={})=>loadDeep('app/api/orders/send-final-image/route.ts',f.replacements).POST(request(f.id,{finalImageUrl:first,...data}));
+ f.replacements['@/lib/db'].withFreshDatabaseClient=fn=>fn(pg.db);
+ f.replacements['@/lib/finalImage'].downloadFinalImage=async url=>({bytes:Buffer.from(url)});
+ const save=(url,prev)=>send({saveOnly:true,secondImageUrl:url,previousFinalImageUrl:first,previousSecondImageUrl:prev});
+ assert.equal((await send()).status,409);
+ assert.equal((await save(first,null)).status,409);
+ assert.equal((await save(second,null)).status,200);
+ assert.equal((await save(third,null)).status,409);
+ assert.equal((await send({secondImageUrl:third})).status,409);
+ assert.equal(f.sends.length,0);
+ const saved=await f.db.getOrderById(f.id);assert.equal(saved.poster_confirmation_status,'confirmed');assert.equal(saved.final_image_scheduled_at,null);
+ assert.equal((await send({secondImageUrl:second})).status,200);
+ assert.equal((await send({secondImageUrl:second})).status,200);assert.equal(f.sends.length,1);
+ assert.ok(f.sends[0].html.includes(second));assert.equal((await f.extras()).status,200);
+ assert.equal((await save(third,second)).status,200);
+ assert.equal((await f.extras()).status,409);
+ assert.equal((await send({secondImageUrl:third,deliveryMode:'retouch'})).status,200);
+ assert.equal(f.sends.length,3);assert.ok(f.sends[2].html.includes(third));
+ const rows=await pg.db`SELECT artifacts FROM order_delivery_effects WHERE order_id=${f.id} AND kind='final_image'`;
+ assert.deepEqual(rows.map(r=>r.artifacts.deliveryHistory.secondPortraitUrl).sort(),[second,third]);
+});
+test('first deposit of physical pair clears old approval; print approval needed for the primary only',async()=>{
+ const f=await fixture({printKey:'poster',extraDecor:true});
+ await pg.db`UPDATE orders SET final_image_url=NULL,final_image_scheduled_at=now() WHERE id=${f.id}`;
+ f.replacements['@/lib/db'].withFreshDatabaseClient=fn=>fn(pg.db);
+ f.replacements['@/lib/finalImage'].downloadFinalImage=async url=>({bytes:Buffer.from(url)});
+ const first='https://synthetic.invalid/final/print.png',second='https://synthetic.invalid/final/digital.png';
+ const send=(data={})=>loadDeep('app/api/orders/send-final-image/route.ts',f.replacements).POST(request(f.id,{finalImageUrl:first,secondImageUrl:second,...data}));
+ assert.equal((await send({saveOnly:true,previousFinalImageUrl:null,previousSecondImageUrl:null})).status,200);
+ const saved=await f.db.getOrderById(f.id);assert.equal(saved.poster_confirmation_status,null);assert.equal(saved.final_image_scheduled_at,null);
+ assert.equal((await send()).status,409);assert.equal(f.sends.length,0);
+ await pg.db`UPDATE orders SET poster_confirmation_image_url=final_image_url,poster_confirmation_email=customer_email,poster_confirmation_status='confirmed' WHERE id=${f.id}`;
+ assert.equal((await send()).status,200);assert.equal(f.sends.length,1);
+});
 test('new final versions persist explicit mode/recipient/portrait, protected across checkpoints and replay',async()=>{
  const f=await fixture({printOption:'digital'}),helper=pg.load('lib/orderDelivery.ts');let calls=0;
  const deliver=async(mode,hash)=>helper.executeDelivery(await f.db.getOrderById(f.id),'final_image',hash,'gift@example.invalid',async ctx=>{

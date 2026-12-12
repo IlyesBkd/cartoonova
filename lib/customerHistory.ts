@@ -97,6 +97,7 @@ function presentEvent(event: CustomerHistoryEvent): CustomerHistoryEvent {
       }
       if (typeof h.recipient === 'string') details.push(`Destinataire : ${h.recipient}`);
       if (typeof h.portraitUrl === 'string') details.push(`Portrait : ${h.portraitUrl}`);
+      if (typeof h.secondPortraitUrl === 'string') details.push(`Second portrait numérique : ${h.secondPortraitUrl}`);
       if (typeof h.sentAt === 'string' && event.status === 'sent') details.push(`Envoi confirmé le ${readable(h.sentAt, 'sent_at')}`);
       else if (event.status === 'sent') details.push('Envoi confirmé après vérification ; date exacte d’envoi non conservée.');
     } else {

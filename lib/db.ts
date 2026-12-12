@@ -254,6 +254,7 @@ export interface DbOrder {
   /** Langue du site au paiement. Null sur les commandes anterieures a octobre 2026. */
   langue?: string | null;
   final_image_url: string | null;
+  second_image_url?: string | null;
   final_image_sent_at: string | null;
   /** Date a laquelle l'e-mail d'illustration finale doit partir.
       Null = rien de programme (jamais programme, annule, ou deja parti). */
@@ -696,12 +697,16 @@ async function ensureEnvoiProgrammeSchema(): Promise<void> {
 }
 
 /** Pose ou deplace le rendez-vous d'envoi. Ecrase une programmation existante. */
-export async function programmerEnvoiImageFinale(orderId: string, quand: Date): Promise<void> {
+export async function programmerEnvoiImageFinale(orderId: string, quand: Date, expected?: Pick<DbOrder, "final_image_url" | "second_image_url" | "customer_email">): Promise<void> {
   await ensureEnvoiProgrammeSchema();
   await getClientSql().begin(async tx => {
     const [current] = await tx`SELECT * FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
     const { assertDeliveryEligible, DeliveryPolicyError } = await import("./deliveryPolicy");
     if (!current) throw new DeliveryPolicyError("Commande introuvable.", 404);
+    if (expected && (current.final_image_url !== expected.final_image_url ||
+        (current.second_image_url ?? null) !== (expected.second_image_url ?? null) || current.customer_email !== expected.customer_email)) {
+      throw new DeliveryPolicyError("Portraits ou destinataire modifiés, rechargez la commande.");
+    }
     assertDeliveryEligible(current as unknown as DbOrder, "schedule", quand);
     if (current.final_image_sent_at) throw new DeliveryPolicyError("Portrait déjà livré.");
     await tx`UPDATE orders SET final_image_scheduled_at = ${quand.toISOString()} WHERE id = ${orderId}::uuid`;
@@ -762,6 +767,7 @@ export interface CommandeAEnvoyer {
   detected_country: string | null;
   langue?: string | null;
   final_image_url: string;
+  second_image_url?: string | null;
   options: OrderOptions;
 }
 
@@ -775,7 +781,7 @@ export interface CommandeAEnvoyer {
 export async function getOrdersDueForFinalImage(): Promise<CommandeAEnvoyer[]> {
   await ensureEnvoiProgrammeSchema();
   const rows = await sql`
-    SELECT id, customer_email, customer_name, detected_country, langue, final_image_url, options
+    SELECT id, customer_email, customer_name, detected_country, langue, final_image_url, to_jsonb(orders)->>'second_image_url' AS second_image_url, options
     FROM orders
     WHERE final_image_scheduled_at IS NOT NULL
       AND final_image_scheduled_at <= NOW()
