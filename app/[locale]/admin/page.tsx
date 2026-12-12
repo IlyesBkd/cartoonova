@@ -2,6 +2,8 @@
 import { storageDisplayUrl } from "@/lib/storageDisplay";
 
 import { adminFetch } from "@/lib/adminFetch";
+import { PortraitPair } from "./PortraitPair";
+import { optionsLivraisonCadeau } from "@/lib/livraisonCadeau";
 import { SupportConversion } from "./SupportConversion";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { estPhysique, decrireSupport } from "@/lib/supportCommande";
@@ -894,11 +896,18 @@ export default function AdminPage() {
   };
 
   // Upload final image to Vercel Blob
-  const handleUploadFinalImage = async (file: File) => {
+  const pairOptions = optionsLivraisonCadeau(selectedOrder?.options);
+  const double = pairOptions?.extraDecor === true;
+  const [dirtyOrder,setDirtyOrder]=useState<string|null>(null);
+  useEffect(()=>()=>setDirtyOrder(null),[selectedOrder?.id]);
+  const handleUploadFinalImage = async (file: File|null, companion:File|null=null) => {
     if (!selectedOrder) return;
     setUploadingImage(true);
     try {
-      const blob = await uploadImage(file, { purpose: "admin", orderId: selectedOrder.id });
+      const scope={purpose:"admin" as const,orderId:selectedOrder.id};
+      const blob = file ? await uploadImage(file,scope) : {url:selectedOrder.final_image_url};
+      const secondImageUrl = companion ? (await uploadImage(companion,scope)).url : selectedOrder.second_image_url;
+      if (!blob.url || (double && !secondImageUrl)) throw new Error("Portrait manquant.");
       // Save to DB
       /* Le depot pose aussi le rendez-vous d'envoi : c'est la reponse qui dit
          pour quand, et si elle l'a pose — un tirage physique pas encore valide
@@ -910,6 +919,8 @@ export default function AdminPage() {
           orderId: selectedOrder.id,
           customerEmail: selectedOrder.customer_email,
           finalImageUrl: blob.url,
+          ...(double ? {secondImageUrl, previousFinalImageUrl:selectedOrder.final_image_url,
+            previousSecondImageUrl:selectedOrder.second_image_url ?? null} : {}),
           saveOnly: true,
           deliveryMode: selectedOrder.final_image_sent_at ? "retouch" : "initial",
         }),
@@ -925,6 +936,8 @@ export default function AdminPage() {
       const canonical: DbOrder[] = await refreshed.json();
       const updated = canonical.find((o) => o.id === selectedOrder.id);
       if (!updated) throw new Error("Commande introuvable après le dépôt.");
+      if (double && (updated.final_image_url!==blob.url || updated.second_image_url!==secondImageUrl)) throw new Error("Paire modifiée, rechargez la commande.");
+      setDirtyOrder(null);
       setOrders(canonical);
       setSelectedOrder((prev) => prev?.id === updated.id ? updated : prev);
       if (data.envoyeImmediatement) alert("⚡ Commande express : le portrait vient d'être envoyé au client.");
@@ -999,7 +1012,7 @@ export default function AdminPage() {
       const r = await adminFetch("/api/orders/send-final-image", {
         method: "POST",
         headers: headers(),
-        body: JSON.stringify({ orderId: selectedOrder.id, action: "schedule", scheduledAt }),
+        body: JSON.stringify({ orderId: selectedOrder.id, action: "schedule", scheduledAt, finalImageUrl:selectedOrder.final_image_url, secondImageUrl:selectedOrder.second_image_url }),
       });
       const data = await r.json().catch(() => ({}));
       if (r.ok) majProgrammation(data.scheduledAt ?? null);
@@ -1041,7 +1054,8 @@ export default function AdminPage() {
     const opts = typeof selectedOrder?.options === "string"
       ? JSON.parse(selectedOrder.options)
       : selectedOrder?.options;
-    if (deliveryMode === "retouch" && !confirm(
+    if (double && !confirm(`Envoyer les deux portraits dans un seul e-mail à ${opts?.gift?.recipientEmail?.trim() || selectedOrder.customer_email} ?`)) return;
+    if (!double && deliveryMode === "retouch" && !confirm(
       `Envoyer le portrait retouché à ${opts?.gift?.recipientEmail?.trim() || selectedOrder.customer_email} ?\n\n` +
       "Le portrait actuellement déposé sera envoyé avec un e-mail de suivi de retouche, sans répéter la première livraison."
     )) return;
@@ -1066,6 +1080,7 @@ export default function AdminPage() {
         headers: headers(),
         body: JSON.stringify({
           deliveryMode,
+          secondImageUrl: double ? selectedOrder.second_image_url : undefined,
           orderId: selectedOrder.id,
           customerEmail: selectedOrder.customer_email,
           customerName: selectedOrder.customer_name,
@@ -1762,21 +1777,25 @@ export default function AdminPage() {
 
                     {/* Final image upload & send */}
                     <div className="bg-emerald-50 rounded-lg p-3 border border-emerald-200">
-                      <p className="text-xs text-emerald-700 font-semibold mb-2">🎨 Image finale</p>
-
-                      {selectedOrder.final_image_url ? (
+                      <p className="text-xs text-emerald-700 font-semibold mb-2">🎨 {double ? "Deux portraits finaux" : "Image finale"}</p>
+                      {double && pairOptions && <PortraitPair
+                        key={`${selectedOrder.id}:${selectedOrder.final_image_url}:${selectedOrder.second_image_url}`}
+                        order={selectedOrder} options={pairOptions} busy={uploadingImage||sendingImage||programmationEnCours}
+                        save={handleUploadFinalImage} onDirty={dirty=>setDirtyOrder(dirty?selectedOrder.id:null)} />}
+                      {double && (dirtyOrder===selectedOrder.id || !selectedOrder.second_image_url || !selectedOrder.final_image_url)
+                        ? <p className="mt-2 text-xs">Enregistrez la paire avant l’envoi.</p> : selectedOrder.final_image_url ? (
                         <div className="space-y-2">
-                          <a href={storageDisplayUrl(selectedOrder.final_image_url)} target="_blank" rel="noopener noreferrer" className="block rounded-lg overflow-hidden border border-emerald-300 hover:ring-2 hover:ring-emerald-400 transition-all">
+                          {!double && <a href={storageDisplayUrl(selectedOrder.final_image_url)} target="_blank" rel="noopener noreferrer" className="block rounded-lg overflow-hidden border border-emerald-300 hover:ring-2 hover:ring-emerald-400 transition-all">
                             <img src={storageDisplayUrl(selectedOrder.final_image_url)} alt="Image finale" className="w-full h-auto object-cover" />
-                          </a>
+                          </a>}
                           <div className="flex gap-2">
-                            <button
+                            {!double && <button
                               onClick={() => fileInputRef.current?.click()}
                               disabled={uploadingImage || sendingImage}
                               className="flex-1 px-3 py-2 text-xs font-bold rounded-lg border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 transition-all cursor-pointer disabled:opacity-50"
                             >
                               {uploadingImage ? "Upload..." : selectedOrder.final_image_sent_at ? "Déposer la retouche" : "Remplacer"}
-                            </button>
+                            </button>}
                             <button
                               onClick={() => handleSendFinalImage()}
                               disabled={sendingImage || uploadingImage}
@@ -1784,6 +1803,7 @@ export default function AdminPage() {
                             >
                               {sendingImage
                                 ? "Envoi en cours..."
+                                : double ? "Envoyer les deux portraits"
                                 : selectedOrder.final_image_sent_at
                                 ? "Renvoyer par email"
                                 : selectedOrder.final_image_scheduled_at
@@ -1804,7 +1824,7 @@ export default function AdminPage() {
                                 disabled={sendingImage || uploadingImage}
                                 className="w-full px-3 py-2 text-xs font-bold rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 cursor-pointer disabled:opacity-50"
                               >
-                                {sendingImage ? "Envoi en cours..." : "Envoyer le portrait retouché"}
+                                {sendingImage ? "Envoi en cours..." : double ? "Envoyer la paire retouchée" : "Envoyer le portrait retouché"}
                               </button>
                             </div>
                           ) : null}

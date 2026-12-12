@@ -74,7 +74,8 @@ export async function POST(req: NextRequest) {
     /* L'image est telechargee une seule fois pour les deux documents. */
     const { bytes: image } = await downloadFinalImage(order.final_image_url);
 
-    const delivery = await executeDelivery(order, "extras", deliveryContentHash(image), order.customer_email, async context => {
+    const second = options.extraDecor && order.second_image_url ? (await downloadFinalImage(order.second_image_url)).bytes : undefined;
+    const delivery = await executeDelivery(order, "extras", deliveryContentHash(image,second), order.customer_email, async context => {
     const fichiers = (context.artifacts.fichiers ?? []) as { cle: "carteVoeux" | "calendrier"; libelle: string; url: string }[];
 
     if (options.carteVoeux && !fichiers.some(f => f.cle === "carteVoeux")) {
