@@ -2,6 +2,7 @@
 import { storageDisplayUrl } from "@/lib/storageDisplay";
 
 import { adminFetch } from "@/lib/adminFetch";
+import { SupportConversion } from "./SupportConversion";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { estPhysique, decrireSupport } from "@/lib/supportCommande";
 import { toEUR } from "@/lib/currency";
@@ -1451,6 +1452,18 @@ export default function AdminPage() {
                       </div>
                     )}
 
+                    {selectedOrder.retouches?.some(r=>r.supportChannel) && (
+                      <section className="space-y-2 rounded-xl border border-violet-200 bg-violet-50 p-3">
+                        <h3 className="text-sm font-bold">Retouches du support</h3>
+                        {selectedOrder.retouches.filter(r=>r.supportChannel).map(r=>(
+                          <article key={r.id} className="text-sm">
+                            <strong>#{r.id} · {r.supportChannel==='email'?'E-mail':r.supportChannel==='chat'?'Chat':'Formulaire'}</strong>
+                            {r.supportMessageId && ` · Support #${r.supportMessageId}`} · {new Date(r.demandeeLe).toLocaleString('fr-FR')}
+                            <p className="whitespace-pre-wrap break-words">{r.note}</p>
+                          </article>
+                        ))}
+                      </section>
+                    )}
                     {/* La conversation avec le client, dans les deux sens,
                         et de quoi écrire la suite.
 
@@ -2399,6 +2412,9 @@ export default function AdminPage() {
                                 {m.body_text || "(pas de contenu texte)"}
                               </div>
                               <TraductionFr texte={m.body_text} />
+                              {m.category==='customer' && !reponses.length && (
+                                <SupportConversion message={m} orders={orders} refresh={fetchOrders} />
+                              )}
 
                               {/* Ce qui est déjà parti. Le relire avant
                                   d'écrire évite la faute qui use un client qui

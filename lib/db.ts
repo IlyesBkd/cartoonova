@@ -297,6 +297,7 @@ export interface DbOrder {
   origine: OrigineVisite | null;
   /** Statut impose par l'admin. Null = calcule (lib/statutCommande.ts). */
   statut_force?: string | null;
+  retouches?: import('./retouches').Retouche[];
 }
 
 export async function getOrders(querySql: ClientSql = sql): Promise<DbOrder[]> {
@@ -900,6 +901,16 @@ export async function recordPosterConfirmationResponse(
     if ((date ? new Date(date).getTime() : null) !== (previousRespondedAt ? Date.parse(previousRespondedAt) : null)) {
       return { order: current, changed: false, conflict: true };
     }
+    // Same order lock as support conversion. An identical text-only request for
+    // this preview must not start a second workshop or acknowledgement.
+    if (status==='changes_requested' && normalizedNote?.trim() && !normalizedPhotos &&
+        current.poster_confirmation_sent_at && !current.poster_confirmation_status) {
+      const [pending]=await tx`SELECT 1 FROM retouches r WHERE order_id=${current.id}::uuid
+        AND to_jsonb(r)->>'support_channel' IS NOT NULL
+        AND (to_jsonb(r)->>'demandee_le')::timestamptz>=${current.poster_confirmation_sent_at}
+        AND lower(btrim(note))=lower(${normalizedNote.trim()}) LIMIT 1`;
+      if (pending) return {order:current,changed:false,conflict:false};
+    }
     const ownership = await validatePhotoOwnership(photos ?? [], current, "poster", tx);
     if (ownership) throw new ClientActionError(403, ownership.error);
     const [updated] = await tx`UPDATE orders
@@ -1106,12 +1117,27 @@ export async function insertSupportMessage(msg: {
   receivedAt: Date;
   orderId: string | null;
   category: SupportMessageCategory | null;
+  retouchNote?: string;
 }): Promise<{ isNew: boolean }> {
   await ensureSupportInboxSchema();
   async function notifyInserted(id: unknown) {
     if (typeof process === 'undefined' || process.env.VERCEL_ENV !== 'production' || !process.env.HERMES_SUPPORT_URL) return;
     try {
       const channel = msg.messageId.startsWith('contact-') ? 'contact' : 'email';
+      const {orderId,retouchNote:note}=msg;
+      if (channel==='email' && orderId && note && msg.category==='customer' && process.env.HERMES_RETOUCH_URL) {
+        try {
+          const {recordSupportRetouch}=await import('./supportRetouch');
+          const retouchId=await withFreshDatabaseClient(db=>recordSupportRetouch(db,{
+            messageId:Number(id),orderId,note,automatic:true,
+          }));
+          if (retouchId) {
+            const accepted=await (await import('./hermesRetouch')).notifyRetouch(orderId,retouchId);
+            if (accepted) return;
+            console.warn('support_retouch_unconfirmed');
+          }
+        } catch { console.warn('support_retouch_review'); }
+      }
       (await import('./hermesSupport')).scheduleSupport(Number(id), channel, msg.fromEmail, msg.category);
     } catch { console.warn('support_hook_unavailable'); }
   }

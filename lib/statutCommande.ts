@@ -49,7 +49,7 @@ type CommandeStatut = Pick<
   | "final_image_sent_at"
   | "final_image_scheduled_at"
   | "expedie_le"
-> & { statut_force?: string | null };
+> & { statut_force?: string | null; retouches?: DbOrder['retouches'] };
 
 /* Les anciennes lignes ont `photo_urls` en JSON double-encode : la colonne
    revient alors sous forme de chaine, que `attendDesPhotos` lirait comme
@@ -85,6 +85,10 @@ export function statutCommande(
   /* Seul un message arrive APRES notre dernier envoi attend quelque chose.
      Renvoyer le portrait corrige repond a la demande, meme si l'e-mail qui la
      portait n'a jamais ete ouvert dans l'onglet Support. */
+  const lastDelivery = Math.max(0,...[order.final_image_sent_at,order.poster_confirmation_sent_at,order.expedie_le]
+    .map(date=>Date.parse(date ?? '') || 0));
+  if (order.retouches?.some(r=>r.supportChannel && !r.supportDelivered && Date.parse(r.demandeeLe)>lastDelivery &&
+      (!messageNonLuLe || Date.parse(r.demandeeLe)>=Date.parse(messageNonLuLe)))) return 'retouche';
   if (messageNonLuLe) {
     const recu = Date.parse(messageNonLuLe) || 0;
     const dernierEnvoi = Math.max(
