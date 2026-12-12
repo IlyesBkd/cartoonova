@@ -1,4 +1,3 @@
-import { wakeAtelier } from "@/lib/atelierWake";
 import { diagnosticJournal } from "@/lib/confidentialiteMesure";
 import { payerAvecConfirmation, drainerEmails, type EmailPayload } from "./emailOutbox";
 import type { DbOrder } from "@/lib/db";
@@ -242,7 +241,6 @@ export async function finaliserCommande(
     return false;
   }
 
-  wakeAtelier("paid", order.id);
   console.log(`[finaliser] commande ${order.id} finalisée par ${source}`);
 
   // Credit + quota were consumed by the orders paid_at trigger in the same

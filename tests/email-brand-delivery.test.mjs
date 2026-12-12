@@ -31,7 +31,6 @@ const base = {
   '@/lib/emailToken': { orderTrackingToken: id => 'signed-' + id, bonToken: code => 'signed-' + code },
   '@/lib/analyticsServeur': { mesureServeur: noop, personneServeur: noop },
   '@/lib/evenementsMesure': { MESURES: {} },
-  '@/lib/atelierWake': { wakeAtelier: () => assert.fail('duplicate payment must not wake atelier') },
   '@/lib/discord': { alerteDiscord: noop },
   '@/lib/currency': { toEUR: n => n, currencies: ['EUR'] },
   '@/lib/consigneClient': { lireConsigne: () => ({ texte: '' }), pourDiscord: x => x },
