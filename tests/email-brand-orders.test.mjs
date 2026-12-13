@@ -54,7 +54,7 @@ for (const lang of copy.LANGS) for (const route of routes) test(`${route}/${lang
     '@/lib/site': { SITE_URL: 'https://cartoonova.example.test' },
     '@/lib/storage': { storageEmailUrl: ref => ref, uploadVpsServerObject: async () => assert.fail('No upload on artifact replay') },
     '@/lib/envoiEmail': { envoyerEmail: async (...args) => { sent.push(args); return { data: { id: 'email-local' } }; } },
-    '@/lib/db': { getOrderById: async () => order, getOrderByConfirmationToken: async () => order, recordPosterConfirmationResponse: async () => ({ order, changed: true }), setPosterConfirmationToken: async (...args) => { effects.push(['token', ...args]); return true; }, recordPosterConfirmationMessage: async (...args) => effects.push(['poster', ...args]), setOrderLastOutboundMessageId: async (...args) => effects.push(['outbound', ...args]), markReviewRequestSent: async (...args) => effects.push(['review', ...args]) },
+    '@/lib/db': { getOrderById: async () => order, getOrderByConfirmationToken: async () => order, recordPosterConfirmationResponse: async () => ({ order, changed: true }), setPosterConfirmationToken: async (...args) => { effects.push(['token', ...args]); return true; }, recordPosterConfirmationMessage: async (...args) => { effects.push(['poster', ...args]); return true; }, setOrderLastOutboundMessageId: async (...args) => effects.push(['outbound', ...args]), markReviewRequestSent: async (...args) => effects.push(['review', ...args]) },
     '@/lib/recompenseAvis': { recompenseAvisFormatee: () => '10 €' },
     '@/lib/emailToken': { orderTrackingToken: id => `signed-${id}` },
     '@/lib/reviewsDb': { avisExistePourCommande: async () => false },
@@ -122,7 +122,7 @@ for (const lang of copy.LANGS) for (const route of routes) test(`${route}/${lang
       assert.ok(email.html.includes(`/confirm-poster/${token}`));
       assert.ok(email.html.includes(escape(order.final_image_url)));
       assert.deepEqual(email.attachments, [{ filename: 'cartoonova-abcdefgh.png', content: Buffer.from('local image').toString('base64'), contentType: 'image/png' }]);
-      assert.deepEqual(effects.find(e => e[0] === 'poster'), ['poster', order.id, token, 'email-local']);
+      assert.deepEqual(effects.find(e => e[0] === 'poster'), ['poster', order.id, token, 'email-local', order.final_image_url, order.customer_email]);
     }
     if (route === 'extras') {
       assert.deepEqual(deliveryOptions, { idempotencyKey: 'local-idempotency-key' });

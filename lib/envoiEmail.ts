@@ -42,7 +42,10 @@ export async function envoyerEmail(
     // documented diagnostic category, never the response body or recipient.
     const categories = ["validation_error", "rate_limit_exceeded", "application_error", "missing_api_key", "invalid_api_key", "restricted_api_key"];
     const categorie = categories.includes(resultat.error.name) ? resultat.error.name : "erreur";
-    throw new Error(`Resend a refuse l'envoi (${categorie})`);
+    // A transport failure or a gateway timeout is not proof of rejection.
+    const status = resultat.error.statusCode;
+    const refused = status != null && status >= 400 && status < 500 && status !== 408;
+    throw Object.assign(new Error(`Resend a refuse l'envoi (${categorie})`), { refused });
   }
   await finishEmailHistory(attempt, resultat.data?.id ? 'sent' : 'uncertain', resultat.data?.id).catch(emailHistoryDiagnostic);
   return resultat;

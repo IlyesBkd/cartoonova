@@ -16,6 +16,7 @@ import type { DbOrder, SupportMessage, SupportReply } from "@/lib/db";
 import { lireConsigne } from "@/lib/consigneClient";
 import { OCCASION_FR, estOccasion } from "@/lib/occasions";
 import { CATALOGUE } from "@/lib/catalogue";
+import { hasSentPreview, hasValidApproval } from "@/lib/clientOrderPolicy";
 import { STATUTS_COMMANDE, statutCommande, type StatutCommande } from "@/lib/statutCommande";
 import PromoCodesPanel from "@/components/admin/PromoCodesPanel";
 import ReviewsPanel from "@/components/admin/ReviewsPanel";
@@ -1062,7 +1063,7 @@ export default function AdminPage() {
     if (
       selectedOrder &&
       estPhysique(opts) &&
-      selectedOrder.poster_confirmation_status !== "confirmed" &&
+      !hasValidApproval(selectedOrder) &&
       !confirm(
         "Cette commande est un tirage physique et le client n'a pas encore validé son portrait.\n\n" +
           "Cet e-mail lui dira que son illustration est prête à télécharger — pas qu'on attend son accord avant impression.\n\n" +
@@ -1155,14 +1156,7 @@ export default function AdminPage() {
       });
       if (r.ok) {
         setConfirmationSent(true);
-        const updated = {
-          ...selectedOrder,
-          poster_confirmation_sent_at: new Date().toISOString(),
-          poster_confirmation_status: null,
-          poster_confirmation_note: null,
-        };
-        setSelectedOrder(updated);
-        setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
+        await fetchOrders();
         setTimeout(() => setConfirmationSent(false), 4000);
       } else {
         const data = await r.json().catch(() => null);
@@ -1228,7 +1222,7 @@ export default function AdminPage() {
       {o.poster_confirmation_status === "changes_requested" && (
         <span title="Modification demandée par le client">✏️</span>
       )}
-      {o.poster_confirmation_status === "confirmed" && (
+      {hasValidApproval(o) && (
         <span title="Portrait validé par le client">✅</span>
       )}
       {supportMessages.some(
@@ -1887,7 +1881,7 @@ export default function AdminPage() {
                                       : selectedOrder.options;
                                     const attendValidation =
                                       estPhysique(opts) &&
-                                      selectedOrder.poster_confirmation_status !== "confirmed";
+                                      !hasValidApproval(selectedOrder);
                                     return (
                                       <p className="text-[11px] font-semibold text-gray-600 leading-snug">
                                         {attendValidation
@@ -1928,7 +1922,7 @@ export default function AdminPage() {
                                 ? JSON.parse(selectedOrder.options)
                                 : selectedOrder.options;
                               if (!estPhysique(opts)) return null;
-                              if (selectedOrder.poster_confirmation_status === "confirmed") return null;
+                              if (hasValidApproval(selectedOrder)) return null;
                               return (
                                 <p className="text-[11px] font-semibold text-amber-800 bg-amber-100 border border-amber-300 rounded-lg px-2 py-1.5">
                                   🖼️ Tirage physique — faites valider le portrait avant
@@ -1938,16 +1932,18 @@ export default function AdminPage() {
                             })()}
                             <button
                               onClick={handleSendPosterConfirmation}
-                              disabled={sendingConfirmation}
+                              disabled={sendingConfirmation || selectedOrder.poster_confirmation_token?.startsWith("pending:")}
                               className="w-full px-3 py-2 text-xs font-bold rounded-lg border border-amber-500 bg-amber-500 text-white hover:bg-amber-600 transition-all cursor-pointer disabled:opacity-50"
                             >
                               {sendingConfirmation
                                 ? "Envoi en cours..."
-                                : selectedOrder.poster_confirmation_sent_at
+                                : selectedOrder.poster_confirmation_token?.startsWith("pending:")
+                                ? "Envoi à vérifier avant toute reprise"
+                                : hasSentPreview(selectedOrder)
                                 ? "📮 Renvoyer la demande de confirmation"
                                 : "📮 Envoyer pour confirmation avant impression"}
                             </button>
-                            {selectedOrder.poster_confirmation_status === "confirmed" ? (
+                            {hasValidApproval(selectedOrder) ? (
                               <p className="text-[10px] text-emerald-600 font-semibold text-center">
                                 ✅ Client a confirmé le{" "}
                                 {selectedOrder.poster_confirmation_responded_at &&
@@ -2033,7 +2029,7 @@ export default function AdminPage() {
                                   );
                                 })()}
                               </div>
-                            ) : selectedOrder.poster_confirmation_sent_at ? (
+                            ) : selectedOrder.poster_confirmation_sent_at && hasSentPreview(selectedOrder) && !selectedOrder.poster_confirmation_status ? (
                               <p className="text-[10px] text-gray-500 font-semibold text-center">
                                 ⏳ En attente de réponse du client (envoyé le{" "}
                                 {new Date(selectedOrder.poster_confirmation_sent_at).toLocaleString("fr-FR")})

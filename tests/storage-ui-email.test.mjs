@@ -182,7 +182,7 @@ test('poster preview email signs only the file, attaches original bytes and pres
   const route = load('app/api/orders/send-poster-confirmation/route.ts', {
     '@/lib/storage': storage, '@/lib/adminAuth': { refuserSiPasAdmin: async () => null }, '@/lib/envoiEmail': fixture.send,
     '@/lib/finalImage': fixture.final,
-    '@/lib/db': { ...fixture.db, setPosterConfirmationToken: async (_id, _token, ref) => { persistedRef = ref; return true; }, recordPosterConfirmationMessage: async () => {} },
+    '@/lib/db': { ...fixture.db, setPosterConfirmationToken: async (_id, _token, ref) => { persistedRef = ref; return true; }, recordPosterConfirmationMessage: async () => true },
   });
   assert.equal((await route.POST(request({ orderId: id, customerEmail: fixture.saved.customer_email, finalImageUrl: reference }))).status, 200);
   assert.equal(persistedRef, reference);

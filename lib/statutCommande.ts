@@ -1,6 +1,7 @@
 import { estPhysique } from "./supportCommande";
 import { attendDesPhotos } from "./orderPhotos";
 import type { DbOrder } from "./db";
+import { hasSentPreview, hasValidApproval, type PreviewEvidence } from "./clientOrderPolicy";
 
 /* Statut de suivi d'une commande, tel que le tableau de bord l'affiche.
 
@@ -49,7 +50,7 @@ type CommandeStatut = Pick<
   | "final_image_sent_at"
   | "final_image_scheduled_at"
   | "expedie_le"
-> & { statut_force?: string | null; retouches?: DbOrder['retouches'] };
+> & PreviewEvidence & { statut_force?: string | null; retouches?: DbOrder['retouches'] };
 
 /* Les anciennes lignes ont `photo_urls` en JSON double-encode : la colonne
    revient alors sous forme de chaine, que `attendDesPhotos` lirait comme
@@ -85,19 +86,14 @@ export function statutCommande(
   /* Seul un message arrive APRES notre dernier envoi attend quelque chose.
      Renvoyer le portrait corrige repond a la demande, meme si l'e-mail qui la
      portait n'a jamais ete ouvert dans l'onglet Support. */
-  const lastDelivery = Math.max(0,...[order.final_image_sent_at,order.poster_confirmation_sent_at,order.expedie_le]
+  const sentAt = hasSentPreview(order) ? order.poster_confirmation_sent_at : null;
+  const lastDelivery = Math.max(0,...[order.final_image_sent_at,sentAt,order.expedie_le]
     .map(date=>Date.parse(date ?? '') || 0));
   if (order.retouches?.some(r=>r.supportChannel && !r.supportDelivered && Date.parse(r.demandeeLe)>lastDelivery &&
       (!messageNonLuLe || Date.parse(r.demandeeLe)>=Date.parse(messageNonLuLe)))) return 'retouche';
   if (messageNonLuLe) {
     const recu = Date.parse(messageNonLuLe) || 0;
-    const dernierEnvoi = Math.max(
-      0,
-      ...[order.final_image_sent_at, order.poster_confirmation_sent_at, order.expedie_le].map(
-        (d) => (d ? Date.parse(d) || 0 : 0)
-      )
-    );
-    if (recu > dernierEnvoi) return "a_traiter";
+    if (recu > lastDelivery) return "a_traiter";
   }
 
   /* Commandes closes a la main avant que le statut ne se calcule : certaines
@@ -118,12 +114,12 @@ export function statutCommande(
     if (!repartiDepuis) return "retouche";
   }
 
-  const valide = order.poster_confirmation_status === "confirmed";
+  const valide = hasValidApproval(order);
 
   if (estPhysique(order.options)) {
     if (order.expedie_le) return "shipped";
     if (valide) return "a_imprimer";
-    if (order.poster_confirmation_sent_at) return "attente_client";
+    if (sentAt && !order.poster_confirmation_status) return "attente_client";
     return "new";
   }
 
@@ -131,6 +127,6 @@ export function statutCommande(
   if (order.final_image_sent_at) return "completed";
   if (order.final_image_scheduled_at) return "envoi_programme";
   if (valide) return "a_envoyer";
-  if (order.poster_confirmation_sent_at) return "attente_client";
+  if (sentAt && !order.poster_confirmation_status) return "attente_client";
   return "new";
 }

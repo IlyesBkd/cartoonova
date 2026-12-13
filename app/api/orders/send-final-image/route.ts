@@ -12,6 +12,7 @@ import { dateEnvoiProgramme, reporterApresDateCadeau } from "@/lib/envoiProgramm
 import { estPhysique } from "@/lib/supportCommande";
 import { optionsLivraisonCadeau, validerLivraisonCadeau, LivraisonCadeauInvalide } from "@/lib/livraisonCadeau";
 import { downloadFinalImage, validateFinalImageUrl, FinalImageError } from "@/lib/finalImage";
+import { hasValidApproval } from "@/lib/clientOrderPolicy";
 import { assertDeliveryEligible, DeliveryPolicyError } from "@/lib/deliveryPolicy";
 import { isVpsReference } from "@/lib/storageReference";
 import { authorizeFinalStorageAttachment } from "@/lib/storageAuthorization";
@@ -183,7 +184,7 @@ export async function POST(req: NextRequest) {
          retardement, sans personne devant l'ecran pour s'en apercevoir.
          L'admin garde le bouton « Programmer » pour le faire sciemment. */
       const attenteValidation =
-        estPhysique(options) && order?.poster_confirmation_status !== "confirmed";
+        estPhysique(options) && !hasValidApproval(order);
 
       if (attenteValidation) {
         return NextResponse.json({
