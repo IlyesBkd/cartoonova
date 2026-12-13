@@ -63,7 +63,7 @@ test('first deposit of physical pair clears old approval; print approval needed 
  assert.equal((await send({saveOnly:true,previousFinalImageUrl:null,previousSecondImageUrl:null})).status,200);
  const saved=await f.db.getOrderById(f.id);assert.equal(saved.poster_confirmation_status,null);assert.equal(saved.final_image_scheduled_at,null);
  assert.equal((await send()).status,409);assert.equal(f.sends.length,0);
- await pg.db`UPDATE orders SET poster_confirmation_image_url=final_image_url,poster_confirmation_email=customer_email,poster_confirmation_status='confirmed' WHERE id=${f.id}`;
+ await pg.db`UPDATE orders SET poster_confirmation_image_url=final_image_url,poster_confirmation_email=customer_email,poster_confirmation_message_id='provider',poster_confirmation_sent_at=now(),poster_confirmation_responded_at=now(),poster_confirmation_token='preview',poster_confirmation_status='confirmed' WHERE id=${f.id}`;
  assert.equal((await send()).status,200);assert.equal(f.sends.length,1);
 });
 test('new final versions persist explicit mode/recipient/portrait, protected across checkpoints and replay',async()=>{
@@ -118,7 +118,7 @@ test('uncertain delivery reconciliation preserves provenance without inventing a
 });
 test('physical final route refuses confirmation from previous email under canonical lock',async()=>{
  const f=await fixture({printOption:'canvas'});
- await pg.db`UPDATE orders SET poster_confirmation_email='previous@example.invalid' WHERE id=${f.id}::uuid`;
+ await pg.db`UPDATE orders SET poster_confirmation_message_id='provider',poster_confirmation_sent_at=now(),poster_confirmation_responded_at=now(),poster_confirmation_token='preview',poster_confirmation_email='previous@example.invalid' WHERE id=${f.id}::uuid`;
  const r=await f.final();assert.equal(r.status,409,await r.text());assert.equal(f.sends.length,0);
  await pg.db`UPDATE orders SET poster_confirmation_email=customer_email WHERE id=${f.id}::uuid`;
  assert.equal((await f.final()).status,200);assert.equal(f.sends.length,1);
@@ -158,7 +158,7 @@ test('canonical physical confirmation is reread after download barrier before pr
  const f=await fixture({printKey:'canvas'});let enter,release;const entered=new Promise(r=>enter=r),barrier=new Promise(r=>release=r);
  f.replacements['@/lib/finalImage'].downloadFinalImage=async()=>{enter();await barrier;return {bytes:Buffer.from('portrait A')};};
  const task=f.final();await entered;
- await pg.db`UPDATE orders SET poster_confirmation_email='previous@example.invalid' WHERE id=${f.id}::uuid`;
+ await pg.db`UPDATE orders SET poster_confirmation_message_id='provider',poster_confirmation_sent_at=now(),poster_confirmation_responded_at=now(),poster_confirmation_token='preview',poster_confirmation_email='previous@example.invalid' WHERE id=${f.id}::uuid`;
  release();assert.equal((await task).status,409);assert.equal(f.sends.length,0);
 });
 test('shipping repeated POST keeps first departure, and failure does not mark an unsent notification',async()=>{

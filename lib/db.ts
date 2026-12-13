@@ -751,6 +751,9 @@ export async function programmerEnvoiImageFinaleSiLibre(
       AND options IS NOT DISTINCT FROM ${JSON.stringify(version.options)}::text::jsonb
       AND (${!physique} OR (
         poster_confirmation_status = 'confirmed'
+        AND poster_confirmation_token NOT LIKE 'pending:%' AND poster_confirmation_token <> ''
+        AND btrim(poster_confirmation_message_id) <> ''
+        AND poster_confirmation_responded_at >= poster_confirmation_sent_at
         AND poster_confirmation_image_url = final_image_url
         AND poster_confirmation_email = customer_email
       ))
@@ -817,7 +820,7 @@ async function ensurePosterConfirmationSchema(): Promise<void> {
     // Legacy invitations have no proven sent-image version. Do not guess it
     // from the current portrait: it might already have been replaced.
     await sql`UPDATE orders SET poster_confirmation_token = NULL
-      WHERE poster_confirmation_token IS NOT NULL
+      WHERE poster_confirmation_token IS NOT NULL AND poster_confirmation_token NOT LIKE 'pending:%'
         AND (poster_confirmation_image_url IS NULL OR poster_confirmation_email IS NULL)`;
     /* Ce que la commande a coute, EN EUROS.
        Le chiffre d'affaires arrive en neuf devises ; la depense, elle, se
@@ -842,38 +845,56 @@ async function ensurePosterConfirmationSchema(): Promise<void> {
   return posterConfirmationSchemaReady;
 }
 
-export async function setPosterConfirmationToken(orderId: string, token: string, imageUrl: string, email: string): Promise<boolean> {
+// A reservation is not an invitation. Keep any earlier evidence untouched until
+// acceptance. A crash or ambiguous transport leaves a non-replayable claim.
+export async function setPosterConfirmationToken(
+  orderId: string, token: string, imageUrl: string, email: string, previousToken: string | null,
+  previousStatus: DbOrder["poster_confirmation_status"]
+): Promise<boolean> {
   await ensurePosterConfirmationSchema();
   const rows = await sql`
-    UPDATE orders
-    SET poster_confirmation_token = ${token},
-        poster_confirmation_image_url = ${imageUrl},
-        poster_confirmation_email = ${email},
-        poster_confirmation_message_id = NULL,
-        poster_confirmation_sent_at = NOW(),
-        poster_confirmation_status = NULL,
-        poster_confirmation_responded_at = NULL,
-        poster_confirmation_note = NULL,
-        poster_confirmation_photos = NULL
-    WHERE id = ${orderId}::uuid
-      AND final_image_url = ${imageUrl} AND customer_email = ${email}
+    UPDATE orders SET poster_confirmation_token = ${`pending:${token}`}
+    WHERE id = ${orderId}::uuid AND final_image_url = ${imageUrl} AND customer_email = ${email}
+      AND paid_at IS NOT NULL AND final_image_sent_at IS NULL AND expedie_le IS NULL
+      AND poster_confirmation_token IS NOT DISTINCT FROM ${previousToken}
+      AND poster_confirmation_status IS NOT DISTINCT FROM ${previousStatus}
+      AND (poster_confirmation_token IS NULL OR poster_confirmation_token NOT LIKE 'pending:%')
     RETURNING id
   `;
   return rows.length > 0;
 }
 
-/** Link the provider message to precisely the invitation that produced it. */
-export async function recordPosterConfirmationMessage(orderId: string, token: string, messageId: string): Promise<void> {
-  await sql`
-    UPDATE orders SET poster_confirmation_message_id = ${messageId}
-    WHERE id = ${orderId}::uuid AND poster_confirmation_token = ${token}
+/** Publish the invitation, provider receipt and support thread atomically. */
+export async function recordPosterConfirmationMessage(
+  orderId: string, token: string, messageId: string, imageUrl: string, email: string
+): Promise<boolean> {
+  await ensureSupportInboxSchema();
+  const rows = await sql`
+    UPDATE orders SET poster_confirmation_token = ${token},
+      poster_confirmation_message_id = ${messageId}, poster_confirmation_sent_at = clock_timestamp(),
+      poster_confirmation_image_url = ${imageUrl}, poster_confirmation_email = ${email},
+      poster_confirmation_status = NULL, poster_confirmation_responded_at = NULL,
+      poster_confirmation_note = NULL, poster_confirmation_photos = NULL,
+      last_outbound_message_id = ${messageId}
+    WHERE id = ${orderId}::uuid AND poster_confirmation_token = ${`pending:${token}`}
+      AND paid_at IS NOT NULL AND final_image_sent_at IS NULL AND expedie_le IS NULL
+      AND final_image_url = ${imageUrl} AND customer_email = ${email} AND btrim(${messageId}::text) <> ''
+    RETURNING id
   `;
+  return rows.length > 0;
+}
+
+export async function releasePosterConfirmation(orderId: string, token: string, previousToken: string | null): Promise<void> {
+  await sql`UPDATE orders SET poster_confirmation_token = ${previousToken}
+    WHERE id = ${orderId}::uuid AND poster_confirmation_token = ${`pending:${token}`}`;
 }
 
 export async function getOrderByConfirmationToken(token: string): Promise<DbOrder | null> {
   await ensurePosterConfirmationSchema();
   const rows = await sql`
     SELECT * FROM orders WHERE poster_confirmation_token = ${token}
+      AND poster_confirmation_sent_at IS NOT NULL AND poster_confirmation_token NOT LIKE 'pending:%'
+      AND btrim(poster_confirmation_message_id) <> ''
       AND poster_confirmation_image_url = final_image_url
       AND poster_confirmation_email = customer_email
   `;
@@ -894,6 +915,8 @@ export async function recordPosterConfirmationResponse(
   const normalizedPhotos = photos?.length ? photos : null;
   return getClientSql().begin(async tx => {
     const [row] = await tx`SELECT * FROM orders WHERE poster_confirmation_token = ${token}
+      AND poster_confirmation_sent_at IS NOT NULL AND poster_confirmation_token NOT LIKE 'pending:%'
+      AND btrim(poster_confirmation_message_id) <> ''
       AND poster_confirmation_image_url = final_image_url
       AND poster_confirmation_email = customer_email FOR UPDATE`;
     if (!row) return { order: null, changed: false, conflict: false };

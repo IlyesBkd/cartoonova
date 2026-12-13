@@ -1,7 +1,7 @@
 import { emailLayout, emailParagraph, emailButton, emailNotice, emailImage, escapeEmailHtml } from "@/lib/emailTemplate";
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "crypto";
-import { getOrderById, setPosterConfirmationToken, recordPosterConfirmationMessage, setOrderLastOutboundMessageId } from "@/lib/db";
+import { getOrderById, setPosterConfirmationToken, recordPosterConfirmationMessage, releasePosterConfirmation } from "@/lib/db";
 import { langueCommande, posterConfirmationEmail } from "@/lib/email-i18n";
 import { refuserSiPasAdmin } from "@/lib/adminAuth";
 import { EXPEDITEUR, SUPPORT_EMAIL } from "@/lib/expediteur";
@@ -28,16 +28,12 @@ export async function POST(req: NextRequest) {
     const image = await downloadFinalImage(finalImageUrl);
     const extension = image.contentType === "image/jpeg" ? "jpg" : image.contentType.split("/")[1];
     const token = randomBytes(24).toString("hex");
-    if (!await setPosterConfirmationToken(orderId, token, commande.final_image_url!, commande.customer_email)) {
-      return NextResponse.json({ error: "La commande a changé. Rechargez-la avant l'envoi." }, { status: 409 });
-    }
-
     const lang = langueCommande(commande);
     const t = posterConfirmationEmail[lang];
     const ref = commande.id.slice(0, 8);
     const confirmUrl = `${new URL(req.url).origin}/confirm-poster/${token}`;
 
-    const result = await envoyerEmail({
+    const payload = {
       from: EXPEDITEUR,
       to: [commande.customer_email],
       replyTo: SUPPORT_EMAIL,
@@ -63,13 +59,33 @@ export async function POST(req: NextRequest) {
           + emailParagraph(t.reassurance),
         footerHtml: emailParagraph(t.thanks) + emailParagraph(t.team),
       }),
+    };
+
+    if (!await setPosterConfirmationToken(
+      orderId, token, finalImageUrl, customerEmail, commande.poster_confirmation_token, commande.poster_confirmation_status
+    )) {
+      return NextResponse.json({ error: "Commande modifiée ou envoi déjà engagé. Vérifiez avant toute reprise." }, { status: 409 });
+    }
+    const result = await envoyerEmail(payload).catch(async (error: unknown) => {
+      if (error instanceof Error && "refused" in error && error.refused === true) {
+        await releasePosterConfirmation(orderId, token, commande.poster_confirmation_token);
+      }
+      throw error;
     });
 
-    if (result.error) throw new Error("Envoi du portrait refusé.");
+    if (result.error) {
+      const status = result.error.statusCode;
+      if (status != null && status >= 400 && status < 500 && status !== 408) {
+        await releasePosterConfirmation(orderId, token, commande.poster_confirmation_token);
+      }
+      throw new Error("Envoi du portrait refusé.");
+    }
 
-    if (result.data?.id) {
-      await recordPosterConfirmationMessage(orderId, token, result.data.id);
-      await setOrderLastOutboundMessageId(orderId, result.data.id);
+    if (!result.data?.id?.trim()) {
+      return NextResponse.json({ error: "Envoi incertain. Vérifiez avant toute reprise." }, { status: 502 });
+    }
+    if (!await recordPosterConfirmationMessage(orderId, token, result.data.id, finalImageUrl, customerEmail)) {
+      return NextResponse.json({ error: "Envoi accepté mais commande modifiée. Vérifiez avant toute reprise." }, { status: 409 });
     }
 
     return NextResponse.json({ ok: true, emailResult: result });

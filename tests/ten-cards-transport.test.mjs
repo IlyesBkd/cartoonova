@@ -8,7 +8,7 @@ test('poster transport attachments keep PNG/JPEG/WebP bytes, MIME and extension 
   const order={id:'11111111-1111-4111-8111-111111111111',customer_email:'synthetic@example.invalid',final_image_url:'https://synthetic.public.blob.vercel-storage.com/final/test.'+ext,langue:'en',detected_country:'FR'};
   const {POST}=loadDeep('app/api/orders/send-poster-confirmation/route.ts',{
    '@/lib/adminAuth':{refuserSiPasAdmin:async()=>null},
-   '@/lib/db':{getOrderById:async()=>order,setPosterConfirmationToken:async()=>true,recordPosterConfirmationMessage:async()=>{},setOrderLastOutboundMessageId:async()=>{}},
+   '@/lib/db':{getOrderById:async()=>order,setPosterConfirmationToken:async()=>true,recordPosterConfirmationMessage:async()=>true,setOrderLastOutboundMessageId:async()=>{}},
    '@/lib/envoiEmail':{envoyerEmail:async p=>{payload=p;return {data:{id:'local'},error:null};}},
    '@/lib/finalImage':{downloadFinalImage:async()=>({bytes,contentType:mime}),FinalImageError:class extends Error{}},
   });

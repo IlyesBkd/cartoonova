@@ -1,3 +1,4 @@
+import { hasValidApproval, type PreviewEvidence } from "./clientOrderPolicy";
 import { estPhysique } from "./supportCommande";
 import { optionsLivraisonCadeau, validerLivraisonCadeau } from "./livraisonCadeau";
 
@@ -6,11 +7,9 @@ export class DeliveryPolicyError extends Error {
     super(message);
   }
 }
-type DeliveryOrder = {
-  paid_at?: unknown; customer_email?: string | null; final_image_url?: string | null;
+type DeliveryOrder = PreviewEvidence & {
   second_image_url?: string | null;
-  options: unknown; final_image_sent_at?: unknown; poster_confirmation_status?: string | null;
-  poster_confirmation_image_url?: string | null; poster_confirmation_email?: string | null;
+  options: unknown; final_image_sent_at?: unknown;
 };
 /** No implicit admin override. Recheck against the locked row before effects.
  * Scheduling evaluates the promised date, not today's date. */
@@ -23,8 +22,7 @@ export function assertDeliveryEligible(order: DeliveryOrder, phase: "schedule" |
   if (opts?.extraDecor && (!order.second_image_url || order.second_image_url === order.final_image_url)) {
     throw new DeliveryPolicyError("Les deux portraits distincts sont nécessaires à la livraison.");
   }
-  if (estPhysique(opts) && (order.poster_confirmation_status !== "confirmed" ||
-      order.poster_confirmation_image_url !== order.final_image_url || order.poster_confirmation_email !== order.customer_email)) {
+  if (estPhysique(opts) && !hasValidApproval(order)) {
     throw new DeliveryPolicyError("Le tirage doit être validé pour cette version du portrait et ce destinataire.");
   }
   if (Number.isNaN(at.getTime()) || (opts?.gift?.deliverAfter && opts.gift.deliverAfter > at.toISOString().slice(0, 10))) {

@@ -20,7 +20,7 @@ const other='22345678-1234-1234-1234-123456789abc';
 process.env.BLOB_READ_WRITE_TOKEN='vercel_blob_rw_synthetic_localonly';
 process.env.NEWSLETTER_SECRET='synthetic-photo-validation-secret';
 process.env.VERCEL='1';
-let db, started, database, photosRoute, posterRoute, signed, policy;
+let db, started, database, photosRoute, posterRoute, previewRoute, signed, policy;
 let effects=0;
 const noEffect=async()=>{effects++;};
 const request=body=>new Request('http://localhost/api/orders/photos',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
@@ -53,14 +53,15 @@ before(async()=>{
  const retouches=load('lib/retouches.ts',{'./db':database});
  deps['@/lib/retouches']=retouches;
  deps['@/lib/envoiEmail']={envoyerEmail:async()=>{effects++;return {data:{id:'synthetic'}};}};
- const previewRoute=load('app/api/orders/confirm-poster/route.ts',deps);
+ previewRoute=load('app/api/orders/confirm-poster/route.ts',deps);
  // This validation suite alternates depot and preview phases on the same rows.
  // Supply a sent invitation only while exercising the preview route; FLOW05
  // has a separate persistent-phase matrix, including unpaid/unsent/closed cases.
  posterRoute={POST:async(req)=>{
-  await db`UPDATE orders SET poster_confirmation_sent_at=now()`;
+  await db`UPDATE orders SET poster_confirmation_sent_at=created_at,
+    poster_confirmation_message_id='synthetic-preview-' || id::text`;
   try{return await previewRoute.POST(req);}
-  finally{await db`UPDATE orders SET poster_confirmation_sent_at=NULL`;}
+  finally{await db`UPDATE orders SET poster_confirmation_sent_at=NULL,poster_confirmation_message_id=NULL`;}
  }};
 });
 after(async()=>{try{if(db)await db.end({timeout:2});}finally{if(started)pg('pg_ctl',['-D',path.join(runtime,'pg'),'-m','fast','-w','stop']);rmSync(runtime,{recursive:true,force:true});setGlobalDispatcher(previousDispatcher);await offline.close();}});
@@ -98,6 +99,19 @@ test('signed depot rejects a reserved object owned by a different order without 
  assert.match((await r.json()).error,/appartient|autoris/i);
  assert.deepEqual((await db`SELECT photo_urls FROM orders WHERE id=${id}`)[0].photo_urls,[]);
  assert.equal(effects,0);
+});
+test('a preview timestamp alone cannot authorize confirmation or a revision',async()=>{
+ const beforeEffects=effects;
+ await db`UPDATE orders SET poster_confirmation_sent_at=now(),poster_confirmation_message_id=NULL WHERE id=${id}`;
+ try{
+  for(const action of ['confirm','changes']){
+   const res=await previewRoute.POST(request({token:'poster-own',action,note:'Synthetic request'}));
+   assert.equal(res.status,404);
+  }
+  assert.equal((await db`SELECT poster_confirmation_status FROM orders WHERE id=${id}`)[0].poster_confirmation_status,null);
+  assert.equal((await db`SELECT count(*)::int n FROM retouches WHERE order_id=${id}`)[0].n,0);
+  assert.equal(effects,beforeEffects);
+ }finally{await db`UPDATE orders SET poster_confirmation_sent_at=NULL WHERE id=${id}`;}
 });
 test('poster changes reject a foreign reservation before confirmation, history or email',async()=>{
  const foreign=await reserved('poster',other);

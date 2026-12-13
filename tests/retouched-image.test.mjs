@@ -5,7 +5,7 @@ import { test, before, after } from 'node:test';
 import { database, loadDeep } from './order-delivery-harness.mjs';
 
 let pg;
-before(async () => { pg = await database(); await pg.migrate(); });
+before(async () => { pg = await database(); await pg.migrate(); await pg.db`ALTER TABLE orders ADD poster_confirmation_message_id text, ADD poster_confirmation_token text, ADD poster_confirmation_sent_at timestamptz, ADD poster_confirmation_responded_at timestamptz`; });
 after(async () => { await pg?.close(); });
 const copy = loadDeep('lib/email-i18n.ts');
 const request = (id, body) => new Request('http://local/api/orders/send-final-image', {
@@ -40,7 +40,7 @@ async function fixture(options = { printOption: 'digital' }, lang = 'fr') {
   return {
     id, db, replacements, sends, keys, get schedules() { return schedules; },
     post: async (body = {}) => route().POST(request(id, { finalImageUrl: (await db.getOrderById()).final_image_url, ...body })),
-    approve: async () => pg.db`UPDATE orders SET poster_confirmation_status='confirmed',poster_confirmation_image_url=final_image_url,poster_confirmation_email=customer_email WHERE id=${id}::uuid`,
+    approve: async () => pg.db`UPDATE orders SET poster_confirmation_message_id='provider',poster_confirmation_sent_at=now(),poster_confirmation_responded_at=now(),poster_confirmation_token='preview',poster_confirmation_status='confirmed',poster_confirmation_image_url=final_image_url,poster_confirmation_email=customer_email WHERE id=${id}::uuid`,
   };
 }
 

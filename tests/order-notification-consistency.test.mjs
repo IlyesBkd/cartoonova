@@ -55,6 +55,128 @@ function route(file,extra={}){
 }
 function request(body){return new Request('https://local/api/orders/send-poster-confirmation',{method:'POST',body:JSON.stringify(body)});}
 const body=()=>({orderId:id,customerEmail:'buyer@example.invalid',finalImageUrl:image});
+test('a preparation error does not leave the order reserved',async()=>{
+ const {POST}=route(previewRoute,{'@/lib/storage':{storageEmailUrl:()=>{throw Error('fixture');}}});
+ assert.equal((await POST(request(body()))).ok,false);
+ assert.equal(sends.length,0);
+ assert.equal((await database.getOrderById(id)).poster_confirmation_token,null);
+});
+test('simultaneous submissions across handlers publish only the winning token after acceptance',async()=>{
+ let calls=0, snapshot;
+ const started=Promise.withResolvers(), resume=Promise.withResolvers();
+ const first=preview(async()=>{
+  calls++;snapshot=await database.getOrderById(id);started.resolve();await resume.promise;
+  return {data:{id:'winner'}};
+ });
+ const second=preview(async()=>{calls++;return {data:{id:'duplicate'}};});
+ const pending=first.POST(request(body()));
+ await Promise.race([started.promise,pending.then(()=>assert.fail('submission did not reach provider'))]);
+ try {
+  assert.equal(snapshot.poster_confirmation_sent_at,null);
+  assert.equal(snapshot.poster_confirmation_message_id,null);
+  assert.equal((await second.POST(request(body()))).status,409);
+  assert.equal(calls,1);
+ } finally {resume.resolve();}
+ assert.equal((await pending).status,200);
+ const saved=await database.getOrderById(id);
+ assert.equal(saved.poster_confirmation_message_id,'winner');
+ assert.equal(saved.last_outbound_message_id,'winner');
+ assert.ok(saved.poster_confirmation_sent_at);
+});
+test('inconsistent confirmation never authorizes printing, scheduling or delivery',async()=>{
+ const {statutCommande}=load('lib/statutCommande.ts');
+ const {etapeAtteinte}=load('lib/etapesSuivi.ts');
+ const {assertDeliveryEligible}=load('lib/deliveryPolicy.ts');
+ const {POST}=preview(async()=>({data:{id:'accepted'}}));
+ assert.equal((await POST(request(body()))).status,200);
+ const invitation=await database.getOrderById(id);
+ assert.equal(statutCommande({...invitation,photo_urls:['source']}),'attente_client');
+ await database.recordPosterConfirmationResponse(invitation.poster_confirmation_token,'confirmed',null);
+ const saved={...await database.getOrderById(id),photo_urls:['source']};
+ const when=new Date('2099-12-31T12:00:00Z');
+ assert.equal(statutCommande(saved),'a_imprimer');
+ assert.equal(etapeAtteinte(saved),'acceptee');
+ assertDeliveryEligible(saved,'schedule',when);
+ for(const invalid of [{poster_confirmation_email:'wrong@example.invalid'},{poster_confirmation_image_url:otherImage},
+  {poster_confirmation_responded_at:null},{poster_confirmation_responded_at:'2000-01-01'},
+  {poster_confirmation_sent_at:null},{poster_confirmation_message_id:null},{poster_confirmation_token:null}]){
+  const order={...saved,...invalid};
+  assert.equal(load('lib/clientOrderPolicy.ts').canRespondToPreview(order),false);
+  assert.equal(statutCommande(order),'new');
+  assert.equal(etapeAtteinte(order),'dessin');
+  assert.throws(()=>assertDeliveryEligible(order,'schedule',when),e=>e.status===409);
+ }
+ await db`UPDATE orders SET poster_confirmation_message_id=NULL`;
+ assert.equal(await database.programmerEnvoiImageFinaleSiLibre(id,when,saved),null);
+ const response=await route('app/api/orders/send-final-image/route.ts').POST(request({...body(),saveOnly:true}));
+ assert.equal((await response.json()).raisonNonProgramme,'validation_tirage');
+});
+test('legacy preparation without provider evidence cannot be confirmed or treated as waiting',async()=>{
+ await db`UPDATE orders SET poster_confirmation_token='legacy',poster_confirmation_image_url=final_image_url,
+  poster_confirmation_email=customer_email,poster_confirmation_sent_at=now()`;
+ const saved={...await database.getOrderById(id),photo_urls:['synthetic']};
+ const {statutCommande}=load('lib/statutCommande.ts');
+ const {etapeAtteinte}=load('lib/etapesSuivi.ts');
+ assert.equal(statutCommande(saved),'new');
+ assert.equal(etapeAtteinte(saved),'dessin');
+ assert.equal(await database.getOrderByConfirmationToken('legacy'),null);
+ assert.equal((await database.recordPosterConfirmationResponse('legacy','confirmed',null)).changed,false);
+});
+test('a definite Resend refusal on resend restores the previous invitation and response',async()=>{
+ const first=preview(async()=>({data:{id:'accepted'}}));
+ assert.equal((await first.POST(request(body()))).status,200);
+ const {poster_confirmation_token:token}=await database.getOrderById(id);
+ await database.recordPosterConfirmationResponse(token,'confirmed',null);
+ const before=await database.getOrderById(id);
+ assert.equal(before.poster_confirmation_status,'confirmed');
+ const transport=load('lib/envoiEmail.ts',{
+  resend:{Resend:class {emails={send:async()=>({error:{name:'validation_error',statusCode:422}})};}},
+  '@/lib/customerHistoryJournal':{beginEmailHistory:async()=>null,finishEmailHistory:async()=>{}}
+ });
+ assert.equal((await preview(transport.envoyerEmail).POST(request(body()))).ok,false);
+ assert.deepEqual(await database.getOrderById(id),before);
+});
+test('a changed recipient during provider acceptance must not publish a stale preview',async()=>{
+ const {POST}=preview(async()=>{
+  await db`UPDATE orders SET customer_email='other@example.invalid'`;
+  return {data:{id:'accepted-stale'}};
+ });
+ assert.equal((await POST(request(body()))).status,409);
+ const saved=await database.getOrderById(id);
+ assert.equal(saved.poster_confirmation_sent_at,null);
+ assert.equal(saved.last_outbound_message_id,null);
+});
+test('concurrent preview submissions make one provider call; an unknown result blocks replay',async()=>{
+ let calls=0;
+ const {POST}=preview(async()=>{calls++;return {data:{}};});
+ const responses=await Promise.all([POST(request(body())),POST(request(body()))]);
+ assert.equal(calls,1);
+ assert.deepEqual(responses.map(r=>r.status).sort(),[409,502]);
+ const saved=await database.getOrderById(id);
+ assert.equal(saved.poster_confirmation_sent_at,null);
+ assert.equal(await database.getOrderByConfirmationToken(saved.poster_confirmation_token),null);
+ assert.equal((await POST(request(body()))).status,409);
+ assert.equal(calls,1);
+});
+function preview(envoyerEmail){
+ return route(previewRoute,{'@/lib/envoiEmail':{envoyerEmail},'@/lib/finalImage':{
+  downloadFinalImage:async()=>({bytes:png,contentType:'image/png'}),FinalImageError:class extends Error{}
+ }});
+}
+const previewRoute='app/api/orders/send-poster-confirmation/route.ts';
+test('a refused preview never becomes an invitation, even during submission',async()=>{
+ let during;
+ const {POST}=preview(async()=>{
+  during=await database.getOrderById(id);
+  return {error:{name:'validation_error',statusCode:422}};
+ });
+ assert.equal((await POST(request(body()))).ok,false);
+ const after=await database.getOrderById(id);
+ assert.equal(after.poster_confirmation_sent_at,null);
+ assert.equal(after.poster_confirmation_token,null);
+ assert.equal(during.poster_confirmation_sent_at,null);
+ assert.equal(await database.getOrderByConfirmationToken(during.poster_confirmation_token),null);
+});
 test('real preview page renders the invitation portrait and no portrait after replacement',async()=>{
  await route('app/api/orders/send-poster-confirmation/route.ts').POST(request(body()));
  const saved=await database.getOrderById(id);
@@ -181,6 +303,14 @@ test('admin browser replaces confirmed A with canonical unapproved B and offers 
   let warning='';page.once('dialog',async dialog=>{warning=dialog.message();await dialog.dismiss();});
   await page.getByRole('button',{name:'Envoyer au client',exact:true}).click();
   assert.match(warning,/pas encore validé/);assert.deepEqual(errors,[]);
+  // Legacy refusal: timestamp and a stale approval are not provider evidence.
+  await db`UPDATE orders SET poster_confirmation_sent_at=now(),poster_confirmation_status='confirmed',
+   poster_confirmation_responded_at=now(),poster_confirmation_image_url=final_image_url,
+   poster_confirmation_email=customer_email,poster_confirmation_token='stale'`;
+  await page.goto('https://admin.invalid/');await page.addScriptTag({content:bundle.outputFiles[0].text});
+  await page.getByRole('row').filter({hasText:'buyer@example.invalid'}).click();
+  await page.getByRole('button',{name:'📮 Envoyer pour confirmation avant impression',exact:true}).waitFor();
+  assert.equal(await page.getByText(/Client a confirmé le|En attente de réponse du client/).count(),0);
  }catch(e){console.log('BROWSER',await page.locator('body').innerText(),errors);throw e;}finally{await browser.close();}
 });
 test('deployment migration invalidates unversioned legacy links instead of inventing sent-image history',async()=>{
@@ -244,7 +374,7 @@ test('delivery helper reloads canonical gift policy instead of trusting a stale 
  const input=await database.getOrderById(id);input.options={printKey:'digital'};
  await assert.rejects(route('lib/emailImageFinale.ts').envoyerImageFinale(input),e=>e.status===409);
  assert.equal((await database.getOrderById(id)).final_image_scheduled_at,null,'unapproved physical gift is not scheduled');
- await db`UPDATE orders SET poster_confirmation_status='confirmed',poster_confirmation_image_url=final_image_url,poster_confirmation_email=customer_email WHERE id=${id}`;
+ await db`UPDATE orders SET poster_confirmation_message_id='provider',poster_confirmation_sent_at=now(),poster_confirmation_responded_at=now(),poster_confirmation_token='preview',poster_confirmation_status='confirmed',poster_confirmation_image_url=final_image_url,poster_confirmation_email=customer_email WHERE id=${id}`;
  const result=await route('lib/emailImageFinale.ts').envoyerImageFinale(input);
  assert.equal(sends.length,0);assert.equal(downloads,0);assert.equal(result.deferredUntil,'2099-12-31T09:00:00.000Z');
 });

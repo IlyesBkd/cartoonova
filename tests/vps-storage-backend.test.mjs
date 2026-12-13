@@ -144,7 +144,7 @@ test('read route denies pathname knowledge; admin/session/order membership and p
   assert.equal((await read()).status,403);state.admin=true;assert.equal((await read()).status,200);state.admin=false;
   assert.equal((await read('',{'x-session':'mine'})).status,403);state.sessionOwned=true;assert.equal((await read('',{'x-session':'mine'})).status,200);state.sessionOwned=false;
   state.order={paid_at:'yes',photo_urls:[]};assert.equal((await read('&token=valid-tracking')).status,403);state.order.photo_urls=[ref];assert.equal((await read('&token=valid-tracking')).status,200);
-  state.order={paid_at:'yes',poster_confirmation_sent_at:'yes',poster_confirmation_token:'preview',final_image_url:ref,poster_confirmation_image_url:ref,customer_email:'a',poster_confirmation_email:'a'};assert.equal((await read('&posterToken=preview')).status,200);state.order.poster_confirmation_email='changed';assert.equal((await read('&posterToken=preview')).status,403);
+  state.order={paid_at:'yes',poster_confirmation_sent_at:'2026-01-01',poster_confirmation_message_id:'provider',poster_confirmation_token:'preview',final_image_url:ref,poster_confirmation_image_url:ref,customer_email:'a',poster_confirmation_email:'a'};assert.equal((await read('&posterToken=preview')).status,200);state.order.poster_confirmation_email='changed';assert.equal((await read('&posterToken=preview')).status,403);
 });
 test('email capability is durable file-only READ; route rechecks completed registry',async()=>{
   setup();const url=api.storageEmailUrl(ref);assert(!url.includes('grant='));assert(!url.includes('token='));assert.equal((await api.storageReadRoute(new Request(url),true)).status,503);

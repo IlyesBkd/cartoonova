@@ -11,7 +11,7 @@ const order = {id:'deadbeef-0000-4000-8000-000000000001',status:'PAID',paid_at:w
   customer_email:'synthetic@example.invalid',customer_name:'Test & Exemple',customer_address:'Rue fictive',
   options:{printKey:'framed',postalCode:'00000',city:'Ville Test',country:'France',phone:'XX XX',addressLine2:'Bât. A'},
   detected_country:'US',photo_urls:['source-private'],final_image_url:artwork,poster_confirmation_image_url:artwork,
-  poster_confirmation_token:'fixture',poster_confirmation_email:'synthetic@example.invalid',poster_confirmation_sent_at:when,
+  poster_confirmation_token:'fixture',poster_confirmation_email:'synthetic@example.invalid',poster_confirmation_message_id:'provider',poster_confirmation_sent_at:when,
   poster_confirmation_status:'confirmed',poster_confirmation_responded_at:when};
 async function simulate(t,{row=order,latest=row,changed=true,override={},env={},action='confirm',picture=image,mime='image/png',legacyTelegram=true}={}) {
   const original=process.env;
@@ -34,7 +34,7 @@ async function simulate(t,{row=order,latest=row,changed=true,override={},env={},
       '@/lib/ficheImpression': load('lib/ficheImpression.ts', legacyFlag),
     } : {}),
     '@/lib/db':{getOrderByConfirmationToken:async()=>++reads===1?row:latest,recordPosterConfirmationResponse:async()=>({order:row,changed})},
-    '@/lib/alerteServeur':{signalerPanne:async()=>{}},'@/lib/envoiEmail':{},'@/lib/retouches':{nombreRetouches:async()=>1},'@/lib/photoOwnership':{},'@/lib/storage':{},
+    '@/lib/alerteServeur':{signalerPanne:async()=>{}},'@/lib/envoiEmail':{envoyerEmail:async()=>({data:{}})},'@/lib/retouches':{nombreRetouches:async()=>1},'@/lib/photoOwnership':{},'@/lib/storage':{},
   });
   try {const res=await route.POST(new Request('https://example.invalid/',{method:'POST',body:JSON.stringify({token:'fixture',action})}));
     assert.equal(res.status,200);return calls;
@@ -67,7 +67,7 @@ for(const [label,patch] of Object.entries({digital:{options:{printKey:'digital'}
  });
 test('lost approval race produces neither notification',async t=>assert.deepEqual(await simulate(t,{changed:false}),[]));
 test('revision leaves Telegram to the dedicated relay',async t=>{
- const row={...order,poster_confirmation_status:'changes_requested',customer_email:'',poster_confirmation_email:''};
+ const row={...order,poster_confirmation_status:'changes_requested'};
  assert.deepEqual((await simulate(t,{row,action:'changes'})).map(c=>c.method).sort(),['discord']);
 });
 for(const [label,latest] of Object.entries({withdrawn:null,printed:{...order,fournisseur_ref:'1234'},

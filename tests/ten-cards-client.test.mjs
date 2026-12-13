@@ -46,7 +46,7 @@ after(async()=>{try{if(db)await db.end({timeout:2});}finally{if(started)pg('pg_c
 beforeEach(async()=>{await db`DELETE FROM retouches`;await db`DELETE FROM reviews`;await db`DELETE FROM orders`;await db`INSERT INTO orders(id) VALUES (${id})`;effects=0;emails=[];});
 const photo=n=>`${origin}/orders/legacy-${n}.jpg`;
 async function attach(urls){await db`UPDATE orders SET photo_urls=${JSON.stringify(urls)}::text::jsonb WHERE id=${id}`;}
-async function preview(){await db`UPDATE orders SET final_image_url=${origin+'/final/fixture.png'},poster_confirmation_token='preview',poster_confirmation_sent_at=now(),poster_confirmation_image_url=${origin+'/final/fixture.png'},poster_confirmation_email=customer_email WHERE id=${id}`;}
+async function preview(){await db`UPDATE orders SET final_image_url=${origin+'/final/fixture.png'},poster_confirmation_token='preview',poster_confirmation_message_id='provider',poster_confirmation_sent_at=now(),poster_confirmation_image_url=${origin+'/final/fixture.png'},poster_confirmation_email=customer_email WHERE id=${id}`;}
 test('FLOW07 a second deposit adds by default instead of deleting existing references',async()=>{
  await attach([photo(1),photo(2)]);
  const r=await photosRoute.POST(request({token:signed,photoUrls:[photo(2)]}));
@@ -196,7 +196,7 @@ test('FLOW05 queued actions recheck payment under the SQL row lock before persis
 
 test('FLOW05 preview requires a current sent invitation and refuses unbound old versions',async()=>{
  await preview();
- for(const column of ['poster_confirmation_sent_at','poster_confirmation_image_url','poster_confirmation_email']){
+ for(const column of ['poster_confirmation_message_id','poster_confirmation_sent_at','poster_confirmation_image_url','poster_confirmation_email']){
   await preview();await db.unsafe(`UPDATE orders SET ${column}=NULL WHERE id='${id}'`);
   const r=await posterRoute.POST(request({token:'preview',action:'confirm'}));assert.ok([404,409].includes(r.status));
   assert.equal((await db`SELECT poster_confirmation_status FROM orders WHERE id=${id}`)[0].poster_confirmation_status,null);assert.equal(emails.length,0);

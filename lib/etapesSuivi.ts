@@ -1,6 +1,7 @@
 import { estPhysique } from "./supportCommande";
 import { attendDesPhotos } from "./orderPhotos";
 import type { DbOrder } from "./db";
+import { hasSentPreview, hasValidApproval, type PreviewEvidence } from "./clientOrderPolicy";
 import type { EtapeSuivi } from "./email-i18n";
 
 /* Etapes de la page de suivi, et celle qu'une commande a atteinte.
@@ -15,7 +16,7 @@ import type { EtapeSuivi } from "./email-i18n";
 export const ETAPES_NUMERIQUE: EtapeSuivi[] = ["recue", "dessin", "apercu", "envoyee"];
 export const ETAPES_IMPRIME: EtapeSuivi[] = ["recue", "dessin", "apercu", "acceptee", "expediee"];
 
-type CommandeSuivie = Pick<
+type CommandeSuivie = PreviewEvidence & Pick<
   DbOrder,
   | "options"
   | "final_image_sent_at"
@@ -39,12 +40,12 @@ export function etapesDeLaCommande(order: Pick<DbOrder, "options">): EtapeSuivi[
 export function etapeAtteinte(order: CommandeSuivie): EtapeSuivi {
   if (estPhysique(order.options)) {
     if (order.expedie_le) return "expediee";
-    if (order.poster_confirmation_status === "confirmed") return "acceptee";
-    if (order.poster_confirmation_sent_at) return "apercu";
+    if (hasValidApproval(order)) return "acceptee";
+    if (hasSentPreview(order) && order.poster_confirmation_status !== "confirmed") return "apercu";
     return "dessin";
   }
   if (order.final_image_sent_at) return "envoyee";
-  if (order.poster_confirmation_sent_at) return "apercu";
+  if (hasSentPreview(order)) return "apercu";
   return "dessin";
 }
 
@@ -64,7 +65,7 @@ export type ProchaineAction =
   | { type: "apercu" }
   | { type: "retouche"; le: string | null; note: string | null };
 
-type CommandeAAgir = Pick<
+type CommandeAAgir = PreviewEvidence & Pick<
   DbOrder,
   | "photo_urls"
   | "final_image_sent_at"
@@ -83,8 +84,7 @@ export function prochaineAction(order: CommandeAAgir): ProchaineAction | null {
   // qui fait le lien ; le fichier final deja parti veut dire que la question ne
   // se pose plus, meme si le client n'a jamais clique.
   if (
-    order.poster_confirmation_token &&
-    order.poster_confirmation_sent_at &&
+    hasSentPreview(order) &&
     order.poster_confirmation_status === null &&
     !order.final_image_sent_at
   ) {
