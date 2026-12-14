@@ -17,7 +17,7 @@ import { lireConsigne } from "@/lib/consigneClient";
 import { OCCASION_FR, estOccasion } from "@/lib/occasions";
 import { CATALOGUE } from "@/lib/catalogue";
 import { hasSentPreview, hasValidApproval } from "@/lib/clientOrderPolicy";
-import { STATUTS_COMMANDE, statutCommande, type StatutCommande } from "@/lib/statutCommande";
+import { STATUTS_COMMANDE, statutCommande, apercuSupport, savEnAttente, imprimeur, type PreuveLivraison, type StatutCommande } from "@/lib/statutCommande";
 import PromoCodesPanel from "@/components/admin/PromoCodesPanel";
 import ReviewsPanel from "@/components/admin/ReviewsPanel";
 import TraductionFr from "@/components/admin/TraductionFr";
@@ -100,14 +100,22 @@ function libelleStyle(slug: unknown): { label: string; emoji: string } | null {
 }
 
 /* Ce qui attend une action de notre part — le badge rouge du menu. */
-const STATUTS_A_FAIRE: StatutCommande[] = ["a_traiter", "retouche", "new", "a_envoyer", "a_imprimer"];
+const STATUTS_A_FAIRE: StatutCommande[] = ["a_traiter", "retouche", "new", "a_verifier", "verification_envoi", "a_envoyer", "a_imprimer", "suivi"];
 
 const COMPTEURS_STATUT: { label: string; statuts: StatutCommande[] }[] = [
-  { label: "À traiter / retouche", statuts: ["a_traiter", "retouche"] },
-  { label: "À dessiner", statuts: ["new", "photos"] },
-  { label: "Attente client / à envoyer", statuts: ["attente_client", "a_envoyer", "envoi_programme", "a_imprimer"] },
+  { label: "À dessiner", statuts: ["new"] },
+  { label: "À traiter / retoucher", statuts: ["a_traiter", "retouche"] },
+  { label: "À vérifier / envoyer", statuts: ["a_verifier", "verification_envoi", "a_envoyer"] },
+  { label: "Attente client / photos", statuts: ["attente_client", "photos"] },
+  { label: "Envois programmés", statuts: ["envoi_programme"] },
+  { label: "À imprimer", statuts: ["a_imprimer"] },
+  { label: "Chez l’imprimeur", statuts: ["commandee"] },
+  { label: "Suivis à vérifier", statuts: ["suivi"] },
   { label: "Terminées / expédiées", statuts: ["completed", "shipped"] },
+  { label: "Non payées / remboursées", statuts: ["non_payee", "rembourse"] },
 ];
+
+type HistoriqueLivraisons = { complete: boolean; evidence: Record<string, PreuveLivraison> };
 
 type ApercuReponse = { id: string; toEmail: string; subject: string; body: string; approvalFingerprint: string; transport: { from: string; replyTo: string; html: string; headers: Record<string, string> | null }; attachments: Array<{ name: string; contentType: string; size: number }> };
 type EnvoiEnAttente = ApercuReponse & { targetType: "message" | "order"; targetId: string; status: "sent" | "sending" | "uncertain" };
@@ -184,7 +192,10 @@ export default function AdminPage() {
     []
   );
 
+  const [historique, setHistorique] = useState<HistoriqueLivraisons | null>(null);
+  const requeteCommandes = useRef(0);
   const fetchOrders = useCallback(async () => {
+    const sequence = ++requeteCommandes.current;
     setLoadingOrders(true);
     setOrdersError("");
     try {
@@ -193,13 +204,27 @@ export default function AdminPage() {
         signal: AbortSignal.timeout(20_000),
       });
       if (!r.ok) throw new Error(`Le serveur a répondu ${r.status}.`);
-      setOrders(await r.json());
+      const list: DbOrder[] = await r.json();
+      if (sequence !== requeteCommandes.current) return;
+      setOrders(list);
+      setHistorique(null);
+      // Le rapprochement ne ralentit pas la première peinture du tableau.
+      void adminFetch("/api/orders/delivery-evidence", { cache: "no-store", signal: AbortSignal.timeout(30_000) })
+        .then(async response => {
+          if (!response.ok) throw Error();
+          const data: HistoriqueLivraisons = await response.json();
+          if (!data?.evidence || typeof data.complete !== "boolean") throw Error();
+          if (sequence === requeteCommandes.current) setHistorique(data);
+        }).catch(() => {
+          if (sequence === requeteCommandes.current) setHistorique({ complete: false, evidence: {} });
+        });
     } catch (error) {
+      if (sequence !== requeteCommandes.current) return;
       setOrdersError(error instanceof DOMException && error.name === "TimeoutError"
         ? "Le chargement des commandes prend trop de temps. Réessayez."
         : error instanceof Error ? `Impossible de charger les commandes : ${error.message}` : "Impossible de charger les commandes.");
     } finally {
-      setLoadingOrders(false);
+      if (sequence === requeteCommandes.current) setLoadingOrders(false);
     }
   }, []);
 
@@ -663,6 +688,8 @@ export default function AdminPage() {
   const clearAdminSession = useCallback(() => {
     setAuthed(false);
     setPassword("");
+    ++requeteCommandes.current;
+    setHistorique(null);
     setOrders([]);
     setSelectedOrder(null);
     setSupportMessages([]);
@@ -762,18 +789,30 @@ export default function AdminPage() {
     }
   }, [authed, fetchOrders, fetchPrices, fetchSupportMessages, fetchSupportOutbox, fetchPendingReplies]);
 
-  /* Le statut se calcule (lib/statutCommande.ts). Un message client non lu et
-     sans reponse le fait passer avant tout le reste : c'est la seule trace
-     d'une retouche demandee par simple e-mail. */
-  const statutDe = (o: DbOrder): StatutCommande =>
-    statutCommande(o, {
-      messageNonLuLe:
-        supportMessages
-          .filter((m) => m.order_id === o.id && !m.read_at && m.category !== "spam" && !m.replies?.length)
-          .map((m) => m.received_at)
-          .sort()
-          .at(-1) ?? null,
-    });
+  const refreshAdmin = useCallback(() => {
+    void fetchOrders();
+    void fetchSupportMessages();
+    void fetchSupportOutbox();
+  }, [fetchOrders, fetchSupportMessages, fetchSupportOutbox]);
+
+  useEffect(() => {
+    if (!authed) return;
+    const refresh = () => {
+      if (!document.hidden && !selectedOrder && !loadingOrders) refreshAdmin();
+    };
+    const timer = window.setInterval(refresh, 90_000);
+    window.addEventListener("focus", refresh);
+    return () => { window.clearInterval(timer); window.removeEventListener("focus", refresh); };
+  }, [authed, selectedOrder, loadingOrders, refreshAdmin]);
+
+  const parId = new Map(orders.map(o => [o.id,o]));
+  const sav = supportMessages.filter(m => savEnAttente(m, parId.get(m.order_id ?? "")?.customer_name));
+  const savIds = new Set(sav.map(m=>m.order_id));
+  const statuts = new Map(orders.map(o => [o.id, statutCommande(o, {
+    apercuSav: apercuSupport(o,sortants), livraison: historique?.evidence[o.id],
+    historiqueIncomplet: historique?.complete === false,
+  })]));
+  const statutDe = (o: DbOrder) => statuts.get(o.id) ?? statutCommande(o);
 
   /* Poster ou toile abandonne : le client garde le fichier numerique. Le
      remboursement se fait a part, dans Stripe. */
@@ -899,10 +938,19 @@ export default function AdminPage() {
   // Upload final image to Vercel Blob
   const pairOptions = optionsLivraisonCadeau(selectedOrder?.options);
   const double = pairOptions?.extraDecor === true;
+  const preuve = selectedOrder && historique?.evidence[selectedOrder.id];
+  const controleEnvoi = selectedOrder?.final_image_url && !selectedOrder.final_image_sent_at && !estPhysique(pairOptions)
+    && !double && selectedOrder.second_image_url == null
+    ? preuve && preuve.state === "delivered" && preuve.portrait === selectedOrder.final_image_url && statutDe(selectedOrder) === "completed"
+      ? `Livraison confirmée par Resend · ${new Date(preuve.at).toLocaleDateString("fr-FR")}`
+      : preuve ? "Envoi à vérifier avant toute reprise."
+      : !historique ? "Vérification des envois…"
+      : !historique.complete ? "Historique de livraison incomplet. Vérifiez avant tout envoi." : null
+    : null;
   const [dirtyOrder,setDirtyOrder]=useState<string|null>(null);
   useEffect(()=>()=>setDirtyOrder(null),[selectedOrder?.id]);
   const handleUploadFinalImage = async (file: File|null, companion:File|null=null) => {
-    if (!selectedOrder) return;
+    if (!selectedOrder || controleEnvoi) return;
     setUploadingImage(true);
     try {
       const scope={purpose:"admin" as const,orderId:selectedOrder.id};
@@ -997,6 +1045,7 @@ export default function AdminPage() {
      relu comme une heure UTC par le serveur, alors que l'admin l'a saisie a
      Paris — deux heures d'ecart en ete, et personne pour s'en apercevoir. */
   const handleProgrammerEnvoi = async (quand?: string) => {
+    if (controleEnvoi) return;
     if (!selectedOrder || programmationEnCours) return;
     let scheduledAt: string | undefined;
     if (quand) {
@@ -1051,7 +1100,7 @@ export default function AdminPage() {
      bloque pas — il y a des cas legitimes, un renvoi par exemple — mais on ne
      laisse plus passer le geste par inadvertance. */
   const handleSendFinalImage = async (deliveryMode: "initial" | "retouch" = "initial") => {
-    if (!selectedOrder?.final_image_url || sendingImage || uploadingImage) return;
+    if (controleEnvoi || !selectedOrder?.final_image_url || sendingImage || uploadingImage) return;
     const opts = typeof selectedOrder?.options === "string"
       ? JSON.parse(selectedOrder.options)
       : selectedOrder?.options;
@@ -1138,7 +1187,7 @@ export default function AdminPage() {
   };
 
   const handleSendPosterConfirmation = async () => {
-    if (!selectedOrder?.final_image_url) return;
+    if (controleEnvoi || !selectedOrder?.final_image_url) return;
     setSendingConfirmation(true);
     setConfirmationSent(false);
     try {
@@ -1225,14 +1274,7 @@ export default function AdminPage() {
       {hasValidApproval(o) && (
         <span title="Portrait validé par le client">✅</span>
       )}
-      {supportMessages.some(
-        (m) => m.order_id === o.id && !m.read_at && m.category !== "spam"
-      ) && (
-        <span
-          title="Message client non lu"
-          className="inline-block w-2 h-2 rounded-full bg-amber-500 shrink-0"
-        />
-      )}
+      {savIds.has(o.id) && <span title="Message client en attente" className="rounded bg-amber-100 px-1 text-xs font-semibold text-amber-900">SAV</span>}
     </>
   );
 
@@ -1263,9 +1305,9 @@ export default function AdminPage() {
             className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${tab === "support" ? "bg-yellow-400 text-black" : "text-gray-300 hover:bg-gray-800"}`}
           >
             <span>💬</span> Support
-            {supportMessages.filter((m) => !m.read_at && m.category !== "spam" && m.category !== "notification").length > 0 && (
+            {sav.length > 0 && (
               <span className="ml-auto bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
-                {supportMessages.filter((m) => !m.read_at && m.category !== "spam" && m.category !== "notification").length}
+                {sav.length}
               </span>
             )}
           </button>
@@ -1311,7 +1353,7 @@ export default function AdminPage() {
                 <h2 className="text-2xl font-bold text-gray-900">📦 Commandes</h2>
                 <p className="text-sm text-gray-500">{orders.length} commande{orders.length !== 1 ? "s" : ""} au total</p>
               </div>
-              <button onClick={fetchOrders} disabled={loadingOrders} className="px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm font-semibold hover:bg-gray-50 transition-colors cursor-pointer">
+              <button onClick={refreshAdmin} disabled={loadingOrders} className="px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm font-semibold hover:bg-gray-50 transition-colors cursor-pointer">
                 {loadingOrders ? "⏳" : "🔄"} Actualiser
               </button>
             </div>
@@ -1319,7 +1361,7 @@ export default function AdminPage() {
             {ordersError && <p role="alert" className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{ordersError}</p>}
 
             {/* Stats */}
-            <div className="grid grid-cols-4 gap-4 mb-6">
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-2 mb-6">
               {COMPTEURS_STATUT.map(({ label, statuts }) => (
                 <div key={label} className="bg-white border border-gray-200 rounded-xl p-4">
                   <p className="text-2xl font-bold text-gray-900">{orders.filter((o) => statuts.includes(statutDe(o))).length}</p>
@@ -1774,7 +1816,7 @@ export default function AdminPage() {
                       <p className="text-xs text-emerald-700 font-semibold mb-2">🎨 {double ? "Deux portraits finaux" : "Image finale"}</p>
                       {double && pairOptions && <PortraitPair
                         key={`${selectedOrder.id}:${selectedOrder.final_image_url}:${selectedOrder.second_image_url}`}
-                        order={selectedOrder} options={pairOptions} busy={uploadingImage||sendingImage||programmationEnCours}
+                        order={selectedOrder} options={pairOptions} busy={!!controleEnvoi||uploadingImage||sendingImage||programmationEnCours}
                         save={handleUploadFinalImage} onDirty={dirty=>setDirtyOrder(dirty?selectedOrder.id:null)} />}
                       {double && (dirtyOrder===selectedOrder.id || !selectedOrder.second_image_url || !selectedOrder.final_image_url)
                         ? <p className="mt-2 text-xs">Enregistrez la paire avant l’envoi.</p> : selectedOrder.final_image_url ? (
@@ -1782,6 +1824,11 @@ export default function AdminPage() {
                           {!double && <a href={storageDisplayUrl(selectedOrder.final_image_url)} target="_blank" rel="noopener noreferrer" className="block rounded-lg overflow-hidden border border-emerald-300 hover:ring-2 hover:ring-emerald-400 transition-all">
                             <img src={storageDisplayUrl(selectedOrder.final_image_url)} alt="Image finale" className="w-full h-auto object-cover" />
                           </a>}
+                          {controleEnvoi ? <div role="status" className="text-xs font-semibold">
+                            {controleEnvoi}
+                            {selectedOrder.final_image_scheduled_at && <button type="button" disabled={programmationEnCours}
+                              className="block underline" onClick={handleAnnulerProgrammation}>Annuler l’envoi programmé</button>}
+                          </div> : <>
                           <div className="flex gap-2">
                             {!double && <button
                               onClick={() => fileInputRef.current?.click()}
@@ -1902,6 +1949,7 @@ export default function AdminPage() {
                             </div>
                           )}
 
+                          </>}
                           {selectedOrder.final_image_sent_at && (
                             <p className="text-[10px] text-emerald-600 font-semibold text-center">
                               Envoyé le {new Date(selectedOrder.final_image_sent_at).toLocaleString("fr-FR")}
@@ -1930,7 +1978,7 @@ export default function AdminPage() {
                                 </p>
                               );
                             })()}
-                            <button
+                            {!controleEnvoi && <button
                               onClick={handleSendPosterConfirmation}
                               disabled={sendingConfirmation || selectedOrder.poster_confirmation_token?.startsWith("pending:")}
                               className="w-full px-3 py-2 text-xs font-bold rounded-lg border border-amber-500 bg-amber-500 text-white hover:bg-amber-600 transition-all cursor-pointer disabled:opacity-50"
@@ -1942,7 +1990,7 @@ export default function AdminPage() {
                                 : hasSentPreview(selectedOrder)
                                 ? "📮 Renvoyer la demande de confirmation"
                                 : "📮 Envoyer pour confirmation avant impression"}
-                            </button>
+                            </button>}
                             {hasValidApproval(selectedOrder) ? (
                               <p className="text-[10px] text-emerald-600 font-semibold text-center">
                                 ✅ Client a confirmé le{" "}
@@ -2094,7 +2142,7 @@ export default function AdminPage() {
                           const support = decrireSupport(typeof selectedOrder.options === "string" ? JSON.parse(selectedOrder.options) : selectedOrder.options);
                           return (
                             <p className="text-sm bg-white border border-indigo-200 rounded-lg px-2 py-1.5">
-                              <span className="text-gray-500 text-xs">À commander :</span>{" "}
+                              <span className="text-gray-500 text-xs">{selectedOrder.fournisseur_ref?.trim() ? `Commandé · ${imprimeur(selectedOrder)} :` : statutDe(selectedOrder) === "a_imprimer" ? "À commander :" : "Support :"}</span>{" "}
                               <span className="font-bold text-gray-900">
                                 {support.libelle}
                                 {support.taille && ` ${support.taille}`}
@@ -2115,13 +2163,13 @@ export default function AdminPage() {
                         {/* Référence imprimeur — interne, jamais envoyée au client. */}
                         <div>
                           <label className="block text-[10px] font-semibold text-gray-500 mb-1">
-                            N° de commande Optimal Print (interne)
+                            Référence imprimeur (interne)
                           </label>
                           <input
                             type="text"
                             value={refFournisseur}
                             onChange={(e) => setRefFournisseur(e.target.value)}
-                            placeholder="ex. OP-123456789"
+                            placeholder="N° de commande fournisseur"
                             className="w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
                           />
                         </div>
@@ -2206,7 +2254,9 @@ export default function AdminPage() {
                       const force = !!selectedOrder.statut_force;
                       return (
                         <div>
-                          <p className="text-xs text-gray-500 font-semibold mb-2">Statut</p>
+                          <p className="text-xs text-gray-500 font-semibold mb-2">Statut{savIds.has(selectedOrder.id) ? " · SAV en attente" : ""}</p>
+                          {actuel === "attente_client" && !hasSentPreview(selectedOrder) && apercuSupport(selectedOrder,sortants) &&
+                            <p className="text-xs text-sky-800">Aperçu envoyé via le SAV</p>}
                           <div className="flex items-center gap-2 mb-2">
                             <span className={`inline-block px-2 py-1 text-xs font-bold rounded-lg border ${STATUTS_COMMANDE[actuel].color}`}>
                               {STATUTS_COMMANDE[actuel].label}

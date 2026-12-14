@@ -102,7 +102,7 @@ test('inconsistent confirmation never authorizes printing, scheduling or deliver
   {poster_confirmation_sent_at:null},{poster_confirmation_message_id:null},{poster_confirmation_token:null}]){
   const order={...saved,...invalid};
   assert.equal(load('lib/clientOrderPolicy.ts').canRespondToPreview(order),false);
-  assert.equal(statutCommande(order),'new');
+  assert.equal(statutCommande(order),'a_verifier');
   assert.equal(etapeAtteinte(order),'dessin');
   assert.throws(()=>assertDeliveryEligible(order,'schedule',when),e=>e.status===409);
  }
@@ -117,7 +117,7 @@ test('legacy preparation without provider evidence cannot be confirmed or treate
  const saved={...await database.getOrderById(id),photo_urls:['synthetic']};
  const {statutCommande}=load('lib/statutCommande.ts');
  const {etapeAtteinte}=load('lib/etapesSuivi.ts');
- assert.equal(statutCommande(saved),'new');
+ assert.equal(statutCommande(saved),'a_verifier');
  assert.equal(etapeAtteinte(saved),'dessin');
  assert.equal(await database.getOrderByConfirmationToken('legacy'),null);
  assert.equal((await database.recordPosterConfirmationResponse('legacy','confirmed',null)).changed,false);

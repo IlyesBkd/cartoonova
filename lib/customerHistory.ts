@@ -37,7 +37,7 @@ const states: Record<string, string> = {
   shipped: 'Expédiée', delivered: 'Livrée', cancelled: 'Annulée', canceled: 'Annulée',
   awaiting_photos: 'En attente des photos', awaiting_payment: 'En attente du paiement', PENDING: 'En attente du paiement',
   non_payee: 'Non payée', a_traiter: 'À traiter', photos: 'En attente des photos', retouche: 'Retouche à réaliser',
-  a_imprimer: 'À imprimer', attente_client: 'En attente du client', new: 'Nouvelle', envoi_programme: 'Envoi programmé', a_envoyer: 'À envoyer',
+  a_imprimer: 'À imprimer', attente_client: 'En attente du client', new: 'À dessiner', commandee: 'Commandée chez l’imprimeur', suivi: 'Suivi à vérifier', a_verifier: 'Portrait à vérifier', verification_envoi: 'Envoi à vérifier', envoi_programme: 'Envoi programmé', a_envoyer: 'À envoyer',
   publie: 'Publié', en_attente: 'En attente', rejete: 'Refusé',
 };
 const absent = (v: unknown) => v == null || v === '' || (Array.isArray(v) && v.length === 0);
