@@ -33,7 +33,7 @@ export const runtimeSchemaBootstrapEnabled = process.env.VERCEL !== "1";
 type ClientSql = ReturnType<typeof postgres>;
 let clientSql: ClientSql | undefined;
 
-function openDatabaseTunnel(hosts: string[], ports: number[]): Promise<Duplex> {
+function openDatabaseTunnel(hosts: string[], ports: number[], silenceMs: number): Promise<Duplex> {
   const [databaseHost] = hosts;
   const [databasePort] = ports;
   const sshHost = process.env.DATABASE_SSH_HOST;
@@ -96,7 +96,7 @@ function openDatabaseTunnel(hosts: string[], ports: number[]): Promise<Duplex> {
           clearTimeout(inactivityTimer);
           inactivityTimer = setTimeout(() => {
             (socket as Duplex).destroy(new Error("Le tunnel PostgreSQL ne répond plus."));
-          }, 15_000);
+          }, silenceMs);
         };
         socket.on("data", refreshInactivityTimer);
         socket.once("close", () => clearTimeout(inactivityTimer));
@@ -134,7 +134,7 @@ function openDatabaseTunnel(hosts: string[], ports: number[]): Promise<Duplex> {
   });
 }
 
-function createDatabaseClient(): ClientSql {
+function createDatabaseClient(delivery = false): ClientSql {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) throw new Error("DATABASE_URL manquante.");
   const databaseHost = new URL(databaseUrl).hostname;
@@ -149,13 +149,14 @@ function createDatabaseClient(): ClientSql {
     // Les fonctions Vercel peuvent être suspendues avec leur tunnel SSH encore
     // ouvert. Fermer vite une connexion inactive évite de réutiliser un canal
     // devenu muet lors de l'invocation suivante.
-    idle_timeout: process.env.VERCEL === "1" ? 1 : 20,
-    max_lifetime: process.env.VERCEL === "1" ? 30 : 1800,
+    // A locked delivery is silent while Resend and its independent journal run.
+    idle_timeout: delivery ? 90 : process.env.VERCEL === "1" ? 1 : 20,
+    max_lifetime: delivery ? 180 : process.env.VERCEL === "1" ? 30 : 1800,
     connect_timeout: 15,
     prepare: false,
     ssl: usesSshTunnel || databaseIsLocal ? false : "verify-full",
     ...(usesSshTunnel
-      ? { socket: (connection: { host: string[]; port: number[] }) => openDatabaseTunnel(connection.host, connection.port) }
+      ? { socket: (connection: { host: string[]; port: number[] }) => openDatabaseTunnel(connection.host, connection.port, delivery ? 90_000 : 15_000) }
       : {}),
   } as NonNullable<Parameters<typeof postgres>[1]> & {
     socket?: (connection: { host: string[]; port: number[] }) => Promise<Duplex>;
@@ -168,8 +169,8 @@ function getClientSql(): ClientSql {
 }
 
 /** Une connexion par lecture admin, fermée avant que Vercel suspende la fonction. */
-export async function withFreshDatabaseClient<T>(run: (client: ClientSql) => Promise<T>): Promise<T> {
-  const client = createDatabaseClient();
+export async function withFreshDatabaseClient<T>(run: (client: ClientSql) => Promise<T>, role?: "delivery"): Promise<T> {
+  const client = createDatabaseClient(role === "delivery");
   try {
     return await run(client);
   } finally {
