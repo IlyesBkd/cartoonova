@@ -82,6 +82,23 @@ function finalTemplate(html: string, target: Target) {
   return bonus && download;
 }
 
+/** Read exactly one provider record. Never infer delivery from a subject or a timestamp alone. */
+export async function verifyFinalMessage(row: EvidenceRow, providerId: string, sent: string, key: string) {
+  const expected = target(row);
+  if (!expected || !key || !/^[a-zA-Z0-9_-]{1,128}$/.test(providerId)) return false;
+  const response = await fetch(`https://api.resend.com/emails/${providerId}`, {
+    method: 'GET', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(5000),
+    headers: { Authorization: `Bearer ${key}` },
+  });
+  if (!response.ok) return false;
+  const mail: GetEmailResponseSuccess = await response.json();
+  const when = Date.parse(mail.created_at);
+  return mail.id === providerId && delivered.has(mail.last_event) && subjects.has(mail.subject) &&
+    Array.isArray(mail.to) && mail.to.length === 1 && mail.to[0] === expected.recipient &&
+    when > expected.paid && when <= Date.now() && Math.abs(when - Date.parse(sent)) < 300_000 &&
+    typeof mail.html === 'string' && finalTemplate(mail.html, expected);
+}
+
 async function lookup(targets: Target[], evidence: Evidence, key: string): Promise<Result> {
   const signal = AbortSignal.timeout(10_000);
   let nextRequest = 0;

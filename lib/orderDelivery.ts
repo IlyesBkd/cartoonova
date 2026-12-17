@@ -17,6 +17,11 @@ function options(value: unknown) { return typeof value === "string" ? JSON.parse
 function snapshot(order: Snapshot) {
   return stable([order.final_image_url,order.second_image_url ?? null,order.customer_email,options(order.options),order.langue,order.detected_country]);
 }
+export function deliveryVersion(contentHash: string, recipient: string, order: Pick<Snapshot, "options" | "langue" | "detected_country">): string {
+  return createHash("sha256").update(stable([
+    contentHash, options(order.options), recipient.trim().toLowerCase(), order.langue, order.detected_country,
+  ])).digest("hex");
+}
 export function deliveryContentHash(bytes: Uint8Array, second?: Uint8Array): string {
   if (second) return createHash("sha256").update(`pair:v1:${deliveryContentHash(bytes)}:${deliveryContentHash(second)}`).digest("hex");
   return createHash("sha256").update(bytes).digest("hex");
@@ -55,7 +60,7 @@ export async function executeDelivery(
       throw new OrderDeliveryError("Les extras payés exigent un portrait déjà livré.");
     }
 
-    const versionFor = (to: string) => createHash("sha256").update(stable([contentHash,opts,to.trim().toLowerCase(),current.langue,current.detected_country])).digest("hex");
+    const versionFor = (to: string) => deliveryVersion(contentHash, to, current as Snapshot);
     const version = versionFor(recipient);
     const delivery = await withFreshDatabaseClient(async db => {
       if (kind === "extras") {
@@ -116,10 +121,10 @@ export async function executeDelivery(
       const [done] = await db`SELECT * FROM order_delivery_effects WHERE order_id=${expected.id}::uuid AND kind=${kind} AND version=${version}`;
       if (done.status !== "sent") throw new OrderDeliveryError("Envoi non confirmé.");
       return {artifacts:done.artifacts as Artifacts,emailId:done.email_id as string | null,duplicate:false};
-    });
+    }, "delivery");
     if (kind === "final_image") await tx`UPDATE orders SET final_image_sent_at=COALESCE(final_image_sent_at,now()), final_image_scheduled_at=NULL WHERE id=${expected.id}::uuid`;
     return delivery;
-  }));
+  }), "delivery");
 }
 
 /** Offline admin operation only, after checking the provider log. No public API.

@@ -39,6 +39,8 @@ CARTOONOVA=/srv/cartoonova
 30 6 * * *  $CARTOONOVA/vps/executer.sh blog-seo
 
 # ── Routes servies par l'application ────────────────────────────────────
+# Installer uniquement après déploiement de la route avec vérification Resend.
+*/10 * * * *  $CARTOONOVA/vps/executer.sh cron-reparer
 0 6 * * *   $CARTOONOVA/vps/executer.sh cron-seo
 0 7 * * *   $CARTOONOVA/vps/executer.sh cron-support
 0 9 * * *   $CARTOONOVA/vps/executer.sh cron-lifecycle
