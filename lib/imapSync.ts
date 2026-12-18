@@ -69,10 +69,19 @@ export async function syncSupportInbox(): Promise<{ checked: number; newMessages
       if (message.uid > maxUid) maxUid = message.uid;
       if (!message.source) continue;
 
-      const parsed = await simpleParser(message.source);
+      const parsed = await simpleParser(message.source, { skipHtmlToText: true });
       const fromEmail = parsed.from?.value?.[0]?.address?.toLowerCase() || "inconnu";
       const subject = parsed.subject || null;
-      const bodyText = parsed.text || "";
+      // Some multipart/alternative messages have only a text/html part.
+      // Keep this fallback for the SAV only; never infer a retouch from HTML.
+      const plain = parsed.text?.trim() ? parsed.text : "";
+      const bodyText = plain || (parsed.html ? (await import("html-to-text")).convert(parsed.html, {
+        wordwrap: false,
+        selectors: [
+          { selector: "img", format: "skip" },
+          { selector: "a", options: { ignoreHref: true } },
+        ],
+      }) : "");
       const messageId = parsed.messageId || `uid-${message.uid}@imap-fallback`;
       const receivedAt = parsed.date || new Date();
 
@@ -94,7 +103,7 @@ export async function syncSupportInbox(): Promise<{ checked: number; newMessages
         if (order) orderId = order.id;
       }
 
-      const reply = orderId && parsed.inReplyTo && bodyText.includes('/api/storage/email?')
+      const reply = orderId && parsed.inReplyTo && plain.includes('/api/storage/email?')
         ? (await import('./supportIntent')).replyText(parsed) : null;
       pending.push({ messageId, fromEmail, subject, bodyText, receivedAt, orderId, reply });
     }
