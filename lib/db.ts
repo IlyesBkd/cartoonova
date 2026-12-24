@@ -88,6 +88,18 @@ function openDatabaseTunnel(hosts: string[], ports: number[], silenceMs: number)
         if (error) return fail(new Error("Impossible d'ouvrir le canal SSH PostgreSQL."));
         settled = true;
         forwardedSocket = socket;
+        // postgres.js n’envoie le message de fin que si readyState vaut "open".
+        // Un canal SSH est un Duplex, sans cet attribut de net.Socket. Sans lui,
+        // end() attend son délai maximal et laisse la session SQL inactive.
+        if (!("readyState" in socket)) {
+          Object.defineProperty(socket, "readyState", {
+            get() {
+              if (socket.destroyed || socket.closed) return "closed";
+              if (socket.readable) return socket.writable ? "open" : "readOnly";
+              return socket.writable ? "writeOnly" : "closed";
+            },
+          });
+        }
         // Un canal SSH peut rester ouvert alors que plus aucun octet de
         // PostgreSQL n'arrive. Sans garde, la requête attend les 300 s de
         // Vercel et le bouton de connexion semble inerte.
