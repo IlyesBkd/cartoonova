@@ -1,1 +1,13 @@
-{}
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "app/api/admin/**/route.ts": { "regions": ["lhr1"] },
+    "app/api/orders/route.ts": { "regions": ["lhr1"] },
+    "app/api/orders/delivery-evidence/route.ts": { "regions": ["lhr1"] },
+    "app/api/orders/send-final-image/route.ts": { "regions": ["lhr1"] },
+    "app/api/orders/send-poster-confirmation/route.ts": { "regions": ["lhr1"] },
+    "app/api/storage/read/route.ts": { "regions": ["lhr1"] },
+    "app/api/support/**/route.ts": { "regions": ["lhr1"] },
+    "app/api/upload/**/route.ts": { "regions": ["lhr1"] }
+  }
+}
