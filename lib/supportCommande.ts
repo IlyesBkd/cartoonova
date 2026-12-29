@@ -144,7 +144,7 @@ const SUPPORTS: Record<CleSupport, Omit<SupportDecrit, "cle">> = {
   digital: { libelle: "Fichier numérique", taille: null, detail: "haute définition, par e-mail" },
   posterSimple: { libelle: "Poster", taille: TAILLE_IMPRESSION, detail: "papier mat, sans cadre" },
   canvas: { libelle: "Toile", taille: TAILLE_IMPRESSION, detail: "prête à accrocher" },
-  framed: { libelle: "Portrait encadré", taille: TAILLE_IMPRESSION, detail: "cadre chêne" },
+  framed: { libelle: "Portrait encadré", taille: TAILLE_IMPRESSION, detail: "cadre noir" },
 };
 
 /**

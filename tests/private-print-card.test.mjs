@@ -45,7 +45,7 @@ test('winning client approval sends one verified private photo instead of a text
  assert.deepEqual(calls.filter(c=>c.method!=='discord').map(c=>c.method),['getMe','getChat','artwork','sendPhoto']);
  const form=calls.find(c=>c.method==='sendPhoto').body;
  assert.equal(form.get('chat_id'),chat);assert.equal(form.get('message_thread_id'),'28206');
- assert.equal(form.get('caption'),'<b>🖨️ Prêt à imprimer</b>\n30 × 40 cm · Portrait encadré · Cadre chêne\n\n📦 <b>Test &amp; Exemple</b>\nRue fictive\nBât. A\n00000 Ville Test, France\n📞 XX XX');
+ assert.equal(form.get('caption'),'<b>🖨️ Prêt à imprimer</b>\n30 × 40 cm · Portrait encadré · Cadre noir\n\n📦 <b>Test &amp; Exemple</b>\nRue fictive\nBât. A\n00000 Ville Test, France\n📞 XX XX');
  assert.deepEqual(Buffer.from(await form.get('photo').arrayBuffer()),image);
  assert.equal(form.get('parse_mode'),'HTML');assert.equal(form.get('protect_content'),'false');
  const discord=calls.filter(c=>c.method==='discord');assert.equal(discord.length,1);

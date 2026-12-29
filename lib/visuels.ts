@@ -179,7 +179,7 @@ const VISUELS_LIVRES: Record<string, VisuelsLivres> = {
       digital: "/Disney/Add-Ons/digital.png",
       posterSimple: "/Disney/Add-Ons/poster.png",
       canvas: "/Disney/Add-Ons/portrait_sur_toile.png",
-      framed: "/Disney/Add-Ons/portrait_encadré.png",
+      framed: "/Disney/Add-Ons/cadre-noir.webp",
     },
   },
   ghibli: {
@@ -257,7 +257,7 @@ const VISUELS_LIVRES: Record<string, VisuelsLivres> = {
       digital: "/rickandmorty/Add-Ons/digital.png",
       posterSimple: "/rickandmorty/Add-Ons/poster.png",
       canvas: "/rickandmorty/Add-Ons/portrait_sur_toile.png",
-      framed: "/rickandmorty/Add-Ons/portrait_encadré.png",
+      framed: "/rickandmorty/Add-Ons/cadre-noir.webp",
     },
   },
 };

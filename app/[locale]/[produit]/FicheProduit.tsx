@@ -1032,7 +1032,7 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
                         Il etait traduit dans les dix langues et affiche nulle
                         part : la vignette ne portait que le nom et le prix.
                         C'est pourtant ici que le client tranche entre une toile
-                        et un poster, et « prete a accrocher » ou « cadre chene »
+                        et un poster, et « prete a accrocher » ou « cadre noir »
                         est exactement ce qui fait la difference. */}
                     <span className="vignette__sous">{s.sous}</span>
                     <span className="vignette__prix">

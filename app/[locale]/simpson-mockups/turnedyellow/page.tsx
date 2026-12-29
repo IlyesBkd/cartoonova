@@ -32,7 +32,7 @@ const PRINT_OPTIONS = [
   { key: "digital", label: "Numérique", sub: "HD · PNG + JPG", addon: PRICES.digital },
   { key: "posterSimple", label: "Poster", sub: "30×40 cm · papier mat", addon: PRICES.posterSimple },
   { key: "canvas", label: "Toile", sub: "40×60 cm · prête à accrocher", addon: PRICES.canvas },
-  { key: "poster", label: "Encadré", sub: "30×40 cm · cadre chêne", addon: PRICES.poster },
+  { key: "poster", label: "Encadré", sub: "30×40 cm · cadre noir", addon: PRICES.poster },
 ] as const;
 
 /**

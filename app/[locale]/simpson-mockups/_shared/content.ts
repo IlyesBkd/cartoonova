@@ -36,7 +36,7 @@ export const PRINT_OPTIONS: {
   { key: "digital", img: "/digital.jpeg", label: "Digital", sub: "HD · PNG + JPG", addon: PRICES.digital, badge: "le plus rapide" },
   { key: "posterSimple", img: "/poster.png", label: "Poster", sub: "30×40 cm · papier mat", addon: PRICES.posterSimple, badge: "" },
   { key: "canvas", img: "/canvas.jpeg", label: "Portrait sur Toile", sub: "40×60 cm · prête à accrocher", addon: PRICES.canvas, badge: "best-seller" },
-  { key: "poster", img: "/framed.jpg", label: "Portrait Encadré", sub: "30×40 cm · cadre chêne", addon: PRICES.poster, badge: "" },
+  { key: "poster", img: "/framed.jpg", label: "Portrait Encadré", sub: "30×40 cm · cadre noir", addon: PRICES.poster, badge: "" },
 ];
 
 export const BACKGROUNDS = [
