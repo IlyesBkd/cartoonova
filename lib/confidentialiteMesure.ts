@@ -59,7 +59,7 @@ export function diagnosticJournal(erreur: unknown): { categorie: string; statut?
 export function bilanJournal(valeur: unknown, profondeur = 0): Record<string, unknown> {
   const resultat: Record<string, unknown> = {};
   if (profondeur > 8) return resultat;
-  const cles = new Set(["sent", "failed", "checked", "newMessages", "enAttente", "recap", "impressions", "messages", "apercus", "outbox", "imagesFinales", "welcome", "reviewRequests", "reviewReminders", "reorders", "abandoned", "leads", "printUpsell", "photos", "alertes", "processed", "skipped", "retried"]);
+  const cles = new Set(["sent", "failed", "checked", "newMessages", "enAttente", "recap", "impressions", "messages", "apercus", "outbox", "imagesFinales", "welcome", "reviewRequests", "reviewReminders", "reorders", "abandoned", "leads", "printUpsell", "photos", "espacement", "alertes", "processed", "skipped", "retried"]);
   if (!valeur || typeof valeur !== "object") return resultat;
   for (const [cle, item] of Object.entries(valeur)) {
     if (!cles.has(cle)) continue;

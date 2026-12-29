@@ -20,7 +20,7 @@ let fail=true, sends=[], providerHook=null;
 const accepted=new Map(), measurements=[];
 const cache=new Map();
 const lifecycleReads=[];
-const lifecycleDb=Object.fromEntries(['getOrdersDueForReviewRequest','getOrdersDueForReviewReminder','getOrdersDueForReorderEmail','getOrdersDueForAbandonedEmail','getSubscribersDueForWelcome','getOrdersAwaitingPhotos','getOrdersDueForFinalImage'].map(name=>[name,async()=>{lifecycleReads.push(name);return [];} ]));
+const lifecycleDb=Object.fromEntries(['getOrdersDueForReorderEmail','getOrdersDueForAbandonedEmail','getSubscribersDueForWelcome','getOrdersAwaitingPhotos','getOrdersDueForFinalImage'].map(name=>[name,async()=>{lifecycleReads.push(name);return [];} ]));
 const lifecycleReplacements={
  '@/lib/db':{...lifecycleDb,runtimeSchemaBootstrapEnabled:false,sql:async()=>[]},
  stripe:class {},
@@ -232,7 +232,7 @@ test('lifecycle cron reports a failed drain but still runs the other tasks',asyn
   process.env.CRON_SECRET='local-only-secret';
   const response=await GET(new Request('http://local/api/cron/lifecycle-emails',{headers:{authorization:'Bearer local-only-secret'}}));
   assert.equal(response.status,200);const body=await response.json();
-  assert.equal(body.outbox.failed,1);assert.equal(body.photos.sent,0);assert.equal(body.reviewRequests.sent,0);
+  assert.equal(body.outbox.failed,1);assert.equal(body.photos.sent,0);
   assert.ok(lifecycleReads.includes('getOrdersDueForFinalImage'));assert.ok(lifecycleReads.includes('getOrdersAwaitingPhotos'));
   const [job]=await db`SELECT * FROM email_outbox WHERE event_key=${key}`;
   assert.equal(job.sent_at,null);assert.equal(job.attempts,1);

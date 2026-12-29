@@ -1572,63 +1572,6 @@ async function ensureLifecycleSchema(): Promise<void> {
   return lifecycleSchemaReady;
 }
 
-/**
- * Commandes livrees depuis au moins `days` jours et jamais relancees pour un avis.
- *
- * « Livree » = le fichier envoye OU le colis parti. La requete ne regardait que
- * le fichier : une commande imprimee n'en recoit pas, et aucun des clients qui
- * avaient paye un tirage n'a jamais ete sollicite. Le plus recent des deux
- * fait foi, et sort sous le nom `final_image_sent_at` que lisent les appelants.
- */
-export async function getOrdersDueForReviewRequest(days: number): Promise<LifecycleOrder[]> {
-  await ensureLifecycleSchema();
-  await ensureExpeditionSchema();
-  const rows = await sql`
-    SELECT id, customer_email, customer_name, detected_country, langue,
-           GREATEST(final_image_sent_at, expedie_le) AS final_image_sent_at, currency
-    FROM orders o
-    WHERE GREATEST(o.final_image_sent_at, o.expedie_le) IS NOT NULL
-      AND GREATEST(o.final_image_sent_at, o.expedie_le) < NOW() - (${days} * INTERVAL '1 day')
-      AND o.review_request_sent_at IS NULL
-      AND o.customer_email IS NOT NULL
-      AND NOT EXISTS (
-        SELECT 1 FROM newsletter_subscribers n
-        WHERE lower(n.email) = lower(o.customer_email) AND n.unsubscribed_at IS NOT NULL
-      )
-    ORDER BY 6 ASC
-  `;
-  return rows as unknown as LifecycleOrder[];
-}
-
-/**
- * Relance unique de la demande d'avis : demande envoyee depuis au moins
- * `days` jours, toujours sans avis, jamais relancee. Colonne ajoutee par
- * migrations/2026-10-avis-relance.sql.
- */
-export async function getOrdersDueForReviewReminder(days: number): Promise<LifecycleOrder[]> {
-  await ensureLifecycleSchema();
-  const rows = await sql`
-    SELECT id, customer_email, customer_name, detected_country, langue, final_image_sent_at, currency
-    FROM orders o
-    WHERE o.review_request_sent_at IS NOT NULL
-      AND o.review_request_sent_at < NOW() - (${days} * INTERVAL '1 day')
-      AND o.review_reminder_sent_at IS NULL
-      AND o.customer_email IS NOT NULL
-      AND NOT EXISTS (SELECT 1 FROM reviews r WHERE r.order_id = o.id::text)
-      AND NOT EXISTS (
-        SELECT 1 FROM newsletter_subscribers n
-        WHERE lower(n.email) = lower(o.customer_email) AND n.unsubscribed_at IS NOT NULL
-      )
-    ORDER BY o.review_request_sent_at ASC
-  `;
-  return rows as unknown as LifecycleOrder[];
-}
-
-export async function markReviewReminderSent(orderId: string): Promise<void> {
-  await ensureLifecycleSchema();
-  await sql`UPDATE orders SET review_reminder_sent_at = NOW() WHERE id = ${orderId}::uuid`;
-}
-
 /** Commandes livrees depuis au moins `days` jours et jamais relancees pour un autre style. */
 export async function getOrdersDueForReorderEmail(days: number): Promise<LifecycleOrder[]> {
   await ensureLifecycleSchema();
@@ -1639,6 +1582,7 @@ export async function getOrdersDueForReorderEmail(days: number): Promise<Lifecyc
     WHERE o.final_image_sent_at IS NOT NULL
       AND o.final_image_sent_at < NOW() - (${days} * INTERVAL '1 day')
       AND o.reorder_email_sent_at IS NULL
+      AND o.statut_force IS DISTINCT FROM 'rembourse'
       AND o.customer_email IS NOT NULL
       AND NOT EXISTS (
         SELECT 1 FROM newsletter_subscribers n

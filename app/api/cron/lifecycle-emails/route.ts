@@ -5,13 +5,9 @@ import { mesureServeur } from "@/lib/analyticsServeur";
 import { MESURES } from "@/lib/evenementsMesure";
 import { lienEmail } from "@/lib/utmEmail";
 import {
-  getOrdersDueForReviewRequest,
-  getOrdersDueForReviewReminder,
-  markReviewReminderSent,
   getOrdersDueForReorderEmail,
   getOrdersDueForAbandonedEmail,
   getSubscribersDueForWelcome,
-  markReviewRequestSent,
   markReorderEmailSent,
   markAbandonedEmailSent,
   getOrderById,
@@ -31,7 +27,7 @@ import { deviseValide } from "@/lib/bonCadeauMontants";
 import type { Currency } from "@/lib/currency";
 import { envoyerImageFinale } from "@/lib/emailImageFinale";
 import { sendWelcomeStep, WELCOME_DELAYS_DAYS } from "@/lib/welcomeSequence";
-import { LANGS, type Lang, reviewRequestEmail, reorderEmail, abandonedCartEmail, depotPhotosPage, langueCommande } from "@/lib/email-i18n";
+import { LANGS, type Lang, reorderEmail, abandonedCartEmail, depotPhotosPage, langueCommande } from "@/lib/email-i18n";
 import { signEmail, orderTrackingToken } from "@/lib/emailToken";
 import { SITE_URL } from "@/lib/site";
 import { finaliserCommande } from "@/lib/finaliserCommande";
@@ -40,14 +36,9 @@ import { EXPEDITEUR, SUPPORT_EMAIL } from "@/lib/expediteur";
 import { envoyerEmail } from "@/lib/envoiEmail";
 import { signalerPanne } from "@/lib/alerteServeur";
 import { drainerEmails } from "@/lib/emailOutbox";
-import { recompenseAvisFormatee } from "@/lib/recompenseAvis";
+import { ouvrirEspacement, espacementFerme, type Espacement } from "@/lib/espacementRelances";
 import { emailLayout, emailParagraph, emailButton, emailNotice, escapeEmailHtml } from "@/lib/emailTemplate";
 
-// Delai apres l'envoi de l'illustration finale. La demande d'avis attend que
-// l'impression soit arrivee (2j de dessin + 3j ouvres de fabrication/envoi).
-const REVIEW_REQUEST_DELAY_DAYS = 10;
-// Relance unique, 10 jours apres la demande, si aucun avis n'est arrive.
-const REVIEW_REMINDER_DELAY_DAYS = 10;
 const REORDER_DELAY_DAYS = 90;
 
 // Relance des paniers abandonnes. 4 h laisse le temps a un paiement en cours
@@ -72,104 +63,13 @@ const MAX_PER_RUN = 25;
 
 
 
-async function sendReviewRequests(): Promise<{ sent: number; failed: number }> {
-  const orders = (await getOrdersDueForReviewRequest(REVIEW_REQUEST_DELAY_DAYS)).slice(0, MAX_PER_RUN);
-  let sent = 0;
-  let failed = 0;
-
-  for (const order of orders) {
-    const lang = langueCommande(order);
-    const t = reviewRequestEmail[lang];
-
-    try {
-      await envoyerEmail({
-        from: EXPEDITEUR,
-        to: [order.customer_email],
-        replyTo: SUPPORT_EMAIL,
-        subject: t.subject,
-        html: emailLayout({
-          lang,
-          title: t.title,
-          bodyHtml: emailParagraph(t.greeting(order.customer_name)) +
-            emailParagraph(t.body) + emailParagraph(t.ask) +
-            emailNotice(t.reward(recompenseAvisFormatee(order.currency, lang))) +
-            emailButton(t.cta, lienEmail(`${SITE_URL}/${lang}/avis/nouveau?c=${orderTrackingToken(order.id)}`, "demande_avis")),
-          footerHtml: emailParagraph(t.thanks) + emailParagraph(t.team),
-        }),
-      });
-      /* L'envoi compte autant que le clic : sans denominateur,
-         un taux d'ouverture n'est pas un taux. */
-      await mesureServeur(MESURES.emailEnvoye, {
-        identifiant: order.customer_email,
-        proprietes: { campagne: "demande_avis" },
-      });
-
-      await markReviewRequestSent(order.id);
-      sent++;
-    } catch (error: unknown) {
-      failed++;
-      console.error(
-        "[CRON lifecycle-emails] review request failed",
-        order.id,
-        diagnosticJournal(error)
-      );
-    }
-  }
-
-  return { sent, failed };
-}
-
-/* Relance unique de la demande d'avis. Le site n'avait aucun avis : une
-   seule demande, perdue au milieu d'une boite de reception, ne suffisait pas. */
-async function sendReviewReminders(): Promise<{ sent: number; failed: number }> {
-  const orders = (await getOrdersDueForReviewReminder(REVIEW_REMINDER_DELAY_DAYS)).slice(0, MAX_PER_RUN);
-  let sent = 0;
-  let failed = 0;
-
-  for (const order of orders) {
-    const lang = langueCommande(order);
-    const t = reviewRequestEmail[lang];
-    try {
-      await envoyerEmail({
-        from: EXPEDITEUR,
-        to: [order.customer_email],
-        replyTo: SUPPORT_EMAIL,
-        subject: t.reminderSubject,
-        html: emailLayout({
-          lang,
-          title: t.reminderTitle,
-          bodyHtml: emailParagraph(t.greeting(order.customer_name)) +
-            emailParagraph(t.reminderBody) +
-            emailNotice(t.reward(recompenseAvisFormatee(order.currency, lang))) +
-            emailButton(t.cta, lienEmail(`${SITE_URL}/${lang}/avis/nouveau?c=${orderTrackingToken(order.id)}`, "relance_avis")),
-          footerHtml: emailParagraph(t.thanks) + emailParagraph(t.team),
-        }),
-      });
-      await mesureServeur(MESURES.emailEnvoye, {
-        identifiant: order.customer_email,
-        proprietes: { campagne: "relance_avis" },
-      });
-      await markReviewReminderSent(order.id);
-      sent++;
-    } catch (error: unknown) {
-      failed++;
-      console.error(
-        "[CRON lifecycle-emails] review reminder failed",
-        order.id,
-        diagnosticJournal(error)
-      );
-    }
-  }
-
-  return { sent, failed };
-}
-
-async function sendReorderEmails(): Promise<{ sent: number; failed: number }> {
-  const orders = (await getOrdersDueForReorderEmail(REORDER_DELAY_DAYS)).slice(0, MAX_PER_RUN);
+async function sendReorderEmails(espacement: Espacement): Promise<{ sent: number; failed: number }> {
+  const orders = await getOrdersDueForReorderEmail(REORDER_DELAY_DAYS);
   let sent = 0;
   let failed = 0;
 
   for (const order of orders as LifecycleOrder[]) {
+    if (!espacement.autorise(order.customer_email)) continue;
     const lang = langueCommande(order);
     const t = reorderEmail[lang];
     const unsubscribeUrl =
@@ -197,6 +97,7 @@ async function sendReorderEmails(): Promise<{ sent: number; failed: number }> {
             `<p><a href="${escapeEmailHtml(unsubscribeUrl)}">${escapeEmailHtml(t.unsubscribe)}</a></p>`,
         }),
       });
+      espacement.noter(order.customer_email);
       /* L'envoi compte autant que le clic : sans denominateur,
          un taux d'ouverture n'est pas un taux. */
       await mesureServeur(MESURES.emailEnvoye, {
@@ -231,7 +132,7 @@ async function sendReorderEmails(): Promise<{ sent: number; failed: number }> {
  * Ces cas sont comptes et journalises : ils revelent des commandes payees que
  * personne n'a vues passer.
  */
-async function sendAbandonedCartEmails(): Promise<{
+async function sendAbandonedCartEmails(espacement: Espacement): Promise<{
   sent: number;
   failed: number;
   payeesNonEnregistrees: number;
@@ -278,6 +179,8 @@ async function sendAbandonedCartEmails(): Promise<{
         continue;
       }
 
+      if (!espacement.autorise(order.customer_email)) continue;
+
       const style = order.options?.style;
       const reprise = lienEmail(
     style ? `${SITE_URL}/${lang}/${style}` : `${SITE_URL}/${lang}/collections`,
@@ -306,6 +209,7 @@ async function sendAbandonedCartEmails(): Promise<{
             `<p><a href="${escapeEmailHtml(unsubscribeUrl)}">${escapeEmailHtml(t.unsubscribe)}</a></p>`,
         }),
       });
+      espacement.noter(order.customer_email);
       /* L'envoi compte autant que le clic : sans denominateur,
          un taux d'ouverture n'est pas un taux. */
       await mesureServeur(MESURES.emailEnvoye, {
@@ -341,12 +245,13 @@ async function sendAbandonedCartEmails(): Promise<{
  * Les filtres (deja paye, commande creee depuis, desinscrit, deja relance)
  * sont dans `getLeadsARelancer`.
  */
-async function sendLeadReminders(): Promise<{ sent: number; failed: number }> {
-  const leads = (await getLeadsARelancer(LEAD_DELAY_HOURS, LEAD_MAX_DAYS)).slice(0, MAX_PER_RUN);
+async function sendLeadReminders(espacement: Espacement): Promise<{ sent: number; failed: number }> {
+  const leads = await getLeadsARelancer(LEAD_DELAY_HOURS, LEAD_MAX_DAYS);
   let sent = 0;
   let failed = 0;
 
   for (const lead of leads) {
+    if (!espacement.autorise(lead.email)) continue;
     const lang: Lang = (LANGS as readonly string[]).includes(lead.locale) ? (lead.locale as Lang) : "en";
     const t = relanceCaisseEmail[lang];
     const reprise = lienEmail(
@@ -377,6 +282,7 @@ async function sendLeadReminders(): Promise<{ sent: number; failed: number }> {
             `<p><a href="${escapeEmailHtml(unsubscribeUrl)}">${escapeEmailHtml(t.unsubscribe)}</a></p>`,
         }),
       });
+      espacement.noter(lead.email);
       /* L'envoi compte autant que le clic : sans denominateur,
          un taux d'ouverture n'est pas un taux. */
       await mesureServeur(MESURES.emailEnvoye, {
@@ -443,6 +349,7 @@ async function getCommandesNumeriquesPourPoster(jours: number): Promise<Commande
     WHERE o.final_image_sent_at IS NOT NULL
       AND o.final_image_sent_at < NOW() - (${jours} * INTERVAL '1 day')
       AND o.print_upsell_sent_at IS NULL
+      AND o.statut_force IS DISTINCT FROM 'rembourse'
       AND o.customer_email IS NOT NULL
       AND COALESCE(NULLIF(o.options->>'printKey', ''), 'digital') = 'digital'
       -- Une seule fois par adresse, quelle que soit la commande qui l'a declenche.
@@ -484,13 +391,14 @@ async function marquerUpsellPosterEnvoye(email: string): Promise<void> {
  * reste a part et inchange : il vend un nouveau portrait, celui-ci un tirage
  * du portrait existant.
  */
-async function sendPrintUpsell(): Promise<{ sent: number; failed: number }> {
-  const commandes = (await getCommandesNumeriquesPourPoster(PRINT_UPSELL_DELAY_DAYS)).slice(0, MAX_PER_RUN);
+async function sendPrintUpsell(espacement: Espacement): Promise<{ sent: number; failed: number }> {
+  const commandes = await getCommandesNumeriquesPourPoster(PRINT_UPSELL_DELAY_DAYS);
   let sent = 0;
   let failed = 0;
   const prixParDevise = new Map<Currency, number>();
 
   for (const order of commandes) {
+    if (!espacement.autorise(order.customer_email)) continue;
     const lang = langueCommande(order);
     const t = upsellPosterEmail[lang];
     const devise = deviseValide(order.currency) ?? "EUR";
@@ -530,6 +438,7 @@ async function sendPrintUpsell(): Promise<{ sent: number; failed: number }> {
             `<p><a href="${escapeEmailHtml(unsubscribeUrl)}">${escapeEmailHtml(t.unsubscribe)}</a></p>`,
         }),
       });
+      espacement.noter(order.customer_email);
       /* L'envoi compte autant que le clic : sans denominateur,
          un taux d'ouverture n'est pas un taux. */
       await mesureServeur(MESURES.emailEnvoye, {
@@ -552,21 +461,20 @@ async function sendPrintUpsell(): Promise<{ sent: number; failed: number }> {
   return { sent, failed };
 }
 
-async function sendWelcomeSteps(): Promise<{ sent: number; failed: number }> {
+async function sendWelcomeSteps(espacement: Espacement): Promise<{ sent: number; failed: number }> {
   let sent = 0;
   let failed = 0;
 
   // L'etape 1 part a l'inscription (app/api/newsletter/route.ts) ; ici on ne
   // traite que les suivantes.
   for (const step of [2, 3] as const) {
-    const due = (await getSubscribersDueForWelcome(step, WELCOME_DELAYS_DAYS[step])).slice(
-      0,
-      MAX_PER_RUN
-    );
+    const due = await getSubscribersDueForWelcome(step, WELCOME_DELAYS_DAYS[step]);
 
     for (const subscriber of due) {
+      if (!espacement.autorise(subscriber.email)) continue;
       try {
         await sendWelcomeStep(subscriber, step);
+        espacement.noter(subscriber.email);
         sent++;
       } catch (error: unknown) {
         failed++;
@@ -736,10 +644,16 @@ export async function GET(req: NextRequest) {
       .then((sent) => ({ sent, failed: 0 }))
       .catch(() => ({ sent: 0, failed: 1 }));
     const imagesFinales = await envoyerImagesFinalesProgrammees();
-    const welcome = await sendWelcomeSteps();
-    const reviewRequests = await sendReviewRequests();
-    const reorders = await sendReorderEmails();
-    const abandoned = await sendAbandonedCartEmails();
+    /* Une seule relance commerciale par client et par periode, et un plafond
+       par passage. L'ordre fait la priorite : d'abord les abandons, qui
+       expirent en quelques jours, puis ce qui peut attendre le lendemain. */
+    let historiqueIllisible = 0;
+    const espacement = await ouvrirEspacement().catch((error: unknown) => {
+      historiqueIllisible = 1;
+      console.error("[CRON lifecycle-emails] historique des relances illisible", diagnosticJournal(error));
+      return espacementFerme;
+    });
+    const abandoned = await sendAbandonedCartEmails(espacement);
     /* Apres les paniers abandonnes : un visiteur qui a cree une commande
        entre-temps est exclu des leads, il n'a donc qu'une relance. Chacune
        des deux nouvelles taches compte ses echecs plutot que de les
@@ -749,11 +663,12 @@ export async function GET(req: NextRequest) {
       console.error(`[CRON lifecycle-emails] ${tache} impossible`, diagnosticJournal(error));
       return { sent: 0, failed: 0, erreur: message };
     };
-    const leads = await sendLeadReminders().catch(enEchec("relance caisse"));
-    const printUpsell = await sendPrintUpsell().catch(enEchec("upsell poster"));
-    const reviewReminders = await sendReviewReminders().catch(enEchec("relance avis"));
+    const leads = await sendLeadReminders(espacement).catch(enEchec("relance caisse"));
+    const welcome = await sendWelcomeSteps(espacement);
+    const printUpsell = await sendPrintUpsell(espacement).catch(enEchec("upsell poster"));
+    const reorders = await sendReorderEmails(espacement);
     const photos = await relancerPhotosManquantes();
-    const result = { outbox, imagesFinales, welcome, reviewRequests, reviewReminders, reorders, abandoned, leads, printUpsell, photos };
+    const result = { outbox, imagesFinales, welcome, reorders, abandoned, leads, printUpsell, photos, espacement: { failed: historiqueIllisible } };
     console.log("[CRON lifecycle-emails]", JSON.stringify(bilanJournal(result)));
     /* Un seul signalement pour tout le passage : des e-mails clients qui ne
        partent pas (Resend en panne, quota, adresse refusee) doivent se voir. */

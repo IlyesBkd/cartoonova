@@ -10,13 +10,21 @@ const source = (path) => readFileSync(resolve(root, path), 'utf8');
 
 // No production module loader: only explicitly allowed pure local modules run.
 // Every transport, database, analytics and Stripe dependency is isolated here.
-function harness({ failSend = false, paid = false } = {}) {
+function harness({ failSend = false, paid = false, espacement = 'ouvert', recents = [], clients = 1 } = {}) {
   const emails = [], events = [], marks = [], calls = [];
   const order = { id: 'abc12345-order', customer_email: 'test+tag@example.invalid', customer_name: '<img src=x onerror=bad()>', locale: 'fr', langue: 'fr', currency: 'EUR', options: { style: 'simpson', printKey: 'digital' }, payment_intent_id: 'pi_local', created_at: new Date(Date.now() - 30 * 3600000).toISOString() };
   const db = new Proxy({
     runtimeSchemaBootstrapEnabled: false,
-    sql: async (strings) => strings.join('').includes('SELECT') ? [order] : [],
+    sql: async (strings) => {
+      const requete = strings.join('');
+      if (requete.includes('envoye_le')) {
+        if (espacement === 'panne') throw new Error('isolated history failure');
+        return recents.map(email => ({email}));
+      }
+      return requete.includes('SELECT') ? [order] : [];
+    },
     getPricesForCurrency: async () => ({posterSimple: 42}),
+    ...(clients > 1 ? {getOrdersDueForReorderEmail: async () => Array.from({length: clients}, (_, i) => ({...order, id: `order-${i}`, customer_email: `client${i}@example.invalid`}))} : {}),
     getSubscribersDueForWelcome: async (step, delay) => { calls.push(['getSubscribersDueForWelcome', step, delay]); return [{email: order.customer_email, locale: order.locale}]; },
   }, { get(target, key) {
     if (key in target) return target[key];
@@ -41,6 +49,11 @@ function harness({ failSend = false, paid = false } = {}) {
     emailOutbox: { drainerEmails: async () => 0 },
     recompenseAvis: { recompenseAvisFormatee: () => '10 €' },
   };
+  // Rendu de tous les modeles : meme adresse partout, donc sans espacement.
+  if (espacement === 'ouvert') {
+    const libre = { autorise: () => true, noter() {} };
+    mocks.espacementRelances = { ouvrirEspacement: async () => libre, espacementFerme: libre };
+  }
   const cache = new Map();
   function load(path) {
     path = resolve(root, path);
@@ -52,7 +65,7 @@ function harness({ failSend = false, paid = false } = {}) {
       if (id === 'stripe') return class { paymentIntents = { retrieve: async () => ({status: paid ? 'succeeded' : 'requires_payment_method'}) }; };
       const key = id.split('/').at(-1);
       if (Object.hasOwn(mocks, key)) return mocks[key];
-      const allowed = ['email-i18n', 'deliveryCopy', 'relances', 'utmEmail', 'evenementsMesure', 'welcomeSequence', 'emailTemplate'];
+      const allowed = ['email-i18n', 'deliveryCopy', 'relances', 'utmEmail', 'evenementsMesure', 'welcomeSequence', 'emailTemplate', 'espacementRelances'];
       assert.ok(allowed.includes(key), `Unexpected dependency blocked: ${id}`);
       return load(id.startsWith('@/') ? `${id.slice(2)}.ts` : resolve(dirname(path), `${id}.ts`));
     };
@@ -135,7 +148,7 @@ test('cron renders every lifecycle email locally with tokens, UTM, optout, delay
   assert.equal(h.emails.length, 0);
   const result = await route.GET({headers: {get: () => 'Bearer local-only'}});
   assert.equal(result.status, 200);
-  assert.equal(h.emails.length, 9);
+  assert.equal(h.emails.length, 7);
   for (const email of h.emails) {
     assert.equal((email.html.match(/<h1\b/g) || []).length, 1);
     assert.doesNotMatch(email.html, /<img src=x onerror=bad\(\)>/);
@@ -146,12 +159,52 @@ test('cron renders every lifecycle email locally with tokens, UTM, optout, delay
       assert.ok(email.html.includes('signed-local'));
     }
   }
-  for (const campaign of ['demande_avis', 'relance_avis', 'rachat', 'panier_abandonne', 'relance_caisse', 'upsell_poster', 'rappel_photos']) {
+  for (const campaign of ['rachat', 'panier_abandonne', 'relance_caisse', 'upsell_poster', 'rappel_photos']) {
     assert.ok(h.emails.some(email => email.html.includes(`utm_campaign=${campaign}`)), campaign);
   }
   assert.ok(h.emails.some(email => email.html.includes('/depot/tracking-local')));
-  assert.ok(h.emails.some(email => email.html.includes('/avis/nouveau?c=tracking-local')));
-  for (const [name, delay] of [['getOrdersDueForReviewRequest',10], ['getOrdersDueForReviewReminder',10], ['getOrdersDueForReorderEmail',90], ['getOrdersDueForAbandonedEmail',4], ['getOrdersAwaitingPhotos',24]]) {
+  // Demande d'avis retiree a la demande d'Ilyes (29 decembre 2026).
+  assert.ok(!h.emails.some(email => email.html.includes('/avis/nouveau')));
+  for (const [name, delay] of [['getOrdersDueForReorderEmail',90], ['getOrdersDueForAbandonedEmail',4], ['getOrdersAwaitingPhotos',24]]) {
     assert.ok(h.calls.some(call => call[0] === name && call[1] === delay), name);
   }
+});
+
+const campagne = (email) => email.html.match(/utm_campaign=(\w+)/)?.[1];
+const passer = (h) => h.load('app/api/cron/lifecycle-emails/route.ts').GET({headers: {get: () => 'Bearer local-only'}});
+
+test('one client gets a single commercial email per pass, the expiring one first, and photos still leave', async () => {
+  const h = harness({espacement: 'reel'});
+  await passer(h);
+  assert.deepEqual(h.emails.map(campagne), ['panier_abandonne', 'rappel_photos']);
+  assert.ok(!h.marks.some(mark => ['markReorderEmailSent', 'markWelcomeStepSent', 'lead'].includes(mark[0])));
+});
+
+test('a recently contacted client gets no commercial email and nothing is marked', async () => {
+  const h = harness({espacement: 'reel', recents: ['test+tag@example.invalid']});
+  await passer(h);
+  assert.deepEqual(h.emails.map(campagne), ['rappel_photos']);
+  assert.equal(h.marks.length, 0);
+});
+
+test('a backlog is spread: at most five commercial emails per pass', async () => {
+  const h = harness({espacement: 'reel', clients: 12});
+  await passer(h);
+  assert.equal(h.emails.filter(email => campagne(email) !== 'rappel_photos').length, 5);
+});
+
+test('unreadable history blocks commercial emails and is reported, not photos', async () => {
+  const h = harness({espacement: 'panne'});
+  const result = await passer(h);
+  assert.deepEqual(h.emails.map(campagne), ['rappel_photos']);
+  assert.equal(result.value.espacement.failed, 1);
+});
+
+test('refunded orders are excluded from every commercial query', () => {
+  const db = source('lib/db.ts');
+  for (const name of ['getOrdersDueForReorderEmail']) {
+    const body = db.slice(db.indexOf(`function ${name}`)).split('\n}\n')[0];
+    assert.match(body, /statut_force IS DISTINCT FROM 'rembourse'/, name);
+  }
+  assert.match(source('app/api/cron/lifecycle-emails/route.ts'), /statut_force IS DISTINCT FROM 'rembourse'/);
 });

@@ -107,7 +107,7 @@ test('purchase confirmation still targets buyer immediately even for a future re
 test('cron reschedules a stale future gift without counting a delivery',async()=>{
  const stored=structuredClone(order);stored.options.gift.deliverAfter='2026-10-26';
  const empty=async()=>[];
- const db=Object.fromEntries(['getOrdersDueForReviewRequest','getOrdersDueForReviewReminder','getOrdersDueForReorderEmail','getOrdersDueForAbandonedEmail','getSubscribersDueForWelcome','getOrdersAwaitingPhotos'].map(k=>[k,empty]));
+ const db=Object.fromEntries(['getOrdersDueForReorderEmail','getOrdersDueForAbandonedEmail','getSubscribersDueForWelcome','getOrdersAwaitingPhotos'].map(k=>[k,empty]));
  Object.assign(db,{runtimeSchemaBootstrapEnabled:false,sql:empty,getOrderById:async()=>stored,getOrdersDueForFinalImage:async()=>[stored],programmerEnvoiImageFinale:async(id,date)=>scheduled.push({id,date})});
  const {GET}=load('app/api/cron/lifecycle-emails/route.ts',{'@/lib/db':db,stripe:class {},'@/lib/leadsCaisse':{getLeadsARelancer:empty},'@/lib/welcomeSequence':{WELCOME_DELAYS_DAYS:{2:1,3:2}},'@/lib/emailOutbox':{drainerEmails:async()=>0},'@/lib/finaliserCommande':{},'@/lib/alerteServeur':{signalerPanne:async()=>{}},'@/lib/discord':{}});
  const old=process.env.CRON_SECRET;process.env.CRON_SECRET='local-only';
