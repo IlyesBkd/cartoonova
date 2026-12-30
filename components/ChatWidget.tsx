@@ -39,8 +39,6 @@ const SUJETS: { id: string; icone: NomIcone; cle: "Commande" | "Modif" | "Retouc
   { id: "cadeau", icone: "cadeau", cle: "Cadeau", discord: "Commander pour une date précise" },
 ];
 
-/** Initiales des conseillers, pour les têtes qui se chevauchent dans l'en-tête. */
-const EQUIPE = ["L", "M", "S"];
 // Onglet uniquement, jamais localStorage : ne conserver que la tentative en vol.
 const BROUILLON_CHAT = "cartoonova:chat:pending:v1";
 const DUREE_BROUILLON = 24 * 60 * 60 * 1000;
@@ -299,8 +297,7 @@ export default function ChatWidget() {
                 <div className="clavardage__agent">
                   <b>Cartoonova</b>
                   <span>
-                    <i className="clavardage__pastille" aria-hidden="true" />
-                    {t("enLigne")}
+                    {t("delai")}
                   </span>
                 </div>
                 <button
@@ -331,13 +328,6 @@ export default function ChatWidget() {
                 <p className="clavardage__salut">{t("salut")}</p>
                 <p className="clavardage__accroche">{t("accroche")}</p>
                 <div className="clavardage__delai">
-                  <div className="clavardage__equipe" aria-hidden="true">
-                    {EQUIPE.map((initiale) => (
-                      <span key={initiale} className="clavardage__tete">
-                        {initiale}
-                      </span>
-                    ))}
-                  </div>
                   <span>{t("delai")}</span>
                   <Horloge />
                 </div>
