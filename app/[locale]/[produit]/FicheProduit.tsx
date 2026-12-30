@@ -271,18 +271,17 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
      de « sous l'ecran » a « au-dessus » sans jamais croiser le bouton, et
      l'observateur ne rappelle rien : la barre restait cachee. */
   useEffect(() => {
-    /* Sur ordinateur, la barre vient aussi AVANT le bouton : des que le prix a
-       quitte l'ecran par le haut et tant que le bouton n'est pas encore entre
-       par le bas. Le configurateur y fait quatre ecrans de portable ; on y
-       perdait de vue le total et l'action pendant tout le parcours. Le mobile
-       garde le comportement d'origine, qui convertit deja mieux. */
-    const bureau = matchMedia("(min-width: 861px)");
+    /* La barre vient aussi AVANT le bouton : des que le prix a quitte l'ecran
+       par le haut et tant que le bouton n'est pas encore entre par le bas. Le
+       configurateur fait quatre a cinq ecrans ; on y perdait de vue le total et
+       l'action pendant tout le parcours. Ordinateur seulement jusqu'au 30
+       decembre 2026, puis mobile aussi (8 % de clics sur « Commander »). */
     const calculer = () => {
       const cible = boutonAchat.current;
       if (!cible) return;
       const bouton = cible.getBoundingClientRect();
       const prixHaut = document.querySelector(".panneau__prix")?.getBoundingClientRect();
-      const avantLeBouton = bureau.matches && !!prixHaut && prixHaut.bottom < 0 && bouton.top > innerHeight;
+      const avantLeBouton = !!prixHaut && prixHaut.bottom < 0 && bouton.top > innerHeight;
       setBoutonHorsEcran(bouton.bottom < 0 || avantLeBouton);
     };
     let enAttente = false;

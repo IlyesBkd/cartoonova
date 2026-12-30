@@ -108,3 +108,19 @@ for(const mobile of [false,true])test(`zoom real ${mobile?'mobile tap':'desktop 
   results.sort((a,b)=>a.locale.localeCompare(b.locale));assert.equal(results.reduce((n,r)=>n+r.passed,0),350);console.log(JSON.stringify({case:'catalogue-real-close',results}));
  }finally{await browser.close();}
 });
+
+for(const mobile of [false,true])test(`buy bar shows between the price and the real button, never beside it (${mobile?'mobile':'desktop'})`,async()=>{
+ const browser=await chromium.launch({headless:true});try{const {context,page,errors}=await mount(browser,'fr',mobile);try{
+ await page.evaluate(()=>window.readyPrices());await page.waitForFunction(()=>!document.querySelector('button.ajouter').disabled);
+ const visible=attendu=>page.waitForFunction(v=>document.querySelector('.barre-achat').classList.contains('barre-achat--visible')===v,attendu);
+ const versBouton=delta=>page.evaluate(d=>{const r=document.querySelector('button.ajouter').getBoundingClientRect();scrollTo(0,scrollY+r.top+d);},delta);
+ await visible(false);
+ await page.evaluate(()=>document.getElementById('etape-support').scrollIntoView());await visible(true);
+ const total=await page.locator('.barre-achat__prix').innerText();
+ await page.locator('#etape-support button.vignette').nth(1).click();
+ await page.waitForFunction(avant=>document.querySelector('.barre-achat__prix').innerText!==avant,total);
+ await versBouton(-300);await visible(false);
+ await versBouton(200);await visible(true);
+ assert.deepEqual(errors,[]);
+ }finally{await context.close();}}finally{await browser.close();}
+});
