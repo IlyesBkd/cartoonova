@@ -104,7 +104,7 @@ export function titreSeo(brut: string): string {
 /* Titre Google d'une fiche produit. Plusieurs fiches sont en 1re page sans
    etre cliquees (Search Console, novembre 2026 : 1,9 a 6,4 % de clics) : le
    titre nu ne donnait aucune raison de cliquer. On ajoute une accroche courte
-   — « Cadeau de Noel » en saison, « Fait main » sinon — quand elle tient dans
+   — « Cadeau de Noel » en saison, « D'après ta photo » sinon (jamais « fait main » : c'est faux) — quand elle tient dans
    les 60 caracteres. Pas de prix : la politique SEO-01 n'en publie aucun dans
    le HTML servi avant hydratation (devise inconnue a ce moment-la). */
 const ACCROCHE_NOEL: Record<string, string> = {
@@ -112,9 +112,9 @@ const ACCROCHE_NOEL: Record<string, string> = {
   nl: "Kerstcadeau", es: "Regalo de Navidad", pt: "Presente de Natal", pl: "Prezent na święta",
   sv: "Julklapp", da: "Julegave",
 };
-const ACCROCHE_FAIT_MAIN: Record<string, string> = {
-  fr: "Fait main", en: "Hand-drawn", de: "Handgezeichnet", it: "Fatto a mano", nl: "Handgetekend",
-  es: "Hecho a mano", pt: "Feito à mão", pl: "Ręcznie rysowany", sv: "Handritad", da: "Håndtegnet",
+const ACCROCHE_PHOTO: Record<string, string> = {
+  fr: "D'après ta photo", en: "From your photo", de: "Nach deinem Foto", it: "Dalla tua foto", nl: "Naar jouw foto",
+  es: "A partir de tu foto", pt: "A partir da tua foto", pl: "Z Twojego zdjęcia", sv: "Utifrån ditt foto", da: "Ud fra dit foto",
 };
 
 /** Du 1er novembre au 24 decembre inclus, a l'heure de Paris. */
@@ -126,7 +126,7 @@ export function saisonNoelTitres(date: Date = new Date()): boolean {
 
 export function titreGoogleProduit(brut: string, locale: string, date: Date = new Date()): string {
   const titre = brut.replace(/\s*[|—–-]\s*Cartoonova\s*$/i, "").trim();
-  const accroche = (saisonNoelTitres(date) ? ACCROCHE_NOEL : ACCROCHE_FAIT_MAIN)[locale];
+  const accroche = (saisonNoelTitres(date) ? ACCROCHE_NOEL : ACCROCHE_PHOTO)[locale];
   if (!accroche) return titreSeo(titre);
   const avecAccroche = `${titre} · ${accroche}`;
   if (avecAccroche.length + SUFFIXE_MARQUE.length <= TITRE_MAX) return `${avecAccroche}${SUFFIXE_MARQUE}`;
