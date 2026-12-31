@@ -206,7 +206,7 @@
     "photoInvalidFormat": "Nieobsługiwany format. Wybierz plik JPG, PNG, WebP, HEIC lub HEIF.",
     "photoTooLarge": "Puste lub zbyt duże zdjęcie. Wybierz plik nie większy niż {size} MiB.",
     "photoQuota": "Osiągnięto limit wysyłania. Spróbuj jutro lub skontaktuj się z nami.",
-    "photoConnection": "Wysyłanie zostało przerwane. Sprawdź połączenie i spróbuj ponownie.",
+    "photoConnection": "Zdjęcie nie zostało wysłane. Spróbuj ponownie albo zamów teraz i wyślij je po płatności: otrzymasz link e-mailem.",
     "photoLimitReached": "Możesz dodać maksymalnie {max} zdjęć. Przy większej liczbie postaci dołącz zdjęcia grupowe.",
     "photoDismiss": "Zamknij",
     "photoRemove": "Usuń zdjęcie {n}",

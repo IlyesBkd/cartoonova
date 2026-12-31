@@ -33,6 +33,7 @@ import { CATALOGUE_EN_LIGNE } from "@/lib/catalogue";
 import { MAX_PHOTOS } from "@/lib/orderPhotos";
 import { tailleImpression } from "@/lib/supportCommande";
 import { useRetourFerme } from "@/lib/useRetourFerme";
+import { diagnosticEchecPhoto } from "@/lib/diagnosticPhoto";
 import { saisonCartesEtCalendrier, saisonDecorNoel, saisonPackNoel } from "@/lib/evenements";
 import "@/app/styles/options.css";
 
@@ -392,7 +393,7 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
             code === "format" ? "photoInvalidFormat" : code === "quota" ? "photoQuota" : "photoConnection",
           ));
           setEchecsPhoto(echecs => [...echecs, { fichier, erreur: message, relancable: !conseil && code === "network" }]);
-          trackPhotoUploadFailed(code);
+          trackPhotoUploadFailed(code, diagnosticEchecPhoto(erreur));
         }
       }
       if (reussis) trackPhotoUploaded(reussis, Date.now() - debut);

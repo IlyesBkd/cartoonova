@@ -206,7 +206,7 @@
     "photoInvalidFormat": "Bestandstype niet ondersteund. Kies een JPG-, PNG-, WebP-, HEIC- of HEIF-bestand.",
     "photoTooLarge": "Lege of te grote foto. Kies een afbeelding van maximaal {size} MiB.",
     "photoQuota": "Uploadlimiet bereikt. Probeer het morgen opnieuw of neem contact met ons op.",
-    "photoConnection": "De upload is onderbroken. Controleer je verbinding en probeer het opnieuw.",
+    "photoConnection": "Je foto is niet verzonden. Probeer het opnieuw, of bestel nu en stuur hem na de betaling: je krijgt een link per e-mail.",
     "photoLimitReached": "Je kunt maximaal {max} foto's toevoegen. Gebruik ook groepsfoto's bij meer personen of dieren.",
     "photoDismiss": "Negeren",
     "photoRemove": "Foto {n} verwijderen",

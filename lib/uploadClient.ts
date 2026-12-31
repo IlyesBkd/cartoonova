@@ -1,6 +1,7 @@
 "use client";
 import { upload } from "@vercel/blob/client";
 import { isPrivateStorageReference } from "./storageDisplay";
+import { noterEchecPhoto, type EtapePhoto } from "./diagnosticPhoto";
 
 type UploadScope = { purpose: "checkout"; product: string } | { purpose: "depot" | "poster"; token: string } | { purpose: "admin"; orderId: string };
 type Context = { context: string; prefix: string; expiresAt: number; provider?: "vps" };
@@ -56,7 +57,7 @@ export async function allegerPhoto(file: File): Promise<File> {
 
 /* Un refus du serveur, avec de quoi decider si une nouvelle tentative a un sens. */
 class EchecDepot extends Error {
-  constructor(message: string, public relancable: boolean, public code: "network" | "format" | "size" | "quota" = "network") {
+  constructor(message: string, public relancable: boolean, public code: "network" | "format" | "size" | "quota" = "network", public type = "refus", public statut: number | null = null) {
     super(message);
   }
 }
@@ -68,8 +69,8 @@ export function codeEchecPhoto(error: unknown) {
 
 function erreurDepot(status: number, relancable: boolean) {
   return status === 429
-    ? new EchecDepot(QUOTA, false, "quota")
-    : new EchecDepot("Dépôt indisponible, réessayez dans un instant.", relancable);
+    ? new EchecDepot(QUOTA, false, "quota", "http", status)
+    : new EchecDepot("Dépôt indisponible, réessayez dans un instant.", relancable, "network", "http", status);
 }
 
 async function avecDelaiDepot<T>(timeout: number, operation: (signal: AbortSignal) => Promise<T>) {
@@ -79,7 +80,7 @@ async function avecDelaiDepot<T>(timeout: number, operation: (signal: AbortSigna
   try {
     return await operation(signal);
   } catch (error) {
-    if (signal.aborted) throw new EchecDepot("Le dépôt a dépassé le délai de réponse.", true);
+    if (signal.aborted) throw new EchecDepot("Le dépôt a dépassé le délai de réponse.", true, "network", "timeout");
     throw error;
   } finally {
     clearTimeout(timer);
@@ -124,6 +125,11 @@ export function messageEchecPhoto(erreur: unknown, fichier: File | undefined, la
   return null;
 }
 
+/* Deux nouveaux essais : tout de suite, puis apres trois secondes, le temps
+   qu'un telephone retrouve le reseau. */
+const PAUSES_AVANT_ESSAI = [0, 3_000];
+type Suivi = { etape: EtapePhoto };
+
 /** Contexts stay in browser memory only; filenames never contain customer data. */
 export async function uploadImage(original: File, scope: UploadScope) {
   const type = photoType(original);
@@ -132,19 +138,35 @@ export async function uploadImage(original: File, scope: UploadScope) {
   const file = await allegerPhoto(normalisee);
   if (!file.size || file.size > LIMITE_OCTETS) throw new EchecDepot("Image limitée à 10 Mio.", false, "size");
   const key = JSON.stringify(scope);
-  const attempt = deposer(file, scope);
-  const initial = contexts.get(key);
-  try {
-    return { ...await attempt, file };
-  } catch (error) {
-    const relancable = error instanceof EchecDepot ? error.relancable : error instanceof TypeError;
-    if (!relancable) throw error;
-    if (contexts.get(key) === initial) contexts.delete(key);
-    return { ...await deposer(file, scope), file };
+  const suivi: Suivi = { etape: "session" };
+  const debut = Date.now();
+  for (let essai = 1; ; essai++) {
+    const attempt = deposer(file, scope, suivi);
+    const initial = contexts.get(key);
+    try {
+      return { ...await attempt, file };
+    } catch (error) {
+      const relancable = error instanceof EchecDepot ? error.relancable : error instanceof TypeError;
+      if (!relancable || essai > PAUSES_AVANT_ESSAI.length) {
+        noterEchecPhoto(error, {
+          upload_step: suivi.etape,
+          error_type: error instanceof EchecDepot ? error.type : error instanceof Error ? error.name : "inconnu",
+          http_status: error instanceof EchecDepot ? error.statut : null,
+          size_kb: Math.round(file.size / 1024),
+          attempts: essai,
+          duration_ms: Date.now() - debut,
+        });
+        throw error;
+      }
+      if (contexts.get(key) === initial) contexts.delete(key);
+      const pause = PAUSES_AVANT_ESSAI[essai - 1];
+      if (pause) await new Promise(resolve => setTimeout(resolve, pause));
+    }
   }
 }
 
-async function deposer(file: File, scope: UploadScope) {
+async function deposer(file: File, scope: UploadScope, suivi: Suivi) {
+  suivi.etape = "session";
   const key = JSON.stringify(scope);
   let pending = contexts.get(key);
   if (!pending || (await pending).expiresAt <= Date.now() + 120_000) {
@@ -173,9 +195,11 @@ async function deposer(file: File, scope: UploadScope) {
   const extension = EXTENSIONS[file.type];
   const pathname = `${context.prefix}${crypto.randomUUID()}.${extension}`;
   if (context.provider === "vps") {
+    suivi.etape = "preparation";
     // Fail closed: never publish to Blob as a fallback after a private failure.
     const sha256 = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", await file.arrayBuffer())))
       .map(byte => byte.toString(16).padStart(2, "0")).join("");
+    suivi.etape = "autorisation";
     const reserved = await fetchDepot("/api/upload/vps-grant", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ pathname, context: context.context, sha256, size: file.size, contentType: file.type }),
@@ -186,11 +210,13 @@ async function deposer(file: File, scope: UploadScope) {
     if (destination.protocol !== "https:" || destination.username || destination.password || destination.search || destination.hash || !grant || !isPrivateStorageReference(reference) || reference !== `vps://private/${pathname}`) {
       throw new Error("Dépôt privé invalide.");
     }
+    suivi.etape = "transfert";
     const stored = await fetchDepot(destination.href, {
       method: "PUT", headers: { Authorization: `Bearer ${grant}`, "Content-Type": file.type },
       body: file, credentials: "omit", redirect: "error", referrerPolicy: "no-referrer",
     }, 45_000);
     if (!stored.ok) throw erreurDepot(stored.status, stored.status === 403 || stored.status >= 500);
+    suivi.etape = "verification";
     const complete = () => fetchDepot("/api/upload/complete", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ reference, context: context.context }),
@@ -202,6 +228,7 @@ async function deposer(file: File, scope: UploadScope) {
     if (!completed.ok) throw erreurDepot(completed.status, completed.status === 403);
     return { url: reference };
   }
+  suivi.etape = "transfert";
   return avecDelaiDepot(45_000, abortSignal => upload(pathname, file, {
     access: "public", handleUploadUrl: "/api/upload", clientPayload: context.context, abortSignal,
   }));

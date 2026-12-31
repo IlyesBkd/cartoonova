@@ -206,7 +206,7 @@
     "photoInvalidFormat": "Unsupported format. Choose a JPG, PNG, WebP, HEIC or HEIF image.",
     "photoTooLarge": "Empty or oversized photo. Choose an image no larger than {size} MiB.",
     "photoQuota": "Upload limit reached. Try again tomorrow or contact us.",
-    "photoConnection": "The upload was interrupted. Check your connection and try again.",
+    "photoConnection": "Your photo didn't go through. Try again, or order now and send it after paying: you'll get a link by email.",
     "photoLimitReached": "You can attach up to {max} photos. For more subjects, include group photos.",
     "photoDismiss": "Dismiss",
     "photoRemove": "Remove photo {n}",

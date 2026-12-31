@@ -1,5 +1,6 @@
 "use client";
 
+import type { DiagnosticPhoto } from "@/lib/diagnosticPhoto";
 import { useCallback, useEffect, useRef } from "react";
 import { mesure } from "@/lib/analytics";
 import { MESURES } from "@/lib/evenementsMesure";
@@ -117,8 +118,8 @@ export function useProductTracking(config: ProductConfig) {
   );
 
   const trackPhotoUploadFailed = useCallback(
-    (raison: string) => {
-      mesure(MESURES.envoiPhotoEchoue, { ...base(), reason: raison, stage: "product", step: "upload" });
+    (raison: string, diagnostic: Partial<DiagnosticPhoto> = {}) => {
+      mesure(MESURES.envoiPhotoEchoue, { ...base(), reason: raison, stage: "product", step: "upload", ...diagnostic });
     },
     [base]
   );

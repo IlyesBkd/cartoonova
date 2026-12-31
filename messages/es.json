@@ -206,7 +206,7 @@
     "photoInvalidFormat": "Formato incompatible. Elige una imagen JPG, PNG, WebP, HEIC o HEIF.",
     "photoTooLarge": "Foto vacía o demasiado grande. Elige una imagen de hasta {size} MiB.",
     "photoQuota": "Has alcanzado el límite de envíos. Inténtalo mañana o contáctanos.",
-    "photoConnection": "El envío se ha interrumpido. Comprueba tu conexión y vuelve a intentarlo.",
+    "photoConnection": "Tu foto no se ha enviado. Inténtalo de nuevo, o haz el pedido ahora y envíala después del pago: recibirás un enlace por correo electrónico.",
     "photoLimitReached": "Puedes adjuntar hasta {max} fotos. Si hay más personas o animales, incluye fotos de grupo.",
     "photoDismiss": "Ignorar",
     "photoRemove": "Quitar la foto {n}",

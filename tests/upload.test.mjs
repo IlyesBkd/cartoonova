@@ -124,3 +124,29 @@ test('unsupported files never create a context and a transient completion retry 
     assert.deepEqual(completed, [uploaded.url, uploaded.url]);
   } finally { globalThis.fetch = previous; }
 });
+
+for (const pannes of [2, 9]) test(`network failures: two automatic retries, then a precise diagnostic without customer data (${pannes} failures)`, async t => {
+  const previous = globalThis.fetch, previousTimeout = globalThis.setTimeout; let puts = 0; const pauses = [];
+  t.after(() => { globalThis.fetch = previous; globalThis.setTimeout = previousTimeout; });
+  // Only the wait between two attempts is shortened; request deadlines keep their real delay.
+  globalThis.setTimeout = (f, ms, ...a) => { if (ms === 3000) { pauses.push(ms); ms = 0; } return previousTimeout(f, ms, ...a); };
+  globalThis.fetch = async (url, options) => {
+    const u = String(url);
+    if (u === '/api/upload/context') return Response.json({ context: 'c', prefix: 'orders/00000000-0000-4000-8000-000000000001/', expiresAt: Date.now() + 600000, provider: 'vps' });
+    if (u === '/api/upload/vps-grant') { const b = JSON.parse(options.body); return Response.json({ url: 'https://stockage.invalid/put', grant: 'g', reference: 'vps://private/' + b.pathname }); }
+    if (u.startsWith('https://stockage.invalid/')) { if (++puts <= pannes) throw new TypeError('Failed to fetch secret.jpg'); return new Response(null, { status: 200 }); }
+    return Response.json({ ok: true });
+  };
+  const diagnostic = load('lib/diagnosticPhoto.ts');
+  const { diagnosticEchecPhoto } = diagnostic;
+  const helper = load('lib/uploadClient.ts', { '@vercel/blob/client': { upload: async () => ({ url: 'x' }) }, './diagnosticPhoto': diagnostic });
+  const envoi = helper.uploadImage(new File([new Uint8Array(2048)], 'secret.jpg', { type: 'image/jpeg' }), { purpose: 'depot', token: 'signed' });
+  if (pannes === 2) assert.match((await envoi).url, /^vps:/);
+  else {
+    const erreur = await envoi.then(() => assert.fail('must fail'), e => e);
+    const { duration_ms, ...reste } = diagnosticEchecPhoto(erreur);
+    assert.equal(typeof duration_ms, 'number');
+    assert.deepEqual(reste, { upload_step: 'transfert', error_type: 'TypeError', http_status: null, size_kb: 2, attempts: 3 });
+  }
+  assert.equal(puts, 3); assert.deepEqual(pauses, [3000]);
+});

@@ -1,4 +1,5 @@
 "use client";
+import { diagnosticEchecPhoto } from "@/lib/diagnosticPhoto";
 import { storageDisplayUrl } from "@/lib/storageDisplay";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -101,7 +102,7 @@ export default function DepotClient({ token, orderId, lang, initialPhotos = [] }
       }
     } catch (erreur) {
       setErreur(messageEchecPhoto(erreur, fichierEnCours, lang) ?? t.error);
-      mesurerDepot(MESURES.envoiPhotoEchoue, { file_count, step: "upload", reason: codeEchecPhoto(erreur) });
+      mesurerDepot(MESURES.envoiPhotoEchoue, { file_count, step: "upload", reason: codeEchecPhoto(erreur), ...diagnosticEchecPhoto(erreur) });
     } finally {
       if (lot.length) {
         mesurerDepot(MESURES.photoEnvoyee, { file_count: lot.length, duration_ms: Date.now() - debut });

@@ -206,7 +206,7 @@
     "photoInvalidFormat": "Formatet stöds inte. Välj en JPG-, PNG-, WebP-, HEIC- eller HEIF-bild.",
     "photoTooLarge": "Fotot är tomt eller för stort. Välj en bild på högst {size} MiB.",
     "photoQuota": "Uppladdningsgränsen är nådd. Försök igen i morgon eller kontakta oss.",
-    "photoConnection": "Uppladdningen avbröts. Kontrollera din anslutning och försök igen.",
+    "photoConnection": "Ditt foto skickades inte. Försök igen, eller beställ nu och skicka det efter betalningen: du får en länk via e-post.",
     "photoLimitReached": "Du kan bifoga upp till {max} foton. Använd även gruppbilder om fler personer eller djur ska vara med.",
     "photoDismiss": "Stäng",
     "photoRemove": "Ta bort foto {n}",
