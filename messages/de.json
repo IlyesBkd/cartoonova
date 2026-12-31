@@ -345,7 +345,7 @@
     "optExpressRecap": "Express 24 Std.",
     "shippingLine": "inkl. Versand: {montant}",
     "optSaisonTitre": "Für die Feiertage",
-    "optPlus": "+ {n} weitere Extras",
+    "optPlus": "+ {n, plural, one {# weiteres Extra} other {# weitere Extras}}",
     "optCarteVoeux": "Grußkarte zum Ausdrucken",
     "optCarteVoeuxSub": "Dein Porträt als Karte „Frohe Weihnachten und ein gutes neues Jahr“, A5-PDF per E-Mail",
     "optCalendrier": "Kalender 2027 zum Ausdrucken",

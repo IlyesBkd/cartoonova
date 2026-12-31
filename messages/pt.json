@@ -345,7 +345,7 @@
     "optExpressRecap": "Expresso 24 h",
     "shippingLine": "envio incluído: {montant}",
     "optSaisonTitre": "Para as festas",
-    "optPlus": "+ {n} outras opções",
+    "optPlus": "+ {n, plural, one {# outra opção} other {# outras opções}}",
     "optCarteVoeux": "Cartão de boas festas para imprimir",
     "optCarteVoeuxSub": "O teu retrato num cartão «Feliz Natal e um feliz ano novo», PDF A5 enviado por e-mail",
     "optCalendrier": "Calendário 2027 para imprimir",

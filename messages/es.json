@@ -345,7 +345,7 @@
     "optExpressRecap": "Exprés 24 h",
     "shippingLine": "envío incluido: {montant}",
     "optSaisonTitre": "Para las fiestas",
-    "optPlus": "+ {n} opciones más",
+    "optPlus": "+ {n, plural, one {# opción más} other {# opciones más}}",
     "optCarteVoeux": "Tarjeta de felicitación para imprimir",
     "optCarteVoeuxSub": "Tu retrato en una tarjeta «Feliz Navidad y próspero año nuevo», PDF A5 enviado por e-mail",
     "optCalendrier": "Calendario 2027 para imprimir",

@@ -345,7 +345,7 @@
     "optExpressRecap": "Express 24 h",
     "shippingLine": "spedizione inclusa: {montant}",
     "optSaisonTitre": "Per le feste",
-    "optPlus": "+ altre {n} opzioni",
+    "optPlus": "+ {n, plural, one {un’altra opzione} other {altre # opzioni}}",
     "optCarteVoeux": "Biglietto di auguri da stampare",
     "optCarteVoeuxSub": "Il tuo ritratto su un biglietto «Buon Natale e felice anno nuovo», PDF A5 inviato via e-mail",
     "optCalendrier": "Calendario 2027 da stampare",

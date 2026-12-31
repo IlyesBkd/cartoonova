@@ -433,10 +433,23 @@ export function evenementAffiche(
 }
 
 /**
+ * Pack Noel et carte de voeux (« Joyeux Noel ») sur la fiche : du 1er octobre au
+ * 25 decembre inclus, a l'heure de Paris. Ensuite, le calendrier reste seul.
+ */
+export function saisonPackNoel(date: Date = new Date()): boolean {
+  const [mois, jour] = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Paris", month: "numeric", day: "numeric" })
+    .format(date).split("/").map(Number);
+  return mois === 10 || mois === 11 || (mois === 12 && jour <= 25);
+}
+
+/**
  * Saison de la carte de voeux et du calendrier (options F-6/F-7) : du
  * 1er octobre au 31 janvier inclus, a l'heure de Paris. Le mois est lu dans
  * le fuseau de Paris plutot que dans celui du navigateur : un client a
  * Montreal ou a Sydney voit la meme fenetre que la boutique.
+ *
+ * C'est aussi la fenetre du serveur, pour la carte comme pour le calendrier : une
+ * commande commencee avant la fin du pack doit pouvoir se terminer.
  */
 export function saisonCartesEtCalendrier(date: Date = new Date()): boolean {
   const mois = Number(

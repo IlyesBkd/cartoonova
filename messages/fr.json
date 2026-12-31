@@ -345,7 +345,7 @@
     "optExpressRecap": "Express 24 h",
     "shippingLine": "dont livraison : {montant}",
     "optSaisonTitre": "Pour les fêtes",
-    "optPlus": "+ {n} autres options",
+    "optPlus": "+ {n, plural, one {# autre option} other {# autres options}}",
     "optCarteVoeux": "Carte de vœux à imprimer",
     "optCarteVoeuxSub": "Ton portrait en carte « Joyeux Noël et bonne année », PDF A5 envoyé par e-mail",
     "optCalendrier": "Calendrier 2027 à imprimer",

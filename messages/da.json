@@ -345,7 +345,7 @@
     "optExpressRecap": "Ekspres 24 t",
     "shippingLine": "heraf levering: {montant}",
     "optSaisonTitre": "Til højtiden",
-    "optPlus": "+ {n} flere tilvalg",
+    "optPlus": "+ {n, plural, one {# tilvalg mere} other {# flere tilvalg}}",
     "optCarteVoeux": "Julekort til udskrift",
     "optCarteVoeuxSub": "Dit portræt som kort med „Glædelig jul og godt nytår“, A5-PDF sendt på e-mail",
     "optCalendrier": "Kalender 2027 til udskrift",

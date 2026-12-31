@@ -37,9 +37,9 @@ const bundle = await build({absWorkingDir:root,bundle:true,write:false,platform:
  }}]});
 const css=(await postcss([tailwind()]).process(await readFile(path.join(root,'app/globals.css'),'utf8'),{from:path.join(root,'app/globals.css')})).css;
 const grid={base:4.99,fullbodyExtra:5,extraPerson:5,extraAnimal:5,digital:0,canvas:39,poster:59,posterSimple:19,banner:3,extraDecor:5,express:7,carteVoeux:4,calendrier:9,shipping:4.9};
-async function mount(browser,locale='fr',mobile=false){
+async function mount(browser,locale='fr',mobile=false,date=null){
  const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:900},isMobile:mobile,hasTouch:mobile});
- const page=await context.newPage();page.setDefaultTimeout(1800);const errors=[],external=[];
+ const page=await context.newPage();page.setDefaultTimeout(1800);if(date)await page.clock.setFixedTime(new Date(date));const errors=[],external=[];
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',route=>{const u=new URL(route.request().url());if(u.origin!=='https://product.invalid'){external.push(u.origin);return route.abort();}if(u.pathname==='/')return route.fulfill({contentType:'text/html',body:'<meta name="viewport" content="width=device-width, initial-scale=1"><div id="root"></div>'});if(u.pathname.endsWith('.svg'))return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000"><rect width="1000" height="1000" fill="#ffe89c"/></svg>'});return route.fulfill({status:404,body:''});});
  await page.goto('https://product.invalid/');await page.addStyleTag({content:css});
@@ -121,6 +121,23 @@ for(const mobile of [false,true])test(`buy bar shows between the price and the r
  await page.waitForFunction(avant=>document.querySelector('.barre-achat__prix').innerText!==avant,total);
  await versBouton(-300);await visible(false);
  await versBouton(200);await visible(true);
+ assert.deepEqual(errors,[]);
+ }finally{await context.close();}}finally{await browser.close();}
+});
+
+for(const [jour,pack,calendrier] of [['2026-12-25T12:00:00Z',1,0],['2026-12-26T12:00:00Z',0,1],['2027-01-31T12:00:00Z',0,1],['2027-02-01T12:00:00Z',0,0]])test(`Christmas pack stops after 25 December, calendar alone until 31 January (${jour.slice(0,10)})`,async()=>{
+ const browser=await chromium.launch({headless:true});try{const {context,page,messages,errors}=await mount(browser,'fr',false,jour);try{
+ await page.evaluate(()=>window.readyPrices());await page.waitForFunction(()=>!document.querySelector('button.ajouter').disabled);
+ const option=cle=>page.locator('label.option-payante').filter({hasText:messages.product[cle]});
+ assert.equal(await option('optPackNoel').count(),pack);
+ const plus=page.locator('.options-plus__bascule'),lignes=await page.locator('.options-plus label.option-payante').count();
+ assert.equal(await plus.innerText(),`+ ${lignes} ${lignes>1?'autres options':'autre option'}`,'the button announces the real number of options');
+ await plus.click();
+ assert.equal(await option('optCalendrier').count(),calendrier);
+ if(calendrier){
+  const total=await page.locator('.panneau__prix').innerText();await option('optCalendrier').locator('input').check();
+  await page.waitForFunction(avant=>document.querySelector('.panneau__prix').innerText!==avant,total);
+ }
  assert.deepEqual(errors,[]);
  }finally{await context.close();}}finally{await browser.close();}
 });

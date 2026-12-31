@@ -345,7 +345,7 @@
     "optExpressRecap": "Express 24 uur",
     "shippingLine": "incl. verzending: {montant}",
     "optSaisonTitre": "Voor de feestdagen",
-    "optPlus": "+ {n} extra opties",
+    "optPlus": "+ {n, plural, one {# extra optie} other {# extra opties}}",
     "optCarteVoeux": "Wenskaart om te printen",
     "optCarteVoeuxSub": "Je portret als kaart „Vrolijk kerstfeest en een gelukkig nieuwjaar”, A5-pdf per e-mail",
     "optCalendrier": "Kalender 2027 om te printen",

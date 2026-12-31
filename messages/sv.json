@@ -345,7 +345,7 @@
     "optExpressRecap": "Express 24 h",
     "shippingLine": "varav frakt: {montant}",
     "optSaisonTitre": "Till högtiderna",
-    "optPlus": "+ {n} fler tillval",
+    "optPlus": "+ {n, plural, one {# tillval till} other {# fler tillval}}",
     "optCarteVoeux": "Julkort att skriva ut",
     "optCarteVoeuxSub": "Ditt porträtt som kort med ”God jul och gott nytt år”, A5-PDF via e-post",
     "optCalendrier": "Kalender 2027 att skriva ut",
