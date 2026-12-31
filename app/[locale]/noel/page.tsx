@@ -143,7 +143,7 @@ export default async function NoelPage({ params }: { params: Promise<{ locale: s
               return (
                 <Link key={p.slug} className="carte" href={`/${locale}/cadeau/${buildGiftSlug(locale, p.slug, "noel")}`}>
                   {visuel ? (
-                    <Image className="carte__image" src={visuel} alt={p.translations[locale].title} width={800} height={800} sizes="(max-width: 520px) 92vw, 24vw" />
+                    <Image className="carte__image" src={visuel} alt={p.translations[locale].title} width={800} height={800} sizes="(max-width: 1000px) 46vw, 24vw" />
                   ) : (
                     <div className="carte__image substitut">
                       <span>{p.translations[locale].title}</span>

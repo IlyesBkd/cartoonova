@@ -50,6 +50,10 @@ export const LIBELLES_COURTS: Record<string, Record<Categorie, string>> = {
   da: { cartoon: "Tegnefilm", manga: "Manga", comics: "Superhelte", cinema: "Film & serier" },
 };
 
+/* Deux cartes par ligne jusqu'a 1000 px, meme sur telephone : annoncer 92vw y
+   faisait telecharger des images de 1200 px pour 165 affiches. */
+const TAILLES_CARTE = "(max-width: 1000px) 46vw, 24vw";
+
 export default function Catalogue({
   produits,
   nomsCategorie,
@@ -157,7 +161,7 @@ export default function Catalogue({
      Le catalogue compte trente-six fiches : sans cette mesure, rien ne dit
      lesquelles portent le trafic, ni quels termes de recherche interne ne
      trouvent rien — c'est-a-dire quels univers manquent au catalogue. */
-  const carte = (p: CarteCatalogue) => (
+  const carteStyle = (p: CarteCatalogue, prioritaire: boolean) => (
     <Link
       className="carte"
       href={lien(`/${p.slug}`)}
@@ -187,7 +191,9 @@ export default function Catalogue({
               alt={p.univers}
               width={800}
               height={800}
-              sizes="(max-width: 520px) 92vw, (max-width: 1000px) 46vw, 24vw"
+              sizes={TAILLES_CARTE}
+              loading={prioritaire ? "eager" : "lazy"}
+              fetchPriority={prioritaire ? "high" : undefined}
             />
             {p.visuels[1] && (
               <Image
@@ -197,7 +203,7 @@ export default function Catalogue({
                 aria-hidden="true"
                 width={800}
                 height={800}
-                sizes="(max-width: 520px) 92vw, (max-width: 1000px) 46vw, 24vw"
+                sizes={TAILLES_CARTE}
               />
             )}
           </>
@@ -218,6 +224,7 @@ export default function Catalogue({
       </div>
     </Link>
   );
+  const carte = (p: CarteCatalogue) => carteStyle(p, false);
 
   return (
     <>
@@ -343,7 +350,7 @@ export default function Catalogue({
               {filtre === "tous" && populaires.length > 0 && (
                 <div className="catalogue-groupe catalogue-groupe--populaires">
                   <h3>{t("catalogueSelection")}</h3>
-                  <div className="styles-grille">{populaires.slice(0, PAR_DEFAUT).map(carte)}</div>
+                  <div className="styles-grille">{populaires.slice(0, PAR_DEFAUT).map((p, i) => carteStyle(p, i < 2))}</div>
                 </div>
               )}
               {categoriesAffichees.map((c, i) => {

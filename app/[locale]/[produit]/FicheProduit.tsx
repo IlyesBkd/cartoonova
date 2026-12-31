@@ -1513,7 +1513,7 @@ export default function FicheProduit({ donnees, prixInitial = null, produitStruc
                         alt={s.univers}
                         width={800}
                         height={800}
-                        sizes="(max-width: 520px) 92vw, 24vw"
+                        sizes="(max-width: 1000px) 46vw, 24vw"
                       />
                     ) : (
                       <div className="carte__image substitut">

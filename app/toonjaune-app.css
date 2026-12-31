@@ -471,6 +471,8 @@
   transition: opacity .32s ease;
 }
 .carte:hover .carte__image--survol { opacity: 1; }
+/* Sans souris, ce second visuel ne se voit jamais : masque, il n'est pas telecharge. */
+@media (hover: none) { .carte__visuel .carte__image--survol { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   .carte__image--survol { transition: none; }
   .carte:hover .carte__image--survol { opacity: 0; }
