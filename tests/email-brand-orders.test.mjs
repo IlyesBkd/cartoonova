@@ -6,7 +6,7 @@ import path from 'node:path';
 import ts from 'typescript';
 
 const root = path.resolve(import.meta.dirname, '..');
-const routes = ['confirm-poster', 'review-request', 'expedition', 'send-poster-confirmation', 'extras'];
+const routes = ['confirm-poster', 'expedition', 'send-poster-confirmation', 'extras'];
 const allowed = new Set(['lib/emailShippingGroup.ts', 'lib/email-i18n.ts', 'lib/deliveryCopy.ts', 'lib/i18n/serveur.ts', 'lib/emailTemplate.ts']);
 function load(relative, mocks = {}, cache = new Map()) {
   const file = path.resolve(root, relative);
@@ -54,10 +54,8 @@ for (const lang of copy.LANGS) for (const route of routes) test(`${route}/${lang
     '@/lib/site': { SITE_URL: 'https://cartoonova.example.test' },
     '@/lib/storage': { storageEmailUrl: ref => ref, uploadVpsServerObject: async () => assert.fail('No upload on artifact replay') },
     '@/lib/envoiEmail': { envoyerEmail: async (...args) => { sent.push(args); return { data: { id: 'email-local' } }; } },
-    '@/lib/db': { getOrderById: async () => order, getOrderByConfirmationToken: async () => order, recordPosterConfirmationResponse: async () => ({ order, changed: true }), setPosterConfirmationToken: async (...args) => { effects.push(['token', ...args]); return true; }, recordPosterConfirmationMessage: async (...args) => { effects.push(['poster', ...args]); return true; }, setOrderLastOutboundMessageId: async (...args) => effects.push(['outbound', ...args]), markReviewRequestSent: async (...args) => effects.push(['review', ...args]) },
-    '@/lib/recompenseAvis': { recompenseAvisFormatee: () => '10 €' },
+    '@/lib/db': { getOrderById: async () => order, getOrderByConfirmationToken: async () => order, recordPosterConfirmationResponse: async () => ({ order, changed: true }), setPosterConfirmationToken: async (...args) => { effects.push(['token', ...args]); return true; }, recordPosterConfirmationMessage: async (...args) => { effects.push(['poster', ...args]); return true; }, setOrderLastOutboundMessageId: async (...args) => effects.push(['outbound', ...args]) },
     '@/lib/emailToken': { orderTrackingToken: id => `signed-${id}` },
-    '@/lib/reviewsDb': { avisExistePourCommande: async () => false },
     '@/lib/finalImage': { FinalImageError, downloadFinalImage: async () => ({ bytes: Buffer.from('local image'), contentType: 'image/png' }) },
     '@/lib/orderShippingGroup': {parseShippingGroup:()=>assert.fail('Legacy fixture must not take the group path'),notifyShippingGroup:()=>assert.fail('Legacy fixture must not take the group path')},
     '@/lib/orderDeliveryShipping': { ShippingError, patchShipping: async () => {}, notifyShipping: async (id, data, send) => { effects.push(['shipping', id, data]); await send(order); return order; } },
@@ -91,7 +89,7 @@ for (const lang of copy.LANGS) for (const route of routes) test(`${route}/${lang
     assert.deepEqual(email.to, [order.customer_email]);
     assert.equal(email.from, mocks['@/lib/expediteur'].EXPEDITEUR);
     assert.equal(email.replyTo, mocks['@/lib/expediteur'].SUPPORT_EMAIL);
-    const t = route === 'confirm-poster' ? revisions[lang] : route === 'extras' ? copy.optionsCommande[lang] : copy[{ 'review-request': 'reviewRequestEmail', expedition: 'shippingEmail', 'send-poster-confirmation': 'posterConfirmationEmail' }[route]][lang];
+    const t = route === 'confirm-poster' ? revisions[lang] : route === 'extras' ? copy.optionsCommande[lang] : copy[{ expedition: 'shippingEmail', 'send-poster-confirmation': 'posterConfirmationEmail' }[route]][lang];
     assert.equal(email.subject, route === 'confirm-poster' ? t.subject(order.id.slice(0, 8)) : route === 'extras' ? t.extrasSujet : t.subject);
     assert.match(email.html, /<!doctype html>/i);
     assert.match(email.html, new RegExp(`<html[^>]*lang="${lang}"`));
@@ -106,10 +104,6 @@ for (const lang of copy.LANGS) for (const route of routes) test(`${route}/${lang
       assert.match(email.html, /&lt;script&gt;attack&lt;\/script&gt;<br\s*\/?>second line/);
       assert.ok(email.html.includes(escape(order.poster_confirmation_photos[0])));
       assert.deepEqual(effects.find(e => e[0] === 'outbound'), ['outbound', order.id, 'email-local']);
-    }
-    if (route === 'review-request') {
-      assert.ok(email.html.includes(`/${lang}/avis/nouveau?c=signed-${order.id}`));
-      assert.deepEqual(effects.find(e => e[0] === 'review'), ['review', order.id]);
     }
     if (route === 'expedition') {
       assert.ok(email.html.includes('&lt;svg onload=attack&gt;'));

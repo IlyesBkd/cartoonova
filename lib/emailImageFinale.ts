@@ -1,5 +1,5 @@
 import { getOrderById, setOrderLastOutboundMessageId, programmerEnvoiImageFinale } from "./db";
-import { finalImageEmail, retouchedImageEmail, avisLiens, bonusLiens, langueCommande } from "./email-i18n";
+import { finalImageEmail, retouchedImageEmail, bonusLiens, langueCommande } from "./email-i18n";
 import { orderTrackingToken } from "./emailToken";
 import { SITE_URL } from "./site";
 import { EXPEDITEUR, SUPPORT_EMAIL } from "./expediteur";
@@ -146,9 +146,7 @@ export async function envoyerImageFinale(
         ${emailParagraph(t.question)}
         ${emailButton(secondLink ? `${t.download} · 1/2 HD` : t.download, imageEmailUrl)}
         ${secondLink ? emailImage(secondLink, "Cartoonova 2/2") + emailButton(`${t.download} · 2/2 HD`, secondLink) : ""}
-        ${!tiers && !retouche ? emailButton(`🎁 ${bonusLiens[lang].email}`, lienBonus)
-          + emailParagraph(avisLiens[lang].texte)
-          + emailButton(`${avisLiens[lang].bouton} →`, `${SITE_URL}/${lang}/avis/nouveau?c=${token}`) : ""}
+        ${!tiers && !retouche ? emailButton(`🎁 ${bonusLiens[lang].email}`, lienBonus) : ""}
         ${blocPoster}
         ${emailNotice(t.feedback)}
         ${parrainage ? emailNotice(tp.titre)

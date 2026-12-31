@@ -17,7 +17,7 @@ process.env.BLOB_READ_WRITE_TOKEN='vercel_blob_rw_synthetic_localonly';
 process.env.NEWSLETTER_SECRET='synthetic-client-flow-secret';
 process.env.VERCEL='1';
 globalThis.fetch=async()=>{throw new Error('External transport forbidden');};
-let db,started,database,photosRoute,posterRoute,signed,reviewsRoute;
+let db,started,database,photosRoute,posterRoute,signed;
 let effects=0, emails=[];
 const request=body=>new Request('http://localhost/api/local',{method:'POST',headers:{'content-type':'application/json','x-forwarded-for':'192.0.2.'+(++request.n)},body:JSON.stringify(body)});request.n=0;
 before(async()=>{
@@ -32,7 +32,7 @@ before(async()=>{
  const migrationConnection=await db.reserve();
  try{await migrationConnection.unsafe(readFileSync(new URL('../migrations/20261028_order_photo_timestamps.sql',import.meta.url),'utf8'));}finally{migrationConnection.release();}
  await db`CREATE TABLE retouches(id serial PRIMARY KEY,order_id uuid REFERENCES orders(id),note text,photos jsonb,demandee_le timestamptz DEFAULT now())`;
- await db`CREATE TABLE reviews(id serial PRIMARY KEY, order_id text UNIQUE,auteur text,locale text,note int,texte text,verifie boolean,statut text,modere_le timestamptz,cree_le timestamptz DEFAULT now())`;
+
  const migrationConn=await db.reserve();try{for(const file of ['20261204_retouch_telegram.sql','20261204_retouch_telegram_printer.sql'])await migrationConn.unsafe(readFileSync(new URL(`../migrations/${file}`,import.meta.url),'utf8'));}finally{migrationConn.release();}
  const client=new Proxy(db,{get:(target,key)=>key==='end'?async()=>{}:Reflect.get(target,key)});
  database=load('lib/db.ts',{'postgres':()=>client});
@@ -40,10 +40,9 @@ before(async()=>{
  const deps={'@/lib/db':database,'@/lib/photoOwnership':load('lib/photoOwnership.ts',{'@/lib/db':database}),'@/lib/analyticsServeur':{mesureServeur:async()=>{effects++;}},'@/lib/discord':{alerteDiscord:async()=>{effects++;},COULEUR_SOLEIL:0},'@/lib/alerteServeur':{signalerPanne:async()=>{}},'@/lib/retouches':load('lib/retouches.ts',{'./db':database}),'@/lib/envoiEmail':{envoyerEmail:async m=>{emails.push(m);return {data:{id:'synthetic'}};}}};
  photosRoute=load('app/api/orders/photos/route.ts',deps);
  posterRoute=load('app/api/orders/confirm-poster/route.ts',deps);
- reviewsRoute=load('app/api/reviews/route.ts',{'@/lib/db':database,'@/lib/reviewsDb':load('lib/reviewsDb.ts',{'./db':database}),'@/lib/recompenseAvis':{recompenserAvis:async()=>{effects++;}},'next/cache':{revalidateTag:()=>{effects++;}}});
 });
 after(async()=>{try{if(db)await db.end({timeout:2});}finally{if(started)pg('pg_ctl',['-D',path.join(runtime,'pg'),'-m','fast','-w','stop']);rmSync(runtime,{recursive:true,force:true});}});
-beforeEach(async()=>{await db`DELETE FROM retouches`;await db`DELETE FROM reviews`;await db`DELETE FROM orders`;await db`INSERT INTO orders(id) VALUES (${id})`;effects=0;emails=[];});
+beforeEach(async()=>{await db`DELETE FROM retouches`;await db`DELETE FROM orders`;await db`INSERT INTO orders(id) VALUES (${id})`;effects=0;emails=[];});
 const photo=n=>`${origin}/orders/legacy-${n}.jpg`;
 async function attach(urls){await db`UPDATE orders SET photo_urls=${JSON.stringify(urls)}::text::jsonb WHERE id=${id}`;}
 async function preview(){await db`UPDATE orders SET final_image_url=${origin+'/final/fixture.png'},poster_confirmation_token='preview',poster_confirmation_message_id='provider',poster_confirmation_sent_at=now(),poster_confirmation_image_url=${origin+'/final/fixture.png'},poster_confirmation_email=customer_email WHERE id=${id}`;}
@@ -77,22 +76,6 @@ test('FLOW05 preview response rejects unpaid or closed phases even with a curren
   assert.equal(r.status,409,field);
   assert.equal((await db`SELECT count(*)::int n FROM retouches`)[0].n,0);assert.equal(emails.length,0);
  }
-});
-
-test('FLOW05 verified reviews require a paid delivered order; absent token still allows moderation',async()=>{
- const send=jeton=>reviewsRoute.POST(request({jeton,auteur:'Synthetic',note:4,texte:'Une expérience synthétique pour vérifier le parcours.',locale:'fr'}));
- assert.equal((await send(signed)).status,409);
- assert.equal((await db`SELECT count(*)::int n FROM reviews`)[0].n,0);assert.equal(effects,0);
- await db`UPDATE orders SET final_image_sent_at=now(),paid_at=NULL WHERE id=${id}`;
- assert.equal((await send(signed)).status,409);
- await db`UPDATE orders SET paid_at=now() WHERE id=${id}`;
- assert.equal((await send(signed)).status,200);
- assert.deepEqual((await db`SELECT verifie,statut FROM reviews`)[0],{verifie:true,statut:'publie'});
- assert.equal((await send(signed)).status,200);
- assert.equal((await db`SELECT count(*)::int n FROM reviews`)[0].n,1);
- assert.equal((await send('forged')).status,403);
- assert.equal((await send('')).status,200);
- assert.equal((await db`SELECT statut FROM reviews WHERE order_id IS NULL`)[0].statut,'en_attente');
 });
 
 test('FLOW09 rejects over-limit and non-string notes before any write or email',async()=>{
@@ -150,7 +133,6 @@ test('FLOW07 concurrent additions cannot exceed eight; foreign ownership cannot 
 test('FLOW05 existing signature cannot operate on absent order; paid free admin labels remain eligible',async()=>{
  await db`DELETE FROM orders WHERE id=${id}`;
  assert.equal((await photosRoute.POST(request({token:signed,photoUrls:[photo(1)]}))).status,404);
- assert.equal((await reviewsRoute.POST(request({jeton:signed,auteur:'Synthetic',note:5,texte:'Synthetic valid review text'}))).status,404);
  await db`INSERT INTO orders(id,status) VALUES(${id},'PENDING')`;const url=await reserved();
  assert.equal((await photosRoute.POST(request({token:signed,photoUrls:[url]}))).status,200);
  for(const field of ['poster_confirmation_sent_at','final_image_sent_at','expedie_le']){
@@ -169,29 +151,22 @@ test('FLOW05 concurrent identical preview submissions persist one history event 
  assert.equal((await posterRoute.POST(request({...body,action:'confirm',note:undefined,previousRespondedAt:current}))).status,200);
  assert.equal((await db`SELECT poster_confirmation_status FROM orders WHERE id=${id}`)[0].poster_confirmation_status,'confirmed');
 });
-test('FLOW05 concurrent verified review retries publish and reward only once',async()=>{
- await db`UPDATE orders SET expedie_le=now() WHERE id=${id}`;
- const body={jeton:signed,auteur:'Synthetic',note:5,texte:'Synthetic valid review text'};
- const results=await Promise.all([reviewsRoute.POST(request(body)),reviewsRoute.POST(request(body))]);assert.deepEqual(results.map(r=>r.status),[200,200]);
- assert.equal((await db`SELECT count(*)::int n FROM reviews`)[0].n,1);assert.equal(effects,2,'one reward plus one invalidation');
-});
-
 test('FLOW05 queued actions recheck payment under the SQL row lock before persisting',async()=>{
- for(const action of ['depot','preview','review']){
+ for(const action of ['depot','preview']){
   await db`UPDATE orders SET paid_at=now(),poster_confirmation_sent_at=NULL,final_image_sent_at=NULL,expedie_le=NULL WHERE id=${id}`;
-  if(action==='preview')await preview();if(action==='review')await db`UPDATE orders SET expedie_le=now() WHERE id=${id}`;
+  if(action==='preview')await preview();
   const url=await reserved();let unlock,locked;
   const held=new Promise(r=>locked=r),release=new Promise(r=>unlock=r);
   const transaction=db.begin(async tx=>{await tx`UPDATE orders SET paid_at=NULL WHERE id=${id}`;locked();await release;});
   await held;const before=effects;
-  const running=action==='depot'?photosRoute.POST(request({token:signed,photoUrls:[url]})):action==='preview'?posterRoute.POST(request({token:'preview',action:'changes',note:'Queued synthetic request'})):reviewsRoute.POST(request({jeton:signed,auteur:'Synthetic',note:5,texte:'Queued synthetic review text'}));
+  const running=action==='depot'?photosRoute.POST(request({token:signed,photoUrls:[url]})):posterRoute.POST(request({token:'preview',action:'changes',note:'Queued synthetic request'}));
   try{
    let waiting=false;for(let n=0;n<100;n++){waiting=(await db`SELECT count(*)::int n FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock'`)[0].n>0;if(waiting)break;await new Promise(r=>setTimeout(r,10));}
    assert.ok(waiting,action+' reached locked persistence');
   }finally{unlock();await transaction;}
   assert.equal((await running).status,409,action);assert.equal(effects,before);assert.equal(emails.length,0);
  }
- assert.equal((await db`SELECT count(*)::int n FROM reviews`)[0].n,0);assert.equal((await db`SELECT count(*)::int n FROM retouches`)[0].n,0);
+assert.equal((await db`SELECT count(*)::int n FROM retouches`)[0].n,0);
 });
 
 test('FLOW05 preview requires a current sent invitation and refuses unbound old versions',async()=>{

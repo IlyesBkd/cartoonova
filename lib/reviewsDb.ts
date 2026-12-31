@@ -1,7 +1,4 @@
-import { TELEGRAM_ACTIF } from "./telegram";
-import { runtimeSchemaBootstrapEnabled, sql, withFreshDatabaseClient, type DbOrder } from "./db";
-import { canReviewOrder } from "./clientOrderPolicy";
-import { ClientActionError } from "./clientActionError";
+import { runtimeSchemaBootstrapEnabled, sql } from "./db";
 
 /**
  * Avis clients.
@@ -12,9 +9,9 @@ import { ClientActionError } from "./clientActionError";
  * n'emettait volontairement aucun balisage `Review` — baliser des temoignages
  * invérifiables expose a une action manuelle de Google.
  *
- * Un avis passe ici par un lien signe envoye au client dix jours apres la
- * livraison. Le jeton porte l'identifiant de commande : sa validite prouve
- * l'achat, et c'est ce qui autorise la publication sans relecture.
+ * Le site ne recueille plus d'avis depuis le 31/12/2026 : formulaire retire,
+ * les clients sont invites sur Trustpilot. Restent la lecture et la moderation
+ * des avis deja recus.
  */
 
 export type StatutAvis = "publie" | "en_attente" | "rejete";
@@ -75,69 +72,6 @@ function versAvis(row: Record<string, unknown>): Avis {
     statut: row.statut as StatutAvis,
     creeLe: new Date(row.cree_le as string).toISOString(),
   };
-}
-
-export interface DepotAvis {
-  orderId: string | null;
-  auteur: string;
-  locale: string;
-  note: number;
-  texte: string;
-  verifie: boolean;
-}
-
-/**
- * Enregistre un avis.
- *
- * Un avis verifie est publie tel quel, quelle que soit la note. Ne publier
- * automatiquement que les bonnes notes et retenir les autres en moderation
- * produirait une moyenne fausse — c'est exactement ce que Google qualifie de
- * manipulation d'avis. Les notes basses declenchent une alerte (voir la route),
- * pas une retenue.
- *
- * Un avis non verifie reste en attente : sans jeton, rien ne distingue un
- * client d'un robot.
- */
-export async function deposerAvis(depot: DepotAvis): Promise<{ id: number; statut: StatutAvis } | null> {
-  await assurerSchema();
-  const statut: StatutAvis = depot.verifie ? "publie" : "en_attente";
-
-  return withFreshDatabaseClient(db => db.begin(async tx => {
-  if (depot.orderId) {
-    const [order] = await tx`SELECT * FROM orders WHERE id=${depot.orderId}::uuid FOR UPDATE`;
-    if (!order) throw new ClientActionError(404, "commande_introuvable");
-    if (!canReviewOrder(order as unknown as DbOrder)) throw new ClientActionError(409, "avis_indisponible");
-  }
-  const rows = await tx`
-    INSERT INTO reviews (order_id, auteur, locale, note, texte, verifie, statut, modere_le)
-    VALUES (
-      ${depot.orderId},
-      ${depot.auteur},
-      ${depot.locale},
-      ${depot.note},
-      ${depot.texte},
-      ${depot.verifie},
-      ${statut},
-      ${depot.verifie ? new Date().toISOString() : null}
-    )
-    ON CONFLICT DO NOTHING
-    RETURNING id, statut
-  `;
-
-  const row = (rows as unknown as { id: number; statut: StatutAvis }[])[0];
-  if(row && (depot.note<=3 || row.statut==='en_attente') && TELEGRAM_ACTIF && process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX==='1') {
-    const label=depot.note<=3 ? '⭐ Avis a traiter':'⭐ Avis en attente de moderation';
-    await (await import('./siteTelegramIntent')).insertIntent(tx,`review:${row.id}`,{method:'sendMessage',topic:28206,text:depot.orderId ? `${label} · #${depot.orderId.slice(0,8)}`:label});
-  }
-  return row ? { id: row.id, statut: row.statut } : null;
-  }));
-}
-
-/** Un client ne doit pas pouvoir deposer deux fois depuis le meme lien. */
-export async function avisExistePourCommande(orderId: string): Promise<boolean> {
-  await assurerSchema();
-  const rows = await sql`SELECT 1 FROM reviews WHERE order_id = ${orderId} LIMIT 1`;
-  return rows.length > 0;
 }
 
 export async function avisPublies(limite = 60): Promise<Avis[]> {

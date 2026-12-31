@@ -27,7 +27,6 @@ const lifecycleReplacements={
  '@/lib/leadsCaisse':{getLeadsARelancer:async()=>[],marquerLeadRelance:async()=>{}},
  '@/lib/welcomeSequence':{WELCOME_DELAYS_DAYS:{2:1,3:2}},
  '@/lib/emailImageFinale':{},
- '@/lib/recompenseAvis':{},
  '@/lib/finaliserCommande':{finaliserCommande:()=>{assert.fail('lifecycle retry must not need an order callback');}},
 };
 function load(file) {

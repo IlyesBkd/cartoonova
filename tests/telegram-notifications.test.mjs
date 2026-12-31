@@ -71,20 +71,6 @@ test('poster response mirrors the reference, even with Discord disabled', async 
   assert.equal(calls.length, 1);
 });
 
-test('review retains the existing Discord description but mirrors no author or review text', async () => {
-  const route = load('app/api/reviews/route.ts', {
-    '@/lib/discord': { alerteDiscord },
-    '@/lib/rateLimit': {cleDepuisRequete: () => 'fixture'}, '@/lib/db': {}, '@/lib/recompenseAvis': {},
-    '@/lib/reviewsDb': {deposerAvis: async () => ({statut:'en_attente'})}, '@/lib/adminAuth': {},
-  });
-  const texte = 'This private review is for testing.';
-  const result = await route.POST(post({auteur:'Private Name', texte, note:2}));
-  assert.equal((await result.json()).ok, true);
-  const embed = calls.find(c => c.url === discord).body.embeds[0];
-  assert.equal(embed.description, `Note : 2/5 (non verifie)\nAuteur : Private Name\n${texte}`);
-  mirror('⭐ Avis a traiter');
-});
-
 test('SEO anomaly mirrors only its title, not downstream error details', async () => {
   process.env.CRON_SECRET = 'fixture';
   const route = load('app/api/cron/seo/route.ts', {
@@ -165,18 +151,12 @@ test('a stuck Telegram request aborts without leaking its URL or preventing Disc
     assert.deepEqual(warnings.mock.calls.map(c => c.arguments), [['[telegram] notification impossible']]);
   } finally { clearInterval(keepAlive); }
 });
-test('provider rejection leaves a successful review response and a content-free warning', async t => {
+test('provider rejection leaves the notification caller unaffected with a content-free warning', async t => {
   const warnings = t.mock.method(console, 'warn', () => {});
   const capture = globalThis.fetch;
   globalThis.fetch = async (url, options) => url === telegram
     ? new Response('Private provider body', {status:403}) : capture(url, options);
-  const route = load('app/api/reviews/route.ts', {
-    '@/lib/discord': { alerteDiscord },
-    '@/lib/rateLimit': {cleDepuisRequete: () => 'fixture'}, '@/lib/db': {}, '@/lib/recompenseAvis': {},
-    '@/lib/reviewsDb': {deposerAvis: async () => ({statut:'en_attente'})}, '@/lib/adminAuth': {},
-  });
-  const result = await route.POST(post({auteur:'Private Name', texte:'A private review for the fixture.', note:5}));
-  assert.equal((await result.json()).ok, true);
+  await alerteDiscord({embed:{title:'⭐ Avis en attente de moderation',description:'Fixture',color:1}});
   assert.equal(calls[0].body.embeds[0].title, '⭐ Avis en attente de moderation');
   assert.deepEqual(warnings.mock.calls.map(c => c.arguments), [['[telegram] notification refusée', 403]]);
 });

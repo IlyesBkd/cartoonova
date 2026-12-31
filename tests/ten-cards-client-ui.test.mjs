@@ -17,16 +17,15 @@ function load(file,replacements={}){
 const marker=props=>React.createElement('div',{'data-client-action':'true','data-props':JSON.stringify(props)});
 test('FLOW05 real server pages do not expose actionable forms in unpaid or closed phases',async()=>{
  let order={id:'12345678-1234-1234-1234-123456789abc',paid_at:null,photo_urls:[],options:{},customer_email:'synthetic@example.invalid',poster_confirmation_token:'preview',poster_confirmation_message_id:'provider',poster_confirmation_sent_at:'2026-01-01',final_image_url:'https://example.invalid/final.png',poster_confirmation_image_url:'https://example.invalid/final.png',poster_confirmation_email:'synthetic@example.invalid'};
- const deps={'@/lib/db':{getOrderById:async()=>order,getOrderByConfirmationToken:async()=>order},'@/lib/emailToken':{parseOrderTrackingToken:()=>order.id},'next/image':()=>null,'next-intl/server':{setRequestLocale:()=>{}},'./DepotClient':{default:marker,__esModule:true},'./ConfirmClient':{default:marker,__esModule:true},'./NouvelAvisClient':{default:marker,__esModule:true}};
+ const deps={'@/lib/db':{getOrderById:async()=>order,getOrderByConfirmationToken:async()=>order},'@/lib/emailToken':{parseOrderTrackingToken:()=>order.id},'next/image':()=>null,'next-intl/server':{setRequestLocale:()=>{}},'./DepotClient':{default:marker,__esModule:true},'./ConfirmClient':{default:marker,__esModule:true}};
  deps['../../commande']=load('app/(apres-paiement)/commande.ts',deps);
  const depot=load('app/(apres-paiement)/depot/[token]/page.tsx',deps).default;
  const confirm=load('app/(hors-langue)/confirm-poster/[token]/page.tsx',deps).default;
- const review=load('app/[locale]/avis/nouveau/page.tsx',deps).default;
  const render=async f=>renderToStaticMarkup(await f({params:Promise.resolve({token:'synthetic',locale:'fr'}),searchParams:Promise.resolve({c:'synthetic'})}));
- for(const f of [depot,confirm,review])assert.ok(!(await render(f)).includes('data-client-action'),f.name+': unpaid');
+ for(const f of [depot,confirm])assert.ok(!(await render(f)).includes('data-client-action'),f.name+': unpaid');
  order={...order,paid_at:'2026-01-01',poster_confirmation_sent_at:null};assert.ok((await render(depot)).includes('data-client-action'));
  order.poster_confirmation_sent_at='2026-01-01';assert.ok((await render(confirm)).includes('data-client-action'));assert.ok(!(await render(depot)).includes('data-client-action'));
- order.final_image_sent_at='2026-01-02';assert.ok(!(await render(confirm)).includes('data-client-action'));assert.ok((await render(review)).includes('data-client-action'));
+ order.final_image_sent_at='2026-01-02';assert.ok(!(await render(confirm)).includes('data-client-action'));
 });
 
 async function bundle(){

@@ -1652,11 +1652,6 @@ export async function markAbandonedEmailSent(orderId: string): Promise<void> {
   await sql`UPDATE orders SET abandoned_email_sent_at = NOW() WHERE id = ${orderId}::uuid`;
 }
 
-export async function markReviewRequestSent(orderId: string): Promise<void> {
-  await ensureLifecycleSchema();
-  await sql`UPDATE orders SET review_request_sent_at = NOW() WHERE id = ${orderId}::uuid`;
-}
-
 /**
  * Marque toutes les commandes de ce client, pas seulement celle qui a declenche
  * l'envoi : sinon un client ayant plusieurs anciennes commandes recevrait la

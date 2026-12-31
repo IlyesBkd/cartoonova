@@ -195,14 +195,6 @@ test('preview compare-and-set refuses changes made while downloading the attachm
  const r=await route('app/api/orders/send-poster-confirmation/route.ts').POST(request(body()));
  assert.equal(r.status,409);assert.equal(sends.length,0);assert.equal((await database.getOrderById(id)).poster_confirmation_token,null);
 });
-test('review rejects stale images and sends valid requests only to the saved buyer even for gifts',async()=>{
- const {POST}=route('app/api/orders/review-request/route.ts',{'@/lib/reviewsDb':{avisExistePourCommande:async()=>false}});
- assert.equal((await POST(request({...body(),finalImageUrl:otherImage}))).status,409);
- assert.equal(sends.length,0);
- const r=await POST(request({...body(),customerName:'Forged Name',detectedCountry:'DE'}));
- assert.equal(r.status,200);assert.deepEqual(sends[0].to,['buyer@example.invalid']);
- assert.match(sends[0].html,/Saved Buyer/);assert.doesNotMatch(sends[0].html,/Forged Name|gift@example.invalid/);
-});
 test('replacing a portrait cancels the previous image delivery schedule atomically; identical saves preserve it',async()=>{
  await db`UPDATE orders SET final_image_scheduled_at='2099-12-31T09:00:00Z' WHERE id=${id}`;
  await database.updateOrderFinalImage(id,image);
@@ -346,7 +338,7 @@ test('local schema bootstrap upgrades legacy invitations without an explicit mig
  }
 });
 test('order notification routes await the asynchronous admin guard before reading or sending',async()=>{
- for(const file of ['app/api/orders/send-poster-confirmation/route.ts','app/api/orders/send-final-image/route.ts','app/api/orders/review-request/route.ts']) {
+ for(const file of ['app/api/orders/send-poster-confirmation/route.ts','app/api/orders/send-final-image/route.ts']) {
   const r=await route(file,{'@/lib/adminAuth':{requireAdmin:async()=>null,refuserSiPasAdmin:async()=>null}}).POST(request({...body(),customerEmail:'foreign@example.invalid'}));
   assert.equal(r.status,409,file);
  }
@@ -378,9 +370,9 @@ test('delivery helper reloads canonical gift policy instead of trusting a stale 
  const result=await route('lib/emailImageFinale.ts').envoyerImageFinale(input);
  assert.equal(sends.length,0);assert.equal(downloads,0);assert.equal(result.deferredUntil,'2099-12-31T09:00:00.000Z');
 });
-test('delivery and review refuse divergent client email assertions',async()=>{
- for(const file of ['app/api/orders/send-final-image/route.ts','app/api/orders/review-request/route.ts']) {
-  const r=await route(file,{'@/lib/reviewsDb':{avisExistePourCommande:async()=>false}}).POST(request({...body(),customerEmail:'foreign@example.invalid'}));
+test('delivery refuses divergent client email assertions',async()=>{
+ for(const file of ['app/api/orders/send-final-image/route.ts']) {
+  const r=await route(file).POST(request({...body(),customerEmail:'foreign@example.invalid'}));
   assert.equal(r.status,409,file);assert.equal(downloads,0);assert.equal(sends.length,0);
  }
 });

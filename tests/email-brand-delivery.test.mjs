@@ -87,11 +87,11 @@ test('final image: localized common brand preserves download, review, bonus, ref
     const { payload, options } = h.sent[0]; brand(payload.html);
     assert.equal(payload.subject, i18n.finalImageEmail[langue].subject); assert.deepEqual(options, { idempotencyKey: 'durable-key' });
     assert.ok(payload.html.includes('final.png?x=1&amp;y=2'));
-    assert.ok(payload.html.includes(`/bonus/signed-${order.id}`)); assert.ok(payload.html.includes(`/${langue}/avis/nouveau?c=signed-${order.id}`));
+    assert.ok(payload.html.includes(`/bonus/signed-${order.id}`)); assert.ok(!payload.html.includes('/avis/'));
     assert.match(payload.html, /&lt;img src=x onerror=alert\(1\)&gt;/); assert.match(payload.html, /&lt;code&amp;&gt;/); assert.match(payload.html, /&lt;reward&amp;&gt;/);
     assert.doesNotMatch(payload.html, /<img src=x/); assert.deepEqual(h.outbound, [[order.id, 'mail-id']]);
     const t = i18n.finalImageEmail[langue];
-    for (const text of [t.title, t.ready(order.id.slice(0, 8)), t.question, t.download, t.feedback, t.thanks, t.team, i18n.bonusLiens[langue].email, i18n.avisLiens[langue].texte, i18n.avisLiens[langue].bouton]) containsText(payload.html, text);
+    for (const text of [t.title, t.ready(order.id.slice(0, 8)), t.question, t.download, t.feedback, t.thanks, t.team, i18n.bonusLiens[langue].email]) containsText(payload.html, text);
     assert.match(payload.html, /<strong>#order123<\/strong>/);
   }
 });

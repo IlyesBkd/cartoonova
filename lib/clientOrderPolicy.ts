@@ -38,12 +38,6 @@ export function canRespondToPreview(order: ClientOrderState | null | undefined):
     !order.final_image_sent_at && !order.expedie_le);
 }
 
-/** Existing lifecycle uses GREATEST(final_image_sent_at, expedie_le) for reviews.
- * There is no carrier-delivered milestone: dispatch is the physical proxy. */
-export function canReviewOrder(order: ClientOrderState | null | undefined): boolean {
-  return Boolean(order?.paid_at && (order.final_image_sent_at || order.expedie_le));
-}
-
 export function canDepositPhotos(order: ClientOrderState | null | undefined): boolean {
   return Boolean(order?.paid_at && !order.poster_confirmation_sent_at &&
     !order.final_image_sent_at && !order.expedie_le);

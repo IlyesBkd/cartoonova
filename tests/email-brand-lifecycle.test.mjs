@@ -47,7 +47,6 @@ function harness({ failSend = false, paid = false, espacement = 'ouvert', recent
     discord: { alerteDiscord: async () => {}, COULEUR_ATTENTION: 0 },
     alerteServeur: { signalerPanne: async () => {} },
     emailOutbox: { drainerEmails: async () => 0 },
-    recompenseAvis: { recompenseAvisFormatee: () => '10 €' },
   };
   // Rendu de tous les modeles : meme adresse partout, donc sans espacement.
   if (espacement === 'ouvert') {

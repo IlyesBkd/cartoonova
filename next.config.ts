@@ -128,9 +128,10 @@ const nextConfig: NextConfig = {
   async redirects() {
     const L = ":locale(fr|en|de|es|it|nl|pt|pl|sv|da)";
     return [
-      /* Page des avis retiree (29/11/2026, decision d'Ilyes). Le formulaire
-         /avis/nouveau, envoye par e-mail aux clients, reste en place. */
+      /* Page des avis retiree (29/11/2026), puis formulaire /avis/nouveau
+         (31/12/2026), decisions d'Ilyes. Les anciens e-mails y menent encore. */
       { source: `/${L}/avis`, destination: "/:locale", permanent: false },
+      { source: `/${L}/avis/nouveau`, destination: "/:locale", permanent: false },
       { source: `/${L}/products/:slug(.*simpson.*)`, destination: "/:locale/simpson", permanent: true },
       { source: "/products/:slug(.*simpson.*)", destination: "/fr/simpson", permanent: true },
       { source: `/${L}/products/:slug*`, destination: "/:locale/collections", permanent: true },

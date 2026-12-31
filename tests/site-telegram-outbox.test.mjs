@@ -119,14 +119,6 @@ test('only winning retouches admit an immutable original, never a generic Telegr
  assert.deepEqual((await db`select printer_ordered from retouch_telegram_intents`).map(x=>x.printer_ordered),[true,true]);
  await assert.rejects(db`update retouch_telegram_intents set original_note='replacement'`);assert.equal((await db`select * from site_telegram_outbox where event_key like ${'%'+id+'%'}`).length,0);
 });
-test('anonymous low review commits one safe generic alert with its actual DB id',async()=>{
- process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX='1';
- await db`create table reviews(id serial primary key,order_id text,auteur text,locale text,note int,texte text,verifie boolean,statut text,modere_le timestamptz)`;
- const {deposerAvis}=load('lib/reviewsDb.ts',{'./db':{runtimeSchemaBootstrapEnabled:false,withFreshDatabaseClient:fn=>fn(db)}});
- const review=await deposerAvis({orderId:null,auteur:'Fixture',locale:'fr',note:2,texte:'Private fixture',verifie:false});
- const [row]=await db`select payload from site_telegram_outbox where event_key=${'review:'+review.id}`;assert.deepEqual(row?.payload,{topic,method:'sendMessage',text:'⭐ Avis a traiter'});
- delete process.env.CARTOONOVA_SITE_TELEGRAM_OUTBOX;
-});
 test('sender health authenticates and never dispatches; drains report held unknowns',async()=>{
  assert.ok(existsSync(path.join(root,'app/api/cron/site-telegram/route.ts')),'dedicated drain available');
  process.env.SITE_TELEGRAM_DRAIN_SECRET='internal-fixture';let n=0,verified=0;

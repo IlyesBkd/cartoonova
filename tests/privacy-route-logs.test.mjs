@@ -13,7 +13,7 @@ const raw = privateValues.join(' ') + ' https://blob.invalid/private.jpg?token=C
 const error = Object.assign(new TypeError(raw), { status: 422, response: { body: raw }, code: raw });
 const excluded = /send-final-image|send-poster-confirmation|orders\/extras|bonus\/|emailImageFinale|extras\/carteVoeux/;
 function files(dir) { return readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? files(path.join(dir, e.name)) : e.name.endsWith('.ts') ? [path.join(dir, e.name)] : []); }
-const ownedLibraries = ['imapSync', 'aiReponse', 'traduction', 'finaliserCommande', 'journalTaches', 'indexation', 'retouches', 'parrainage', 'bonCadeau', 'contenuFiche', 'aiClassify', 'recompenseAvis', 'productFeed'].map(n => `lib/${n}.ts`);
+const ownedLibraries = ['imapSync', 'aiReponse', 'traduction', 'finaliserCommande', 'journalTaches', 'indexation', 'retouches', 'parrainage', 'bonCadeau', 'contenuFiche', 'aiClassify', 'productFeed'].map(n => `lib/${n}.ts`);
 function routeModule(file, modules = {}, extraExports = '') {
   const wire = [], logs = [];
   const sandboxModule = { exports: {} };
