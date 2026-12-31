@@ -124,10 +124,10 @@ for (const failure of ['grant', 'put', 'complete', 'oversize']) test(`private up
     assert.equal(blobCalls, 0);
     const reserve = ['/api/upload/context', '/api/upload/vps-grant'];
     const put = [...reserve, destination];
-    // Grant/PUT failures renew the session; a 502 on completion rechecks the same file.
+    // Grant/PUT failures renew the session twice; a 502 on completion rechecks the same file.
     assert.deepEqual(requests, {
-      grant: [...reserve, ...reserve],
-      put: [...put, ...put],
+      grant: [...reserve, ...reserve, ...reserve],
+      put: [...put, ...put, ...put],
       complete: [...put, '/api/upload/complete', '/api/upload/complete'],
       oversize: [],
     }[failure]);
