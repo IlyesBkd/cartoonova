@@ -1259,6 +1259,7 @@ export default function CheckoutModal({
                   id="checkout-email"
                   type="email"
                   autoComplete="email"
+                  aria-describedby="checkout-email-aide"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={t("emailPlaceholder")}
@@ -1279,6 +1280,9 @@ export default function CheckoutModal({
                     })}
                   </p>
                 )}
+                {/* A quoi sert l'adresse, avant la mention de relance : sur 60 jours,
+                    31 caisses ouvertes pour un fichier, 10 paiements lances. */}
+                <p id="checkout-email-aide" className="caisse-apercu">{t("emailApercu")}</p>
                 {/* Information RGPD : l'adresse sert aussi a une relance
                     unique du panier (voir goToPayment). */}
                 <p className="caisse-mention">{t("cartReminderNotice")}</p>

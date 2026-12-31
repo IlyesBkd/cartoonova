@@ -536,6 +536,7 @@
     "addPoster": "Ajoute le poster 30×40 : +{prix}",
     "addPosterSub": "Ton portrait imprimé en poster, livré chez toi en plus du fichier.",
     "promoToggle": "J'ai un code promo",
+    "emailApercu": "C'est ici qu'on t'envoie ton aperçu. Les modifications sont gratuites.",
     "cartReminderNotice": "On peut te rappeler ton panier une fois par e-mail.",
     "expressOrFillIn": "ou remplis tes coordonnées",
     "expressShippingIncluded": "Livraison comprise dans le total",
