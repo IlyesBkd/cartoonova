@@ -9,6 +9,7 @@ import {
   type SupportMessageCategory,
 } from "./db";
 import { classifySupportMessage } from "./aiClassify";
+import { texteDepuisHtml } from "./texteMail";
 
 interface PendingMessage {
   messageId: string;
@@ -75,13 +76,7 @@ export async function syncSupportInbox(): Promise<{ checked: number; newMessages
       // Some multipart/alternative messages have only a text/html part.
       // Keep this fallback for the SAV only; never infer a retouch from HTML.
       const plain = parsed.text?.trim() ? parsed.text : "";
-      const bodyText = plain || (parsed.html ? (await import("html-to-text")).convert(parsed.html, {
-        wordwrap: false,
-        selectors: [
-          { selector: "img", format: "skip" },
-          { selector: "a", options: { ignoreHref: true } },
-        ],
-      }) : "");
+      const bodyText = plain || (parsed.html ? await texteDepuisHtml(parsed.html) : "");
       const messageId = parsed.messageId || `uid-${message.uid}@imap-fallback`;
       const receivedAt = parsed.date || new Date();
 

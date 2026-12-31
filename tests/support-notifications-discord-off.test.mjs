@@ -94,6 +94,7 @@ test('IMAP persists full originals including >5000 characters/emoji without Disc
   const route = load('lib/imapSync.ts', {
     imapflow: { ImapFlow }, mailparser: { simpleParser: async uid => ({ from: { value: [{ address: 'LOCAL@EXAMPLE.INVALID' }] }, messageId: `<imap-${uid}>`, subject: `Email ${uid}`, text: original(uid), date: new Date() }) },
     './db': { getImapSyncState: async () => ({ lastUid: 0 }), setImapSyncState: async uid => states.push(uid), insertSupportMessage: insert, findOrderByCustomerEmail: async () => null },
+    './texteMail': { texteDepuisHtml: () => { throw Error('plain text only'); } },
     './aiClassify': { classifySupportMessage: async msg => categories[Number(msg.subject.slice(-1)) - 1] },
   });
   for (const expected of [3, 0]) { const result = await route.api.syncSupportInbox(); assert.equal(result.checked, 3); assert.equal(result.newMessages, expected); }
